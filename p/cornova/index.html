@@ -24,9 +24,22 @@
     const statusText = document.getElementById("status");
     let accessKey;
     async function openFile(name) {
-      const response = await fetch("./" + name, {referrerPolicy: "no-referrer", cache: name === "presentation.bin" ? "no-cache" : "default"});
-      if (!response.ok) throw new Error("Chargement impossible");
-      const bytes = new Uint8Array(await response.arrayBuffer());
+      const versions = {"media-1.bin":"2efe2265b3b0d3","media-2.bin":"79399e3dc63e2b","media-3.bin":"3fb3853ccaf2c1","media-4.bin":"3a7e909464d5e1","presentation.bin":"a702f32ec38149","media-1-part-2.bin":"c666b5cb734d93","presentation-part-2.bin":"4c7aeaac267beb","presentation-part-3.bin":"ea9d886bb0179a"};
+      const chunks = {"media-1.bin":["media-1.bin","media-1-part-2.bin"],"presentation.bin":["presentation.bin","presentation-part-2.bin","presentation-part-3.bin"]};
+      const blocks = await Promise.all((chunks[name] || [name]).map(async file => {
+        const response = await fetch("./" + file + "?v=" + versions[file], {referrerPolicy: "no-referrer"});
+        if (!response.ok) throw new Error("Chargement impossible");
+        return new Uint8Array(await response.arrayBuffer());
+      }));
+      let bytes = blocks[0];
+      if (blocks.length > 1) {
+        bytes = new Uint8Array(blocks.reduce((sum, block) => sum + block.byteLength, 0));
+        let offset = 0;
+        for (const block of blocks) {
+          bytes.set(block, offset);
+          offset += block.byteLength;
+        }
+      }
       return crypto.subtle.decrypt({
         name: "AES-GCM",
         iv: bytes.subarray(0, 12),
