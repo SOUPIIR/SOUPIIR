@@ -24,7 +24,7 @@
     const statusText = document.getElementById("status");
     let accessKey;
     async function openFile(name) {
-      const versions = {"media-1.bin":"2efe2265b3b0d3","media-2.bin":"79399e3dc63e2b","media-3.bin":"3fb3853ccaf2c1","media-4.bin":"3a7e909464d5e1","presentation.bin":"a702f32ec38149","media-1-part-2.bin":"c666b5cb734d93","presentation-part-2.bin":"4c7aeaac267beb","presentation-part-3.bin":"ea9d886bb0179a"};
+      const versions = {"media-1.bin":"6061205fa222fb","media-2.bin":"0b378268b323a6","media-3.bin":"3fb3853ccaf2c1","media-4.bin":"3a7e909464d5e1","presentation.bin":"1183b78e22c02e","media-1-part-2.bin":"fa729a7682632c","presentation-part-2.bin":"b69fc50d5b0e76","presentation-part-3.bin":"0359c571e979e0"};
       const chunks = {"media-1.bin":["media-1.bin","media-1-part-2.bin"],"presentation.bin":["presentation.bin","presentation-part-2.bin","presentation-part-3.bin"]};
       const blocks = await Promise.all((chunks[name] || [name]).map(async file => {
         const response = await fetch("./" + file + "?v=" + versions[file], {referrerPolicy: "no-referrer"});
