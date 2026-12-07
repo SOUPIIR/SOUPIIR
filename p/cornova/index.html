@@ -71,7 +71,13 @@
         const editorialPacked = await crypto.subtle.decrypt({name:"AES-GCM", iv:editorialBytes.subarray(0,12), additionalData:new TextEncoder().encode("editorial-v2")}, accessKey, editorialBytes.subarray(12));
         const editorial = await new Response(new Blob([editorialPacked]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
         const originalMarkup = await new Response(unpacked).text();
-        const markup = new Blob([originalMarkup.replace(/<\/body>/i, () => "<script>" + editorial + "<" + "/script></body>")], {type:"text/html;charset=utf-8"});
+        const parsed = new DOMParser().parseFromString(originalMarkup,"text/html");
+        const art = parsed.querySelector("#forfait .art");
+        if(art)for(const e of [...art.children]){const top=parseFloat(e.style.top);if(top>58.7&&top<79)e.remove();}
+        const source = parsed.createElement("script");
+        source.textContent = editorial;
+        parsed.body.append(source);
+        const markup = new Blob(["<!doctype html>\n"+parsed.documentElement.outerHTML], {type:"text/html;charset=utf-8"});
         const frame = document.createElement("iframe");
         frame.title = "Présentation de campagne";
         frame.allow = "autoplay; fullscreen; picture-in-picture";
