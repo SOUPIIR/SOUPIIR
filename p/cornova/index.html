@@ -24,7 +24,7 @@
     const statusText = document.getElementById("status");
     let accessKey;
     async function openFile(name) {
-      const response = await fetch("./" + name, {referrerPolicy: "no-referrer"});
+      const response = await fetch("./" + name, {referrerPolicy: "no-referrer", cache: name === "presentation.bin" ? "no-cache" : "default"});
       if (!response.ok) throw new Error("Chargement impossible");
       const bytes = new Uint8Array(await response.arrayBuffer());
       return crypto.subtle.decrypt({
