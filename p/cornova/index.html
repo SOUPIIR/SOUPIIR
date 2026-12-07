@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f6f3eb">
+  <title>Présentation · SOUPIIR</title>
+  <style>
+    * { box-sizing: border-box }
+    html, body { height: 100%; margin: 0; background: #f6f3eb; color: #24231f }
+    main { height: 100%; display: grid; align-content: center; justify-content: center; padding: 2rem; font: 16px/1.5 system-ui, sans-serif }
+    main strong { font: 600 1rem/1.4 system-ui, sans-serif; letter-spacing: .12em }
+    main p { max-width: 34ch }
+    iframe { display: block; position: fixed; inset: 0; width: 100%; height: 100%; border: 0 }
+    [hidden] { display: none }
+  </style>
+</head>
+<body>
+  <main><strong>SOUPIIR</strong><p id="status" role="status">Ouverture de la présentation…</p>
+  <noscript>Activez JavaScript pour ouvrir cette présentation.</noscript></main>
+  <script>
+    const statusText = document.getElementById("status");
+    let accessKey;
+    async function openFile(name) {
+      const response = await fetch("./" + name, {referrerPolicy: "no-referrer"});
+      if (!response.ok) throw new Error("Chargement impossible");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return crypto.subtle.decrypt({
+        name: "AES-GCM",
+        iv: bytes.subarray(0, 12),
+        additionalData: new TextEncoder().encode(name)
+      }, accessKey, bytes.subarray(12));
+    }
+    const movies = new Map();
+    window.loadPresentationMovie = function(name) {
+      if (!/^media-[1-4]\.bin$/.test(name)) return Promise.reject(new Error("Média inconnu"));
+      if (!movies.has(name)) {
+        movies.set(name, openFile(name)
+          .then(data => URL.createObjectURL(new Blob([data], {type: "video/mp4"})))
+          .catch(error => { movies.delete(name); throw error }));
+      }
+      return movies.get(name);
+    };
+    async function openPresentation() {
+      const fragment = location.hash.slice(1);
+      if (!/^[A-Za-z0-9_-]{43}$/.test(fragment)) {
+        statusText.textContent = "Ouvrez le lien complet transmis par SOUPIIR pour accéder à la présentation.";
+        return;
+      }
+      try {
+        const raw = Uint8Array.from(atob(fragment.replace(/-/g,"+").replace(/_/g,"/") + "="), c => c.charCodeAt(0));
+        accessKey = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        const packed = await openFile("presentation.bin");
+        const unpacked = new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const markup = await new Response(unpacked).blob();
+        const frame = document.createElement("iframe");
+        frame.title = "Présentation de campagne";
+        frame.allow = "autoplay; fullscreen; picture-in-picture";
+        frame.allowFullscreen = true;
+        frame.src = URL.createObjectURL(new Blob([markup], {type: "text/html;charset=utf-8"}));
+        frame.addEventListener("load", () => {
+          document.title = frame.contentDocument.title;
+          document.querySelector("main").hidden = true;
+        }, {once: true});
+        document.body.append(frame);
+      } catch {
+        statusText.textContent = "Impossible d’ouvrir la présentation. Vérifiez le lien complet et rechargez la page dans un navigateur à jour.";
+      }
+    }
+    openPresentation();
+  </script>
+</body>
+</html>
