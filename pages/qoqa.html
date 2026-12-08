@@ -1,0 +1,54 @@
+---
+layout: default
+title: Otty · QoQa
+permalink: /qoqa/
+simple_layout: true
+sitemap: true
+thumbnail_desktop: /assets/qoqa/rollers.webp
+---
+<link rel="stylesheet" href="{{ '/assets/qoqa/project.css' | relative_url }}">
+<article class="qoqa-project">
+  <header class="qoqa-intro">
+    <p>QoQa</p>
+    <h1>Otty<span>.</span></h1>
+    <p>Une loutre, du rose et une campagne qui se décline en films, formats courts et affiches digitales.</p>
+    <div class="qoqa-nav" role="navigation" aria-label="Dans le projet">
+      <a href="#films">Films</a><a href="#shorts">Shorts</a><a href="#visuels">Visuels</a>
+    </div>
+  </header>
+
+  {% for section in site.data.qoqa.sections %}
+  <section id="{{ section.id }}" aria-labelledby="qoqa-{{ section.id }}">
+    <h2 id="qoqa-{{ section.id }}">{{ section.title }}</h2>
+    <div class="qoqa-reel qoqa-{{ section.id }}">
+    {% for video in section.videos %}
+      <a href="{{ video.player | escape }}" class="qoqa-video" data-ratio="{{ video.ratio }}" data-title="{{ video.title | escape }}" style="--ratio: {{ video.ratio }}">
+        {% if video.poster %}
+        <img src="{{ video.poster | escape }}" alt="" {% unless section.id == 'films' and forloop.first %}loading="lazy"{% endunless %}>
+        {% endif %}
+        <span aria-hidden="true" class="qoqa-play">▶</span>
+        <span class="qoqa-caption">{{ video.title | escape }}</span>
+      </a>
+    {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <section id="visuels" aria-labelledby="qoqa-visuels">
+    <h2 id="qoqa-visuels">Visuels</h2>
+    <div class="qoqa-stills">
+    {% assign stills = 'rollers:Otty en rollers,lunettes:Otty en lunettes de soleil,pince:Otty et la pince,glace:Otty et la glace,walkman:Otty au casque,panier:Otty dans le panier,duo:Deux loutres,pomme:Otty et la pomme' | split: ',' %}
+    {% for still in stills %}
+      {% assign asset = still | split: ':' %}
+      <a href="/assets/qoqa/{{ asset[0] }}.webp" class="qoqa-image" data-title="{{ asset[1] | escape }}">
+        <img src="/assets/qoqa/{{ asset[0] }}.webp" width="1280" height="720" alt="{{ asset[1] | escape }}" loading="lazy">
+      </a>
+    {% endfor %}
+    </div>
+  </section>
+  <dialog class="qoqa-viewer" aria-label="Média de la campagne">
+    <form method="dialog"><button aria-label="Fermer">×</button></form>
+    <div></div>
+  </dialog>
+</article>
+<script src="{{ '/assets/qoqa/project.js' | relative_url }}" defer></script>

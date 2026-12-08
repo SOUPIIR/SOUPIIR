@@ -1,0 +1,33 @@
+.qoqa-project { color:#1e151b; background:#fff8fc; padding:clamp(1rem,4vw,4rem); }
+.qoqa-project section { width:min(100%,1400px); margin:0 auto clamp(3rem,7vw,7rem); scroll-margin-top:2rem; }
+.qoqa-intro { width:min(100%,1400px); margin:0 auto 2.8rem; }
+.qoqa-intro h1 { font-size:clamp(5rem,15vw,13rem); line-height:.83; margin:.1em 0; letter-spacing:-.08em; color:#1e151b; }
+.qoqa-intro h1 span { color:#df3a8b; }
+.qoqa-intro p { font-size:clamp(1rem,1.8vw,1.35rem); max-width:32ch; }
+.qoqa-intro .qoqa-nav { position:static; display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.75rem; }
+.qoqa-intro .qoqa-nav a { border:1px solid currentColor; padding:.45rem .85rem; border-radius:2rem; color:inherit; }
+.qoqa-project h2 { color:inherit; font-size:clamp(2rem,4vw,4rem); letter-spacing:-.045em; margin:0 0 .4em; }
+.qoqa-reel,.qoqa-stills { display:grid; gap:clamp(.65rem,1.5vw,1.5rem); }
+.qoqa-films,.qoqa-stills { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.qoqa-films > :first-child { grid-column:1/-1; }
+.qoqa-shorts { grid-auto-flow:column; grid-auto-columns:minmax(190px,29%); overflow-x:auto; scroll-snap-type:x mandatory; padding:.25rem .25rem 1rem; align-items:start; }
+.qoqa-video,.qoqa-image { position:relative; display:block; min-width:0; color:white; background:#bc397d; overflow:hidden; }
+.qoqa-video { aspect-ratio:var(--ratio); scroll-snap-align:start; }
+.qoqa-video img { width:100%; height:100%; object-fit:cover; }
+.qoqa-image img { display:block; width:100%; height:auto; transition:transform .28s ease; }
+.qoqa-image:hover img { transform:scale(1.025); }
+.qoqa-play,.qoqa-caption { position:absolute; color:#fff; background:#221720; }
+.qoqa-play { inset:50% auto auto 50%; transform:translate(-50%,-50%); display:grid; place-items:center; width:3.1rem; height:3.1rem; border-radius:50%; }
+.qoqa-caption { bottom:0; left:0; padding:.45rem .7rem; }
+.qoqa-project a:focus-visible,.qoqa-project button:focus-visible { outline:3px solid #b91c6c; outline-offset:3px; }
+.qoqa-viewer { border:0; padding:0; background:#221720; color:white; overflow:visible; max-width:94vw; }
+.qoqa-viewer::backdrop { background:#160c17e8; }
+.qoqa-viewer form { position:absolute; right:0; top:-2.2rem; }
+.qoqa-viewer button { background:#221720; color:white; border:0; cursor:pointer; padding:0 .55rem; font-size:1.7rem; }
+.qoqa-viewer iframe { width:min(92vw,calc(77dvh * var(--viewer-ratio)),1280px); aspect-ratio:var(--viewer-ratio); display:block; border:0; }
+.qoqa-viewer img { display:block; max-width:92vw; max-height:80dvh; object-fit:contain; }
+@media (max-width:640px) {
+  .qoqa-films,.qoqa-stills { grid-template-columns:1fr; }
+  .qoqa-shorts { grid-auto-columns:65%; }
+}
+@media (prefers-reduced-motion:reduce) { .qoqa-image img { transition:none; } }
