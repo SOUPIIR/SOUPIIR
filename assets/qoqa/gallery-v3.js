@@ -27,3 +27,17 @@ document.addEventListener("DOMContentLoaded", () => {
         link.dataset.gallery = link.dataset.qoqaGallery;
     });
 });
+
+const shortsCover = document.querySelector('[data-id="qoqa-v3-short-cover"] .overlay');
+if (shortsCover) {
+    const preview = shortsCover.querySelector("video");
+    const startPreview = event => {
+        if (event.pointerType === "touch" || !preview.paused) return;
+        preview.play().then(() => {
+            if (shortsCover.matches(":hover")) preview.classList.add("is-visible");
+            else preview.pause();
+        }).catch(() => {});
+    };
+    shortsCover.addEventListener("pointerenter", startPreview);
+    shortsCover.addEventListener("pointermove", startPreview);
+}
