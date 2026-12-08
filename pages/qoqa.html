@@ -1,49 +1,47 @@
 ---
 layout: default
-title: QoQa · Otty
+title: "QoQa — Otty"
 permalink: /qoqa/
 simple_layout: true
 sitemap: true
 thumbnail_desktop: /assets/qoqa/otty-cover.webp
 ---
-<link rel="stylesheet" href="{{ '/assets/qoqa/gallery.css' | relative_url }}">
+<link rel="stylesheet" href="/assets/qoqa/gallery-v3.css">
 <h1 class="hidden">QoQa — Otty</h1>
-<div class="back-link-container"><a href="{{ '/' | relative_url }}">Back</a></div>
+<div class="back-link-container"><a href="/">Back</a></div>
 <div class="grid tag qoqa-grid">
-    {% for section in site.data.qoqa.sections %}
-        {% if section.id == "films" %}
-            {% assign cover = '/assets/qoqa/film-cover.webp' %}
-            {% assign preview = 'qoqa-otty' %}
-        {% else %}
-            {% assign cover = '/assets/qoqa/roller-cover.webp' %}
-            {% assign preview = 'qoqa-roller' %}
-        {% endif %}
-        {% for video in section.videos %}
-        <div class="grid-item-mosaic{% if forloop.first %} videos{% endif %}"{% if forloop.first %} data-id="{{ preview }}"{% endif %}>
-            <a href="{{ video.player | escape }}&amp;autoplay=1"
-                lightbox="iframe" data-gallery="qoqa-{{ section.id }}" data-title="{{ video.title | escape }}"
-                {% if forloop.first %}aria-label="{{ section.title | escape }}"{% endif %}>
-                {% if forloop.first %}
-                <img src="{{ cover | relative_url }}" alt="" width="1280" height="720">
-                <div class="overlay">
-                    <video muted loop playsinline preload="none"></video>
-                    <h2 class="glitch" data-content="{{ section.title | escape }}">{{ section.title }}</h2>
-                </div>
-                {% endif %}
-            </a>
-        </div>
-        {% endfor %}
-    {% endfor %}
-    {% for poster in site.data.qoqa.posters %}
-    <div class="grid-item-mosaic{% if forloop.first %} qoqa-cover-photo{% endif %}">
-        <a href="{{ poster.src | relative_url }}" lightbox="image" data-gallery="qoqa-affiches"
-            data-title="{{ poster.title | escape }}"{% if forloop.first %} aria-label="Affiches"{% endif %}>
-            {% if forloop.first %}
-            <img src="{{ '/assets/qoqa/affiches-cover.webp' | relative_url }}" alt="" width="1280" height="720">
-            <div class="overlay"><h2 class="glitch" data-content="Affiches">Affiches</h2></div>
-            {% endif %}
+    <div class="grid-item-mosaic link" data-id="qoqa-v3-film-2">
+        <a href="/qoqa/campaign-films/">
+            <img src="/assets/qoqa/cards/film-2.webp" alt="" loading="lazy">
+            <div class="overlay">
+                <video muted loop playsinline preload="none"></video>
+                <h2 class="glitch" data-content="Campaign Films">Campaign Films</h2>
+            </div>
         </a>
     </div>
-    {% endfor %}
+    <div class="grid-item-mosaic link" data-id="qoqa-v3-short-cover">
+        <a href="/qoqa/shorts/">
+            <img src="/assets/qoqa/cards/short-cover.webp" alt="" loading="lazy">
+            <div class="overlay">
+                <video muted loop playsinline preload="none"></video>
+                <h2 class="glitch" data-content="Shorts">Shorts</h2>
+            </div>
+        </a>
+    </div>
+    <div class="grid-item-mosaic qoqa-cover-photo">
+        <a href="/assets/qoqa/flight-1-f200l-1.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty on roller skates">
+            <img src="/assets/qoqa/cards/posters-cover.webp" alt="">
+            <div class="overlay"><h2 class="glitch" data-content="Posters">Posters</h2></div>
+        </a>
+    </div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-1-f200l-2.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty in sunglasses"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-1-f200l-3.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty in the basket"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-1-f200l-4.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Two otters face to face"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-1-f200l-5.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty and the popsicle"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-2-f200l-1.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty in the claw"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-2-f200l-2.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty through torn paper"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-2-f200l-3.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty and the Walkman"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-2-f200l-4.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Otty, the apple and the arrow"></a></div>
+    <div class="grid-item-mosaic" hidden><a href="/assets/qoqa/flight-2-f200l-5.webp" lightbox="image" data-gallery="qoqa-affiches" data-title="Two otters in close-up"></a></div>
 </div>
-<script src="{{ '/assets/qoqa/gallery.js' | relative_url }}"></script>
+<script src="/assets/qoqa/gallery-v3.js"></script>
