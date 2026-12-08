@@ -31,3 +31,15 @@
   .qoqa-shorts { grid-auto-columns:65%; }
 }
 @media (prefers-reduced-motion:reduce) { .qoqa-image img { transition:none; } }
+.qoqa-section-head { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; }
+.qoqa-scroll-controls:not([hidden]) { display:flex; gap:.3rem; }
+.qoqa-scroll-controls button { border:1px solid currentColor; border-radius:50%; background:transparent; color:inherit; width:2.6rem; height:2.6rem; font-size:1.2rem; cursor:pointer; }
+.qoqa-scroll-controls button:disabled { opacity:.3; cursor:default; }
+.qoqa-shorts { grid-auto-columns:minmax(155px,22%); }
+.qoqa-stills { grid-template-columns:repeat(5,minmax(0,1fr)); align-items:start; }
+.qoqa-stills .qoqa-image { background:transparent; }
+@media (max-width:900px) { .qoqa-stills { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:640px) {
+  .qoqa-shorts { grid-auto-columns:57%; }
+  .qoqa-stills { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

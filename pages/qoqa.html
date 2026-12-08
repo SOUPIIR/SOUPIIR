@@ -11,16 +11,24 @@ thumbnail_desktop: /assets/qoqa/rollers.webp
   <header class="qoqa-intro">
     <p>QoQa</p>
     <h1>Otty<span>.</span></h1>
-    <p>Une loutre, du rose et une campagne qui se décline en films, formats courts et affiches digitales.</p>
+    <p>Une loutre, du rose et une campagne en films, formats courts et affiches.</p>
     <div class="qoqa-nav" role="navigation" aria-label="Dans le projet">
-      <a href="#films">Films</a><a href="#shorts">Shorts</a><a href="#visuels">Visuels</a>
+      <a href="#films">Films</a><a href="#shorts">Shorts</a><a href="#visuels">Affiches</a>
     </div>
   </header>
 
   {% for section in site.data.qoqa.sections %}
   <section id="{{ section.id }}" aria-labelledby="qoqa-{{ section.id }}">
-    <h2 id="qoqa-{{ section.id }}">{{ section.title }}</h2>
-    <div class="qoqa-reel qoqa-{{ section.id }}">
+    <div class="qoqa-section-head">
+      <h2 id="qoqa-{{ section.id }}">{{ section.title }}</h2>
+      {% if section.id == 'shorts' %}
+      <div class="qoqa-scroll-controls" hidden>
+        <button type="button" data-direction="-1" aria-controls="qoqa-scroll-shorts" aria-label="Shorts précédents">←</button>
+        <button type="button" data-direction="1" aria-controls="qoqa-scroll-shorts" aria-label="Shorts suivants">→</button>
+      </div>
+      {% endif %}
+    </div>
+    <div class="qoqa-reel qoqa-{{ section.id }}" id="qoqa-scroll-{{ section.id }}">
     {% for video in section.videos %}
       <a href="{{ video.player | escape }}" class="qoqa-video" data-ratio="{{ video.ratio }}" data-title="{{ video.title | escape }}" style="--ratio: {{ video.ratio }}">
         {% if video.poster %}
@@ -35,13 +43,13 @@ thumbnail_desktop: /assets/qoqa/rollers.webp
   {% endfor %}
 
   <section id="visuels" aria-labelledby="qoqa-visuels">
-    <h2 id="qoqa-visuels">Visuels</h2>
+    <h2 id="qoqa-visuels">Affiches</h2>
     <div class="qoqa-stills">
-    {% assign stills = 'rollers:Otty en rollers,lunettes:Otty en lunettes de soleil,pince:Otty et la pince,glace:Otty et la glace,walkman:Otty au casque,panier:Otty dans le panier,duo:Deux loutres,pomme:Otty et la pomme' | split: ',' %}
-    {% for still in stills %}
-      {% assign asset = still | split: ':' %}
-      <a href="/assets/qoqa/{{ asset[0] }}.webp" class="qoqa-image" data-title="{{ asset[1] | escape }}">
-        <img src="/assets/qoqa/{{ asset[0] }}.webp" width="1280" height="720" alt="{{ asset[1] | escape }}" loading="lazy">
+    {% for poster in site.data.qoqa.posters %}
+      <a href="{{ poster.src | relative_url }}" class="qoqa-image" lightbox="image"
+         data-title="{{ poster.title | escape }}" data-gallery="qoqa-affiches">
+        <img src="{{ poster.src | relative_url }}" width="{{ poster.width }}" height="{{ poster.height }}"
+             alt="{{ poster.title | escape }}" loading="lazy" decoding="async">
       </a>
     {% endfor %}
     </div>
