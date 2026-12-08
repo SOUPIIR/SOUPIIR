@@ -1,0 +1,162 @@
+{
+  "sections": [
+    {
+      "id": "films",
+      "title": "Films",
+      "videos": [
+        {
+          "title": "Film 1",
+          "player": "https://player.vimeo.com/video/1253603211?h=3994a898d8",
+          "poster": "https://i.vimeocdn.com/video/2235134547-9bbc69676c21617c02e9b3d0d93e92f46e135434a1f9bcdd566d7533588d5e9e-d_640x360?&r=pad&region=us",
+          "ratio": 1.7777777777777777
+        },
+        {
+          "title": "Film 2",
+          "player": "https://player.vimeo.com/video/1253603230?h=a1c9bdf2a2",
+          "poster": "https://i.vimeocdn.com/video/2235134588-81401180b0125c67007e6d20dcc4ed64aacb1646ab0453d7635e3595b826cb9c-d_640x360?&r=pad&region=us",
+          "ratio": 1.7777777777777777
+        },
+        {
+          "title": "Film 3",
+          "player": "https://player.vimeo.com/video/1253603256?h=0e553ced59",
+          "poster": "https://i.vimeocdn.com/video/2235134657-273f57f7de44d2ce6ce776767f51f0cbc51c3c95ad8d797934b005ea4fbe3089-d_640x360?&r=pad&region=us",
+          "ratio": 1.7777777777777777
+        }
+      ]
+    },
+    {
+      "id": "shorts",
+      "title": "Shorts",
+      "videos": [
+        {
+          "title": "Rollers",
+          "player": "https://player.vimeo.com/video/1253604037?h=98f2faf94e",
+          "poster": "https://i.vimeocdn.com/video/2235135557-5b55f76d195d0a54dcc4f87b3d027eb04026a4b57a7e06c8209d67c54630f6e7-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Lunettes de soleil",
+          "player": "https://player.vimeo.com/video/1253603969?h=7112199b86",
+          "poster": "https://i.vimeocdn.com/video/2235135479-1a9a5ec7556a6deb5931df2d941793b4eedd56206bfbd08c3fc1e7c88437b92f-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Panier",
+          "player": "https://player.vimeo.com/video/1253603192?h=b4b73ba167",
+          "poster": "https://i.vimeocdn.com/video/2235134411-3830179beb1c9c9dab37706728dcffd29d401d89d31b43ab938fa89186ff6ab1-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Ballon",
+          "player": "https://player.vimeo.com/video/1253604013?h=459706cac5",
+          "poster": "https://i.vimeocdn.com/video/2235135517-1ceccffe599d65b1d0bb90e4426f726eafccb598176bcd38bddb150d4e0828bd-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Glace",
+          "player": "https://player.vimeo.com/video/1253603057?h=5e4962721d",
+          "poster": "https://i.vimeocdn.com/video/2235134208-ab4e20fb1288f05b5e9226cde81632c8fdac1dd0373384c07877c63846746a1f-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "La pince",
+          "player": "https://player.vimeo.com/video/1253604057?h=0bd610009d",
+          "poster": "https://i.vimeocdn.com/video/2235135601-60c37d9e4c0d8281e91a6eb43c36eecdbd80a018d1d4fd6ce185a3e3c2366ea7-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Papier",
+          "player": "https://player.vimeo.com/video/1253604103?h=eca237104e",
+          "poster": "https://i.vimeocdn.com/video/2235135655-07bb8e83ebb298ae8cce494bc632acad8ef76ff0a6fc516316dc10dcc51370d5-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Walkman",
+          "player": "https://player.vimeo.com/video/1253603151?h=17b26d666a",
+          "poster": "https://i.vimeocdn.com/video/2235134337-9c0fcd2fafb46c86c1f2c5dc61be508ab53b5a2dc0a6c0fced53b6b6f6c7c7ef-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Spray",
+          "player": "https://player.vimeo.com/video/1253604079?h=4da27a8d63",
+          "poster": "https://i.vimeocdn.com/video/2235135627-743d34dd34337ab1b2aa3d250af2378a2b51542869b50d0cae2cd95f8fd69552-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Poignée de main",
+          "player": "https://player.vimeo.com/video/1253603175?h=3e368abc69",
+          "poster": "https://i.vimeocdn.com/video/2235134374-9581554532cf8b6e7f8b45b045ec106eb9794f5274671f7a75a8de614289e655-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        },
+        {
+          "title": "Avion",
+          "player": "https://player.vimeo.com/video/1253603130?h=62f532296f",
+          "poster": "https://i.vimeocdn.com/video/2235134312-72d9c62baf12c16ea3fd4eef1507e5af163a8cfe8b39d684a5511c685e8f4f3e-d_640x360?&r=pad&region=us",
+          "ratio": 0.5625
+        }
+      ]
+    }
+  ],
+  "posters": [
+    {
+      "src": "/assets/qoqa/flight-1-f200l-2.webp",
+      "title": "Otty en lunettes de soleil",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-1-f200l-1.webp",
+      "title": "Otty en rollers",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-1-f200l-3.webp",
+      "title": "Otty dans le panier",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-1-f200l-4.webp",
+      "title": "Deux loutres face à face",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-1-f200l-5.webp",
+      "title": "Otty et sa glace",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-2-f200l-1.webp",
+      "title": "Otty suspendue à la pince",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-2-f200l-2.webp",
+      "title": "Otty derrière le papier déchiré",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-2-f200l-3.webp",
+      "title": "Otty au casque",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-2-f200l-4.webp",
+      "title": "Otty, la pomme et la flèche",
+      "width": 1016,
+      "height": 1451
+    },
+    {
+      "src": "/assets/qoqa/flight-2-f200l-5.webp",
+      "title": "Deux loutres en gros plan",
+      "width": 1016,
+      "height": 1451
+    }
+  ]
+}

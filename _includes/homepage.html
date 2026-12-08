@@ -1,3 +1,14 @@
+<div class="grid-item-mosaic link" data-id="qoqa-otty">
+    <a href="{{ '/qoqa/' | relative_url }}" target="_self">
+        <img src="{{ '/assets/qoqa/otty-cover.webp' | relative_url }}" alt="Otty derrière un ballon à son effigie" width="1280" height="720">
+        <div class="overlay">
+            <video muted loop playsinline preload="none"></video>
+            <h2 class="glitch" data-content="QoQa — Otty">QoQa — Otty</h2>
+        </div>
+    </a>
+    <a href="{{ '/ads/' | relative_url }}"><span class="glitch ads" data-content="ads">ads</span></a>
+</div>
+
 {%- assign shown_tags = "" | split: "" -%}
 
 {% for video in site.data.videos %}
