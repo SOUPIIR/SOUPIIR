@@ -1,0 +1,16 @@
+.lightbox .lightbox-share {
+    position: fixed;
+    top: 21px;
+    right: 68px;
+    z-index: 99999;
+    padding: .3rem .55rem;
+    color: #fff;
+    background: rgb(0 0 0 / 60%);
+    font: inherit;
+    font-size: .75rem;
+    line-height: 1.55;
+    cursor: pointer;
+}
+.lightbox .lightbox-share[hidden] { display: none; }
+.lightbox .lightbox-share:hover { background: #000; }
+.lightbox .lightbox-share:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }

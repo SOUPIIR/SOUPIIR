@@ -1,5 +1,22 @@
 let activeLightbox = null;
 
+function getFilmId(link) {
+    if (link.getAttribute("lightbox") !== "iframe") return null;
+    const url = new URL(link.getAttribute("url") || link.href, document.baseURI);
+    if (url.origin !== "https://player.vimeo.com") return null;
+    return url.pathname.match(/^\/video\/(\d+)\/?$/)?.[1] || null;
+}
+
+function openSharedFilm(container = document) {
+    const id = new URL(location.href).searchParams.get("film");
+    if (!id) return;
+    const link = Array.from(container.querySelectorAll('a[lightbox="iframe"]'))
+        .find(candidate => getFilmId(candidate) === id);
+    if (!link?.lightbox) return;
+    link.lightbox.openedFromShare = true;
+    link.lightbox.open();
+}
+
 var Lightbox = function (elem) {
     this.trigger = elem;
     this.el = document.querySelector(".lightbox");
@@ -29,7 +46,8 @@ Lightbox.prototype.init = function () {
 Lightbox.prototype.create = function () {
     var _this = this,
         cl = document.createElement("div"),
-        bd = document.createElement("div");
+        bd = document.createElement("div"),
+        share = document.createElement("button");
 
     this.el = document.createElement("div");
     this.content = document.createElement("div");
@@ -44,17 +62,20 @@ Lightbox.prototype.create = function () {
     cl.innerHTML = "✕";
 
     this.el.appendChild(bd);
+    share.type = "button";
+    share.className = "lightbox-share";
+    share.textContent = "Share ↗";
+    share.hidden = true;
+    share.setAttribute("aria-live", "polite");
+    share.addEventListener("click", () => activeLightbox?.shareFilm());
+    this.content.appendChild(share);
     this.content.appendChild(cl);
     this.content.appendChild(this.body);
     this.el.appendChild(this.content);
     document.body.appendChild(this.el);
 
-    cl.addEventListener("click", function () {
-        _this.close();
-    });
-    bd.addEventListener("click", function () {
-        _this.close();
-    });
+    cl.addEventListener("click", () => activeLightbox?.close());
+    bd.addEventListener("click", () => activeLightbox?.close());
 
     this.el.addEventListener(
         "transitionend",
@@ -82,6 +103,7 @@ Lightbox.prototype.loadIframe = function () {
 };
 
 Lightbox.prototype.open = function () {
+    this.pageURL = new URL(location.href);
     this.gallery = this.trigger.getAttribute("data-gallery");
 
     if (this.gallery) {
@@ -132,6 +154,13 @@ Lightbox.prototype.addNav = function () {
 };
 
 Lightbox.prototype.showMedia = function () {
+    const share = this.content.querySelector(".lightbox-share");
+    const link = this.gallery ? this.images[this.index] : this.trigger;
+    this.filmId = getFilmId(link);
+    this.title = link.dataset.title;
+    share.hidden = !this.filmId;
+    share.textContent = "Share ↗";
+    clearTimeout(this.shareFeedback);
     this.body.innerHTML = "";
     switch (this.type) {
         case "image":
@@ -142,14 +171,52 @@ Lightbox.prototype.showMedia = function () {
     }
 };
 
+Lightbox.prototype.shareFilm = async function () {
+    if (!this.filmId) return;
+    const id = this.filmId;
+    const url = new URL(this.pageURL);
+    url.hash = "";
+    url.searchParams.set("film", id);
+    const data = {title: this.title || "SOUPIIR", url: url.href};
+
+    if (typeof navigator.share === "function") {
+        try {
+            await navigator.share(data);
+            return;
+        } catch (error) {
+            if (error.name === "AbortError") return;
+        }
+    }
+
+    try {
+        await navigator.clipboard.writeText(data.url);
+    } catch {
+        window.prompt("Copy this SOUPIIR link", data.url);
+        return;
+    }
+
+    if (activeLightbox !== this || this.filmId !== id) return;
+    const button = this.content.querySelector(".lightbox-share");
+    button.textContent = "Link copied";
+    clearTimeout(this.shareFeedback);
+    this.shareFeedback = setTimeout(() => { button.textContent = "Share ↗"; }, 1800);
+};
+
 Lightbox.prototype.close = function () {
     this.el.classList.remove("open");
-    if (this.type != 'image') {
+    this.body.replaceChildren();
+    activeLightbox = null;
+    this.trigger.focus({preventScroll: true});
+
+    if (this.openedFromShare) {
+        const url = new URL(location.href);
+        url.searchParams.delete("film");
+        history.replaceState(history.state, "", url);
+        this.openedFromShare = false;
+    } else if (this.pushedHistory) {
         history.back();
     }
-    if (activeLightbox === this) {
-        activeLightbox = null;
-    }
+    this.pushedHistory = false;
 };
 
 Lightbox.prototype.isOpen = function () {

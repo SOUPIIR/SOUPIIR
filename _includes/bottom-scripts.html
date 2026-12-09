@@ -20,9 +20,9 @@
                 content.classList.remove("fade-out");
                 content.classList.add("fade-in");
 
-                initPage(content);
-
                 if (push) history.pushState({ url }, "", url);
+
+                initPage(content);
 
                 window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
 
@@ -34,13 +34,15 @@
             if (e.target.closest(".lightbox")) return;
 
             const link = e.target.closest("a");
-            const url = link.href
-
             if (!link) return;
+            const url = link.href;
 
             if (link.hasAttribute("lightbox")) {
                 e.preventDefault();
-                history.pushState({ url }, "", url);
+                if (link.getAttribute("lightbox") === "iframe" && new URL(url).origin === location.origin && url !== location.href) {
+                    history.pushState({ url }, "", url);
+                    link.lightbox.pushedHistory = true;
+                }
                 return;
             }
 

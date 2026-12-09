@@ -13,21 +13,6 @@ Lightbox.prototype.showMedia = function () {
     if (player) player.title = this.title || "Vimeo";
 };
 
-Lightbox.prototype.close = function () {
-    const trigger = activeLightbox?.trigger;
-    this.el.classList.remove("open");
-    this.body.replaceChildren();
-    activeLightbox = null;
-    trigger?.focus();
-};
-
-// Assign the carousel after the portfolio initializer has left every tile visible.
-document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll("[data-qoqa-gallery]").forEach(link => {
-        link.dataset.gallery = link.dataset.qoqaGallery;
-    });
-});
-
 const shortsCover = document.querySelector('[data-id="qoqa-v3-short-cover"] .overlay');
 if (shortsCover) {
     const preview = shortsCover.querySelector("video");
