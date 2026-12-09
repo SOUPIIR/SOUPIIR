@@ -46,8 +46,7 @@ Lightbox.prototype.init = function () {
 Lightbox.prototype.create = function () {
     var _this = this,
         cl = document.createElement("div"),
-        bd = document.createElement("div"),
-        share = document.createElement("button");
+        bd = document.createElement("div");
 
     this.el = document.createElement("div");
     this.content = document.createElement("div");
@@ -62,13 +61,6 @@ Lightbox.prototype.create = function () {
     cl.innerHTML = "✕";
 
     this.el.appendChild(bd);
-    share.type = "button";
-    share.className = "lightbox-share";
-    share.textContent = "Share ↗";
-    share.hidden = true;
-    share.setAttribute("aria-live", "polite");
-    share.addEventListener("click", () => activeLightbox?.shareFilm());
-    this.content.appendChild(share);
     this.content.appendChild(cl);
     this.content.appendChild(this.body);
     this.el.appendChild(this.content);
@@ -97,9 +89,20 @@ Lightbox.prototype.loadImage = function () {
 Lightbox.prototype.loadIframe = function () {
     this.body.innerHTML = `
         <iframe src="${ this.href }" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <h2 class="glitch">${ (this.title || "") }</h2>
+        <div class="lightbox-caption">
+            <h2 class="glitch">${ (this.title || "") }</h2>
+        </div>
         <p>${ (this.text || "") }</p>
     `;
+
+    if (!this.filmId) return;
+    const share = document.createElement("button");
+    share.type = "button";
+    share.className = "lightbox-share";
+    share.textContent = "Share";
+    share.setAttribute("aria-live", "polite");
+    share.addEventListener("click", () => this.shareFilm());
+    this.body.querySelector(".lightbox-caption").appendChild(share);
 };
 
 Lightbox.prototype.open = function () {
@@ -154,12 +157,9 @@ Lightbox.prototype.addNav = function () {
 };
 
 Lightbox.prototype.showMedia = function () {
-    const share = this.content.querySelector(".lightbox-share");
     const link = this.gallery ? this.images[this.index] : this.trigger;
     this.filmId = getFilmId(link);
     this.title = link.dataset.title;
-    share.hidden = !this.filmId;
-    share.textContent = "Share ↗";
     clearTimeout(this.shareFeedback);
     this.body.innerHTML = "";
     switch (this.type) {
@@ -199,7 +199,7 @@ Lightbox.prototype.shareFilm = async function () {
     const button = this.content.querySelector(".lightbox-share");
     button.textContent = "Link copied";
     clearTimeout(this.shareFeedback);
-    this.shareFeedback = setTimeout(() => { button.textContent = "Share ↗"; }, 1800);
+    this.shareFeedback = setTimeout(() => { button.textContent = "Share"; }, 1800);
 };
 
 Lightbox.prototype.close = function () {
