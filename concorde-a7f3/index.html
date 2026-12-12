@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex,nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#030303">
+<title>CONCORDE — CARAVANSERAIL × SOUPIIR</title>
+<meta name="description" content="Le contrechamp. Une proposition de SOUPIIR pour COSMOS, extrait de SCALP.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32'/%3E%3Cpath fill='%23eee' d='M10 5h4v22h-4zM18 5h4v22h-4z'/%3E%3C/svg%3E">
+<link rel="preload" href="train.webp" as="image">
+<style>
+:root{color-scheme:dark;--black:#030303;--paper:#f0efe9;--silver:#b0afa9;--line:#393934;--gold:#dcc7a1;--g:clamp(22px,4.35vw,100px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#555 var(--black)}
+body{margin:0;background:var(--black);color:var(--paper);font:400 16px/1.45 'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.lock{overflow:hidden}
+body,button,a{-webkit-tap-highlight-color:transparent}
+::selection{background:var(--paper);color:#060606}
+h1,h2,p,figure,button{margin:0;padding:0}
+button,a{color:inherit;text-decoration:none;cursor:pointer}
+button{border:0;background:none;font:inherit;letter-spacing:inherit;text-align:inherit}
+:focus-visible{outline:1px solid var(--gold);outline-offset:6px}
+button:disabled{cursor:default}
+button,a{touch-action:manipulation}
+svg,img{display:block}
+img{width:100%;height:auto}
+sup{vertical-align:super;font-size:.57em}
+em{font-family:'Times New Roman',Times,serif;font-weight:400;letter-spacing:-.05em}
+.tiny{font:400 clamp(10px,.78vw,13px)/1.35 'SFMono-Regular',Consolas,'Liberation Mono',monospace;text-transform:uppercase;letter-spacing:.085em}
+.silver{color:var(--silver)}
+.playicon{width:13px;height:15px;fill:currentColor;flex:none}
+.arrow{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.35;transition:transform .32s ease}
+.down{display:inline-flex;gap:12px;align-items:center;min-height:44px}
+.down:hover .arrow{transform:translateY(4px)}
+.spread{display:flex;align-items:center;justify-content:space-between}
+section{position:relative;max-width:2300px;margin:auto;padding-inline:var(--g)}
+.inner{width:100%;max-width:1930px;margin:auto}
+.cover{height:100vh;height:100svh;min-height:525px;display:grid;grid-template-rows:1fr auto 1fr}
+.mast{align-self:start;padding-top:max(29px,env(safe-area-inset-top));position:relative}
+.studio{font-size:clamp(17px,1.42vw,24px);font-weight:bold;letter-spacing:-.072em;line-height:1}
+.artist{font-size:clamp(13px,1.09vw,19px);font-weight:600;letter-spacing:-.04em}
+.cross{position:absolute;left:50%;transform:translateX(-50%);font-size:19px;font-weight:300;color:#c1bfb6}
+.titles{text-align:center;padding-top:min(4.5vh,3vw)}
+h1{font-size:min(15.05vw,23.2svh,346px);font-weight:700;letter-spacing:-.079em;line-height:.81;padding-right:.079em}
+.hero{font-size:0;display:block;width:100%;overflow:hidden;margin:min(4.7svh,3.8vw) auto 0;position:relative;isolation:isolate}
+.hero img{height:min(23.1vw,36svh,530px);width:100%;object-fit:cover;object-position:50% 50%;transition:filter .6s}
+.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,var(--black),transparent 13%,transparent 87%,var(--black));pointer-events:none}
+.cta{display:inline-flex;align-items:center;gap:18px;margin-top:min(5.4svh,4vw);font-size:clamp(17px,1.42vw,25px);letter-spacing:-.035em;font-weight:500;min-height:48px}
+.circle{width:50px;height:50px;border:1px solid #878782;border-radius:50%;display:grid;place-items:center;transition:background .3s,color .3s,border .3s}
+.circle .playicon{margin-left:3px}
+.cta:hover .circle,.titles:has(.hero:hover) .circle{background:var(--paper);color:black;border-color:var(--paper)}
+.cta .tiny{color:var(--silver);margin-left:-6px}
+.coverfoot{align-self:end;padding-bottom:max(19px,env(safe-area-inset-bottom))}
+.coverfoot em{font-size:clamp(21px,1.95vw,38px)}
+.sectiontitle{padding:21px 0;border-top:1px solid var(--line);margin-bottom:clamp(36px,6.1vw,108px);display:flex;align-items:center;gap:15px}
+.sectiontitle span{color:var(--silver);letter-spacing:0}
+.sectiontitle .detail{margin-left:auto;letter-spacing:.06em}
+.chapter{padding-top:clamp(70px,8.5vw,160px);padding-bottom:clamp(45px,5.1vw,100px)}
+.split{display:grid;grid-template-columns:1.38fr 1fr;align-items:center;gap:6%}
+h2{font-size:clamp(43px,4.4vw,92px);letter-spacing:-.061em;font-weight:400;line-height:1.02;text-wrap:balance}
+h2 em{font-size:1.07em}
+.prose{font-size:clamp(17px,1.35vw,25px);line-height:1.42;letter-spacing:-.023em;color:#c9c8c3;max-width:38ch;text-wrap:pretty}
+.prose p+p{margin-top:1.08em}
+.prose a{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:#8c8a83}
+.prose a:hover{color:white}
+.concept h2{margin-bottom:clamp(24px,2.6vw,52px)}
+.concept figure img{margin-bottom:1.7em}
+figcaption{color:var(--silver)}
+.viewhead{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:clamp(26px,3vw,60px)}
+.tabs{display:flex;gap:clamp(12px,2.4vw,55px)}
+.tabs button{position:relative;color:#a6a59f;white-space:nowrap;line-height:1.2;font-size:clamp(16px,1.3vw,24px);letter-spacing:-.025em;padding:13px 0;transition:color .35s}
+.tabs button:hover,.tabs button[aria-pressed=true]{color:var(--paper)}
+.tabs button:after{background:currentColor;height:1px;content:"";position:absolute;bottom:2px;left:0;right:0;transform-origin:left;transform:scaleX(0);transition:transform .48s}
+.tabs button[aria-pressed=true]:after{transform:scaleX(1)}
+.plate{display:block;width:100%;aspect-ratio:2/1;position:relative;overflow:hidden;background:black;touch-action:pan-y pinch-zoom}
+.plate img{position:absolute;inset:0;height:100%;object-fit:contain;opacity:0;transition:opacity .42s ease-in-out;pointer-events:none}
+.plate img.active{opacity:1}
+.caption{display:flex;justify-content:space-between;align-items:flex-start;margin-top:24px;min-height:5.2em;gap:20px}
+.caption .prose{max-width:50ch}
+.arrows{display:flex;align-items:center;gap:15px}
+.arrows button{display:grid;width:44px;height:44px;place-items:center}
+.arrows .arrow{width:24px;height:24px;transition:color .3s}
+.arrows button:hover .arrow{color:var(--gold)}
+.music .split{grid-template-columns:1fr 1.48fr;gap:5%}
+.music h2 em{display:block}
+.music .prose{margin-top:30px}
+#detail{position:relative;aspect-ratio:2/1;background:black}
+#detail img,#detail video{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
+#detail img{transition:opacity .3s}
+#detail.playing img{opacity:0}
+.cue{width:100%;margin-top:18px;display:flex;align-items:center;gap:15px;min-height:44px}
+.cue .playicon{width:11px}
+.cue .pause,.cue.on .playicon{display:none}
+.cue.on .pause{display:block}
+.wave{position:relative;flex:1;height:35px;overflow:hidden;--p:0%}
+.wave svg{height:100%;width:100%;position:absolute;inset:0;color:#888782}
+.wave svg+svg{clip-path:inset(0 calc(100% - var(--p)) 0 0);color:var(--paper)}
+.wave:after{content:'';position:absolute;top:1px;bottom:1px;width:1px;background:var(--gold);left:var(--p)}
+.cue:hover{color:var(--gold)}
+.closing h2{font-size:clamp(45px,5.5vw,108px);margin-bottom:.8em}
+.closing figure{overflow:hidden}
+.closing figure img{aspect-ratio:2.55;object-fit:cover;object-position:50% 56%}
+.work{display:grid;grid-template-columns:repeat(3,1fr);gap:5vw;margin:clamp(32px,4vw,86px) 0}
+.work h3{margin:0 0 16px}
+.work .prose{font-size:clamp(16px,1.25vw,23px)}
+footer{padding:48px var(--g) 30px;max-width:2300px;margin:auto}
+.end{margin:auto;position:relative;min-height:clamp(210px,26vw,510px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;isolation:isolate}
+.end img{position:absolute;inset:0;height:100%;object-fit:cover;z-index:-1;opacity:.5;mask-image:linear-gradient(transparent,#000 22%,#000 73%,transparent)}
+.end strong{font-size:clamp(36px,5vw,95px);line-height:1;letter-spacing:-.068em;}
+.end button{display:flex;align-items:center;gap:14px;min-height:48px}
+.end button:hover{color:var(--gold)}
+.sign{padding-top:30px;gap:20px}
+dialog{padding:0;border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#000;color:var(--paper)}
+dialog::backdrop{background:#000}
+dialog[open]{display:grid;place-items:center}
+dialog video{display:block;width:100%;height:100%;max-height:100dvh;object-fit:contain}
+.exit{position:absolute;z-index:3;top:max(15px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right));height:44px;width:44px;background:#0009;border-radius:50%;display:grid;place-items:center}
+#fallback{position:absolute;top:35%;text-align:center;text-decoration:underline}
+@media(min-width:1000px){.plate{max-height:74svh;aspect-ratio:auto;height:min(45.65vw,965px)}}
+@media(max-width:850px){
+ .split,.music .split{grid-template-columns:1fr;gap:38px}
+ .concept figure{order:2}.concept figure img{margin-bottom:12px}
+ .prose{max-width:48ch}
+ .viewhead{display:block;margin-bottom:20px}.tabs{gap:33px;margin-top:18px}
+ .work{grid-template-columns:1fr;gap:30px}.work h3{margin-bottom:9px}
+ .music h2 em{display:inline}
+ .music .prose{margin-top:24px}
+}
+@media(max-width:620px){
+ .cover{min-height:495px}
+ .mast{padding-top:max(24px,env(safe-area-inset-top))}
+ .studio{font-size:16px}.artist{font-size:12px}
+ .titles{padding-top:0}
+ h1{font-size:16.55vw;letter-spacing:-.077em}
+ .hero{display:flex;align-items:center;margin:5.5svh calc(-1 * var(--g)) 0;width:100vw;height:48vw}
+ .hero img{height:83.32vw;object-fit:cover;object-position:50% 50%}
+ .cta{margin-top:5.5svh;gap:14px}.circle{width:45px;height:45px}
+ .coverfoot{padding-bottom:max(15px,env(safe-area-inset-bottom))}
+ .coverfoot em{font-size:22px}
+ .sectiontitle{gap:9px;padding-top:16px;margin-bottom:20px}
+ .sectiontitle .detail{font-size:9px}
+ .chapter{padding-top:54px;padding-bottom:26px}
+ .concept figure,.plate,.closing figure,#detail{margin-inline:calc(-1 * var(--g));width:100vw}
+ .concept figcaption{padding:0 var(--g)}
+ .tabs{gap:0;justify-content:space-between}
+ .caption{display:block;min-height:0;margin-top:15px}
+ .caption .prose{min-height:5.8em;font-size:16px}
+ .arrows{justify-content:space-between;margin-top:4px}
+ .arrows button:first-child{margin-left:-10px}.arrows button:last-child{margin-right:-10px}
+ .cue{gap:10px;margin-top:10px}
+ .music .split{gap:29px}
+ .closing figure img{aspect-ratio:1.7}
+ .closing h2{margin-bottom:.6em}
+ .end{min-height:230px}
+ .sign{padding-top:12px;align-items:center}
+ .sign .tiny{font-size:9px}
+ .sign .down{flex:none}
+ footer{padding-top:0;padding-bottom:20px}
+}
+@media(max-width:365px){h2,.closing h2{font-size:37px}.tiny{font-size:9px}.sectiontitle .detail{font-size:8px}.coverfoot em{font-size:19px}.cue .tiny{font-size:9px}}
+@media(max-height:520px) and (orientation:landscape){
+ .cover{min-height:350px}.mast,.coverfoot{padding-block:12px}
+ .hero{margin-top:3svh}.hero img{height:31svh}
+ h1{font-size:19svh}.cta{margin-top:2svh;font-size:15px}.circle{width:36px;height:36px}
+ .titles{padding-top:5px}.coverfoot em{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<path id="tri" d="M1 1L12 7.5 1 14Z"/>
+<path id="direction" d="M2 12H22M14 4L22 12 14 20"/>
+</defs></svg>
+<main>
+<section class="cover" id="debut" aria-labelledby="titre">
+ <header class="mast spread"><span class="studio">SOUPIIR</span><span class="cross">×</span><span class="artist">CARAVANSERAIL</span></header>
+ <div class="titles">
+  <h1 id="titre">CONCORDE</h1>
+  <button class="hero" data-film aria-label="Lancer la maquette de 42 secondes avec le son"><img src="train.webp" alt="Les voyageurs du train de nuit, derrière quatre vitres mouillées." fetchpriority="high" width="1942" height="809"></button>
+  <button data-film class="cta"><span class="circle"><svg class="playicon" viewBox="0 0 13 15" aria-hidden="true"><use href="#tri"/></svg></span>Voir la maquette<span class="tiny">00′42″</span></button>
+ </div>
+ <div class="spread coverfoot"><em>Le contrechamp</em><a class="tiny down" href="#intention">Lire la note<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#direction" transform="rotate(90 12 12)"/></svg></a></div>
+</section>
+<section class="chapter concept" id="intention">
+<div class="inner">
+ <div class="tiny sectiontitle"><span>01</span>L’intention<span class="detail">Sébeillon, Lausanne</span></div>
+ <div class="split">
+  <figure><img src="nuit.webp" width="1774" height="887" alt="Trois rectangles lumineux sur la toile. Au centre, la voix. De chaque côté, une batterie."><figcaption class="tiny">SCALP &nbsp; / &nbsp; Du portrait au trio</figcaption></figure>
+  <div>
+   <h2>Et si votre public passait <em>en train ?</em></h2>
+   <div class="prose">
+    <p>Basile, on a retenu un détail de <i>Dog and Angel</i>. Le souffle des trains fait frémir une feuille suspendue. À Sébeillon, dans l’ancienne halle des CFF, on aimerait faire entrer les voyageurs avec le courant d’air.</p>
+    <p>On partirait du cadre blanc de <i>SCALP</i>. Un rectangle de lumière pour toi, deux autres pour Julien et Alberto. Puis les cadres glissent sur la toile. Ce sont les fenêtres d’un train de nuit.</p>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
+<section class="chapter" id="regards">
+<div class="inner">
+ <div class="tiny sectiontitle"><span>02</span>Le film dans le film<span class="detail">Trois points de vue</span></div>
+ <div class="viewhead">
+  <h2>Qui regarde <em>qui ?</em></h2>
+  <div class="tabs" role="group" aria-label="Choisir le point de vue">
+   <button aria-pressed="false" aria-controls="plan" data-view="0">La projection</button>
+   <button aria-pressed="true" aria-controls="plan" data-view="1">La halle</button>
+   <button aria-pressed="false" aria-controls="plan" data-view="2">Le wagon</button>
+  </div>
+ </div>
+ <button class="plate" id="plan" aria-label="Passer au point de vue suivant">
+   <img src="train.webp" alt="Le film des passagers seul." aria-hidden="true">
+   <img src="contre.webp" class="active" alt="Les voyageurs et le trio face à face, sur le voile et sur scène.">
+   <img src="revers.webp" alt="Le trio vu de l’intérieur du train, par-dessus l’épaule de la voyageuse." aria-hidden="true">
+ </button>
+ <div class="caption">
+  <p class="prose" id="description" aria-live="polite">Au milieu de COSMOS, tu te retournes. Pour la première fois, on te voit de dos, face à ceux qui t’écoutent. Le voile bouge à peine.</p>
+  <div class="arrows">
+   <button id="prev" aria-label="Point de vue précédent"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#direction" transform="rotate(180 12 12)"/></svg></button>
+   <span class="tiny" id="count">02 / 03</span>
+   <button id="next" aria-label="Point de vue suivant"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#direction"/></svg></button>
+  </div>
+ </div>
+</div>
+</section>
+<section class="chapter music" id="cosmos">
+<div class="inner">
+ <div class="tiny sectiontitle"><span>03</span>COSMOS<span class="detail">SCALP &nbsp; / &nbsp; Piste 02</span></div>
+ <div class="split">
+  <div>
+   <h2>Deux coups <em>sur la vitre.</em></h2>
+   <div class="prose">
+    <p>« Anéantir chaque seconde. » Ta voix se dédouble. La femme à la deuxième fenêtre lève la main. Sa bague frappe le verre deux fois.</p>
+    <p>À la répétition, on aimerait essayer une chose. Julien reprend le premier coup, Alberto le second. Le temps d’une mesure, c’est elle qui mène le trio.</p>
+   </div>
+  </div>
+  <div>
+   <div id="detail"><video id="excerpt" playsinline preload="none" src="cosmos.mp4" aria-label="Le geste de la voyageuse sur COSMOS"></video><img src="bague.webp" width="1774" height="887" alt="La main et le visage de la voyageuse occupent toute la surface du voile."></div>
+   <button class="cue" aria-label="Voir et écouter les deux coups sur COSMOS">
+    <svg class="playicon" viewBox="0 0 13 15" aria-hidden="true"><use href="#tri"/></svg><svg class="pause" width="11" height="15" viewBox="0 0 11 15" aria-hidden="true"><path stroke="currentColor" stroke-width="3" d="M2 1V14M9 1V14"/></svg>
+    <span class="tiny" id="listen">Écouter le passage</span>
+    <span class="wave" aria-hidden="true"><svg viewBox="0 0 320 36" preserveAspectRatio="none"><path id="audioform" d="M1 11.2V24.8M3 13.5V22.5M5 11.4V24.6M7 8.0V28.0M9 7.8V28.2M11 7.0V29.0M13 7.0V29.0M15 2.7V33.3M17 3.2V32.8M19 13.1V22.9M21 13.2V22.8M23 13.1V22.9M25 9.3V26.7M27 8.7V27.3M29 8.4V27.6M31 7.7V28.3M33 6.0V30.0M35 1.0V35.0M37 12.0V24.0M39 12.1V23.9M41 10.7V25.3M43 8.8V27.2M45 8.8V27.2M47 7.9V28.1M49 6.5V29.5M51 6.8V29.2M53 2.8V33.2M55 6.1V29.9M57 12.1V23.9M59 10.7V25.3M61 8.6V27.4M63 8.1V27.9M65 12.9V23.1M67 8.9V27.1M69 7.8V28.2M71 3.5V32.5M73 2.2V33.8M75 12.0V24.0M77 13.1V22.9M79 13.6V22.4M81 8.7V27.3M83 8.7V27.3M85 8.2V27.8M87 8.7V27.3M89 6.9V29.1M91 1.5V34.5M93 9.5V26.5M95 14.5V21.5M97 13.8V22.2M99 9.8V26.2M101 8.6V27.4M103 8.9V27.1M105 8.6V27.4M107 9.0V27.0M109 2.9V33.1M111 4.9V31.1M113 12.9V23.1M115 13.3V22.7M117 12.3V23.7M119 9.0V27.0M121 8.9V27.1M123 9.1V26.9M125 9.2V26.8M127 10.6V25.4M129 11.2V24.8M131 12.6V23.4M133 12.8V23.2M135 13.7V22.3M137 13.1V22.9M139 12.7V23.3M141 12.1V23.9M143 12.1V23.9M145 12.1V23.9M147 11.2V24.8M149 12.2V23.8M151 12.5V23.5M153 13.4V22.6M155 12.6V23.4M157 12.1V23.9M159 12.9V23.1M161 12.5V23.5M163 13.2V22.8M165 12.8V23.2M167 13.0V23.0M169 13.0V23.0M171 11.9V24.1M173 12.4V23.6M175 12.0V24.0M177 13.4V22.6M179 13.3V22.7M181 13.5V22.5M183 12.6V23.4M185 11.6V24.4M187 13.2V22.8M189 13.1V22.9M191 12.9V23.1M193 11.9V24.1M195 12.9V23.1M197 13.6V22.4M199 13.1V22.9M201 13.2V22.8M203 11.6V24.4M205 12.8V23.2M207 12.7V23.3M209 13.2V22.8M211 13.4V22.6M213 11.9V24.1M215 13.2V22.8M217 12.5V23.5M219 12.6V23.4M221 12.5V23.5M223 12.4V23.6M225 13.2V22.8M227 13.7V22.3M229 14.0V22.0M231 9.9V26.1M233 12.3V23.7M235 10.8V25.2M237 12.4V23.6M239 13.3V22.7M241 12.6V23.4M243 13.5V22.5M245 13.8V22.2M247 13.8V22.2M249 10.4V25.6M251 12.1V23.9M253 14.0V22.0M255 13.8V22.2M257 13.4V22.6M259 13.9V22.1M261 13.4V22.6M263 14.2V21.8M265 14.6V21.4M267 14.1V21.9M269 14.0V22.0M271 14.5V21.5M273 14.1V21.9M275 14.3V21.7M277 4.4V31.6M279 2.7V33.3M281 14.2V21.8M283 14.0V22.0M285 14.0V22.0M287 12.7V23.3M289 13.5V22.5M291 13.2V22.8M293 13.2V22.8M295 9.8V26.2M297 1.2V34.8M299 9.5V26.5M301 14.2V21.8M303 13.9V22.1M305 12.5V23.5M307 12.8V23.2M309 13.5V22.5M311 13.4V22.6M313 14.1V21.9M315 3.2V32.8M317 5.1V30.9M319 14.3V21.7" stroke="currentColor" stroke-width="1.25"/></svg><svg viewBox="0 0 320 36" preserveAspectRatio="none"><use href="#audioform"/></svg></span>
+    <span class="tiny silver" id="clock">00′10″</span>
+   </button>
+  </div>
+ </div>
+</div>
+</section>
+<section class="chapter closing" id="fabrication">
+<div class="inner">
+ <div class="tiny sectiontitle"><span>04</span>La réalisation<span class="detail">Espace Amaretto</span></div>
+ <h2>Le train repart <em>avec la caméra.</em></h2>
+ <figure><img src="jour.webp" height="887" width="1774" alt="Les deux percussionnistes et le chanteur dans la lumière de la halle, sous la toile blanche."></figure>
+ <div class="work">
+  <div><h3 class="tiny">Avant &nbsp; / &nbsp; SOUPIIR</h3><p class="prose">On réalise un court film pour le voile. Quatre fenêtres, des voyageurs à taille démesurée, un passager qui dort pendant tout le morceau. On cale le geste de la bague sur votre arrangement.</p></div>
+  <div><h3 class="tiny">Sur place &nbsp; / &nbsp; Full Frame Project</h3><p class="prose">On propose de réserver la projection à ce seul tableau. Avec Full Frame Project, on filme aussi une prise fixe du trio depuis le fond de la halle, sans projection. La toile redevient blanche.</p></div>
+  <div><h3 class="tiny">Après &nbsp; / &nbsp; SOUPIIR</h3><p class="prose">On intègre cette prise dans la vitre, par-dessus l’épaule de la voyageuse. Le train démarre. Vous sortez lentement du cadre et la musique continue. Tout peut se tourner à Sébeillon.</p></div>
+ </div>
+</div>
+</section>
+</main>
+<footer>
+ <div class="end"><img src="file.webp" alt="" width="1774" height="887"><strong>CONCORDE</strong><button class="tiny" data-film><svg class="playicon" viewBox="0 0 13 15" aria-hidden="true"><use href="#tri"/></svg>Revoir la maquette</button></div>
+ <div class="sign spread"><p class="tiny silver">Une proposition de SOUPIIR pour CARAVANSERAIL<br>Avec Julien Mégroz et Alberto Malo</p><a class="tiny down" href="#debut">Haut<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#direction" transform="rotate(-90 12 12)"/></svg></a></div>
+</footer>
+<dialog id="cinema" aria-label="CONCORDE — Le contrechamp">
+ <video id="movie" src="cosmos.mp4" playsinline controls preload="metadata" aria-label="Maquette de 42 secondes sur COSMOS de CARAVANSERAIL"></video>
+ <button class="exit" aria-label="Fermer le film" autofocus><svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path d="M6 6L26 26M6 26L26 6" stroke="currentColor" stroke-width="1.6"/></svg></button>
+ <a href="cosmos.mp4" id="fallback" hidden>Ouvrir directement le film</a>
+</dialog>
+<script>
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
+const tabs=$$('[data-view]'), plates=$$('.plate img'), panel=$('.plate'), caption=$('#description')
+const copy=[
+ "La lumière défile, puis ralentit. Des visages se tournent vers nous, l’un après l’autre. Tout à gauche, un passager dort encore, son casque sur les oreilles.",
+ caption.textContent,
+ "Une coupe. Nous voilà dans le train. De l’autre côté de la vitre, vous êtes tout petits. La halle défile et son reflet à elle prend votre place."
+]
+let pos=1
+function view(i){
+ pos=(i+3)%3
+ tabs.forEach((tab,k)=>{tab.setAttribute('aria-pressed',String(k===pos));plates[k].classList.toggle('active',k===pos);plates[k].setAttribute('aria-hidden',String(k!==pos))})
+ caption.textContent=copy[pos]
+ $('#count').textContent='0'+(pos+1)+' / 03'
+}
+tabs.forEach((tab,i)=>tab.onclick=()=>view(i))
+$('#prev').onclick=()=>view(pos-1)
+$('#next').onclick=()=>view(pos+1)
+let sx=0,sy=0,lastSwipe=-1000
+panel.addEventListener('touchstart',ev=>{sx=ev.touches[0].clientX;sy=ev.touches[0].clientY},{passive:true})
+panel.addEventListener('touchend',ev=>{
+ let dx=ev.changedTouches[0].clientX-sx,dy=ev.changedTouches[0].clientY-sy
+ if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.6){lastSwipe=performance.now();view(pos-Math.sign(dx))}
+},{passive:true})
+panel.onclick=()=>{if(performance.now()-lastSwipe>450)view(pos+1)}
+const movie=$('#movie'),cinema=$('#cinema'),ex=$('#excerpt'),cue=$('.cue'),detail=$('#detail'),wave=$('.wave')
+const start=17.25,stop=27.25
+let handle=0
+function reset(){
+ cancelAnimationFrame(handle);ex.pause();detail.classList.remove('playing');cue.classList.remove('on')
+ $('#clock').textContent='00′10″';$('#listen').textContent='Écouter le passage';wave.style.setProperty('--p','0%')
+ cue.setAttribute('aria-label','Voir et écouter les deux coups sur COSMOS')
+}
+function progress(){
+ const t=Math.max(0,ex.currentTime-start)
+ if(ex.currentTime>=stop){reset();return}
+ if(ex.currentTime>=start&&!ex.seeking)detail.classList.add('playing')
+ wave.style.setProperty('--p',(t*10)+'%')
+ $('#clock').textContent='00′'+String(Math.ceil(10-t)).padStart(2,'0')+'″'
+ handle=requestAnimationFrame(progress)
+}
+function playCue(){
+ if(cue.classList.contains('on')){reset();return}
+ cue.classList.add('on');$('#listen').textContent='Arrêter';cue.setAttribute('aria-label','Arrêter le passage')
+ ex.currentTime=start
+ ex.play().then(()=>{if(!ex.paused)progress()}).catch(err=>{reset();if(err.name!=='AbortError')openFilm(start)})
+}
+cue.onclick=playCue
+detail.onclick=playCue;detail.style.cursor='pointer'
+ex.ontimeupdate=()=>{if(ex.currentTime>=stop&&!ex.paused)reset()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()})
+function openFilm(at=0){
+ reset();cinema.showModal();document.body.classList.add('lock')
+ movie.currentTime=at
+ movie.play().catch(()=>{if(movie.error)$('#fallback').hidden=false})
+}
+movie.onerror=()=>{$('#fallback').hidden=false}
+$$('[data-film]').forEach(el=>el.onclick=()=>openFilm())
+$('.exit').onclick=()=>cinema.close()
+cinema.onclose=()=>{movie.pause();document.body.classList.remove('lock')}
+document.addEventListener('keydown',e=>{
+ if(cinema.open)return
+ if(e.key==='Escape')reset()
+ const r=panel.getBoundingClientRect()
+ if(r.top<innerHeight*.8&&r.bottom>innerHeight*.2&&['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();view(pos+(e.key==='ArrowRight'?1:-1));if(tabs.includes(document.activeElement))tabs[pos].focus()
+ }
+})
+</script>
+</body></html>
