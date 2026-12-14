@@ -80,6 +80,10 @@ jobs:
           with:
             path: ./_site
 
+        # Pages may query for the artifact before the upload is indexed.
+        - name: Allow the Pages artifact to become available
+          run: sleep 10
+
         - name: Deploy to GitHub Pages
           id: deployment
           uses: actions/deploy-pages@v4
