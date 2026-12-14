@@ -4,14 +4,14 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#060606">
 <title>GHOSTFIRE — SOUPIIR</title>
-<meta name="description" content="On connaît le bruit du bouquet final. Celui d’une seule étincelle reste à inventer.">
+<meta name="description" content="Un instrument composé de cinquante-quatre images de FIRE. À chaque geste, une partition et son empreinte.">
 <meta name="application-name" content="GHOSTFIRE">
 <meta name="apple-mobile-web-app-title" content="GHOSTFIRE">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="GHOSTFIRE — SOUPIIR">
 <meta property="og:site_name" content="SOUPIIR">
-<meta property="og:description" content="On connaît le bruit du bouquet final. Celui d’une seule étincelle reste à inventer.">
+<meta property="og:description" content="Un instrument composé de cinquante-quatre images de FIRE. À chaque geste, une partition et son empreinte.">
 <meta property="og:image" content="https://soupiir.com/ghostfire/ghostfire.jpg">
 <meta property="og:image:secure_url" content="https://soupiir.com/ghostfire/ghostfire.jpg">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="GHOSTFIRE, feu d’artifice en noir et blanc">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GHOSTFIRE — SOUPIIR">
-<meta name="twitter:description" content="On connaît le bruit du bouquet final. Celui d’une seule étincelle reste à inventer.">
+<meta name="twitter:description" content="Un instrument composé de cinquante-quatre images de FIRE. À chaque geste, une partition et son empreinte.">
 <meta name="twitter:image" content="https://soupiir.com/ghostfire/ghostfire.jpg">
 <link rel="apple-touch-icon" sizes="180x180" href="https://soupiir.com/ghostfire/icon.png">
 <link rel="icon" href="https://soupiir.com/ghostfire/icon.png">
@@ -35,7 +35,7 @@ async function open(){
  const id=location.hash.slice(1).split('~')[0]
  if(!/^[a-f0-9]{32}$/.test(id)){state.textContent='Utilisez le lien complet reçu avec votre invitation.';return}
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(id.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt'])
- const req=await fetch(/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':'./edition.bin?v=15',{credentials:'omit',cache:'no-store'})
+ const req=await fetch(/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':'./edition16.bin?v=16',{credentials:'omit',cache:'no-store'})
  if(!req.ok)throw Error('load')
  const src=new Uint8Array(await req.arrayBuffer())
  const base=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:src.subarray(0,12)},key,src.subarray(12)))
