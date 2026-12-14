@@ -30,12 +30,21 @@
 const entry=document.getElementById('entry'),state=document.getElementById('state')
 const retry=document.getElementById('retry')
 retry.onclick=()=>location.reload()
+let preference
+try{preference=localStorage.getItem('soupiir.ghostfire.language')}catch{}
+const lang=[new URLSearchParams(location.search).get('lang'),preference].find(l=>l==='en'||l==='fr')
+const english=lang?lang==='en':/^en/i.test(navigator.language)
+if(english){
+ document.documentElement.lang='en'
+ retry.textContent='Try again'
+ state.textContent='Opening…'
+}
 window.addEventListener('hashchange',()=>location.reload())
 async function open(){
  const id=location.hash.slice(1).split('~')[0]
- if(!/^[a-f0-9]{32}$/.test(id)){state.textContent='Utilisez le lien complet reçu avec votre invitation.';return}
+ if(!/^[a-f0-9]{32}$/.test(id)){state.textContent=english?'Use the full link from your invitation.':'Utilisez le lien complet reçu avec votre invitation.';return}
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(id.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt'])
- const req=await fetch(/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':'./edition18.bin?v=18',{credentials:'omit',cache:'no-store'})
+ const req=await fetch(/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':/^[kl]/.test(location.hash.split('~')[1]||'')?'./edition18.bin?v=18':'./edition19.bin?v=19-5942b975e',{credentials:'omit',cache:'no-store'})
  if(!req.ok)throw Error('load')
  const src=new Uint8Array(await req.arrayBuffer())
  const base=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:src.subarray(0,12)},key,src.subarray(12)))
@@ -59,6 +68,6 @@ async function open(){
  await import(urls['eight.js'])
 }
 open().catch(()=>{
- document.body.replaceChildren(entry);state.textContent='Ouverture impossible. Vérifiez le lien et votre connexion.';retry.hidden=false
+ document.body.replaceChildren(entry);state.textContent=english?'Unable to open. Check the link and your connection.':'Ouverture impossible. Vérifiez le lien et votre connexion.';retry.hidden=false
 })
 </script></body></html>
