@@ -33,13 +33,29 @@ retry.onclick=()=>location.reload()
 window.addEventListener('hashchange',()=>location.reload())
 async function open(){
  const id=location.hash.slice(1).split('~')[0]
- if(!/^[a-f0-9]{32}$/.test(id)){state.textContent='Utilisez le lien complet reçu avec votre invitation.';return}
+ if(!/^[a-f0-9]{32}$/.test(id)){state.textContent='Ouvrez le lien complet, y compris la partie après le signe #.';return}
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(id.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt'])
- const parts=await Promise.all(['./trace.bin','./suite.bin'].map(async url=>{
-   const res=await fetch(url,{credentials:'omit'})
-   if(!res.ok)throw Error('load')
-   return new Uint8Array(await res.arrayBuffer())
- }))
+ let ready=0
+ async function readPart(url){
+   for(let attempt=0;attempt<2;attempt++){
+     try{
+       const controller=new AbortController()
+       const timer=setTimeout(()=>controller.abort(),18000)
+       try{
+         const res=await fetch(url,{credentials:'omit',signal:controller.signal,cache:attempt?'reload':'default'})
+         if(!res.ok)throw Error('load')
+         const chunk=new Uint8Array(await res.arrayBuffer())
+         if(!chunk.byteLength)throw Error('empty')
+         if(++ready===1)state.textContent='Chargement du son…'
+         return chunk
+       }finally{clearTimeout(timer)}
+     }catch(e){
+       if(attempt)throw e
+       await new Promise(resolve=>setTimeout(resolve,700))
+     }
+   }
+ }
+ const parts=await Promise.all(['./trace.bin?v=7fa4cea9','./suite.bin?v=6ab93591'].map(readPart))
  const src=new Uint8Array(parts[0].length+parts[1].length)
  src.set(parts[0]);src.set(parts[1],parts[0].length)
  const bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:src.subarray(0,12)},key,src.subarray(12)))
