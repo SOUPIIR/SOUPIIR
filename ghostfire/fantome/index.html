@@ -29,11 +29,20 @@
 <script type="module">
 const entry=document.getElementById('entry'),state=document.getElementById('state')
 const retry=document.getElementById('retry')
+const urlLang=new URLSearchParams(location.search).get('lang')
+let preference
+try{preference=localStorage.getItem('soupiir.ghostfire.language')}catch{}
+const lang=[urlLang,preference].find(l=>l==='fr'||l==='en')||(/^fr/i.test(navigator.language)?'fr':'en')
+const english=lang==='en'
+document.documentElement.lang=lang
+if(english){
+ state.textContent='Preparing audio…';retry.textContent='Try again';document.title='GHOSTFIRE — Ghost · SOUPIIR'
+}
 retry.onclick=()=>location.reload()
 window.addEventListener('hashchange',()=>location.reload())
 async function open(){
  const id=location.hash.slice(1).split('~')[0]
- if(!/^[a-f0-9]{32}$/.test(id)){state.textContent='Ouvrez le lien complet, y compris la partie après le signe #.';return}
+ if(!/^[a-f0-9]{32}$/.test(id)){state.textContent=english?'Open the full invitation link, including the part after #.':'Ouvrez le lien complet, y compris la partie après le signe #.';return}
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(id.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt'])
  let ready=0
  async function readPart(url){
@@ -46,7 +55,7 @@ async function open(){
          if(!res.ok)throw Error('load')
          const chunk=new Uint8Array(await res.arrayBuffer())
          if(!chunk.byteLength)throw Error('empty')
-         if(++ready===1)state.textContent='Chargement du son…'
+         if(++ready===1)state.textContent=english?'Loading audio…':'Chargement du son…'
          return chunk
        }finally{clearTimeout(timer)}
      }catch(e){
@@ -55,7 +64,7 @@ async function open(){
      }
    }
  }
- const parts=await Promise.all(['./trace.bin?v=7fa4cea9','./suite.bin?v=6ab93591'].map(readPart))
+ const parts=await Promise.all(['./trace.bin?v=4ab99b98','./suite.bin?v=218c5591'].map(readPart))
  const src=new Uint8Array(parts[0].length+parts[1].length)
  src.set(parts[0]);src.set(parts[1],parts[0].length)
  const bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:src.subarray(0,12)},key,src.subarray(12)))
@@ -71,6 +80,6 @@ async function open(){
  if(globalThis.gfAudio)throw Error('script')
 }
 open().catch(()=>{
- document.body.replaceChildren(entry);state.textContent='Ouverture impossible. Vérifiez le lien et votre connexion.';retry.hidden=false
+ document.body.replaceChildren(entry);state.textContent=english?'Could not open the instrument. Check your link and connection.':'Ouverture impossible. Vérifiez le lien et votre connexion.';retry.hidden=false
 })
 </script></body></html>
