@@ -238,6 +238,11 @@ def main():
 
     if SHOWCASE_SOUPIIR:
         videos = fetch_vimeo_videos(VIMEO_API_KEY, SHOWCASE_SOUPIIR)
+        # A published film needs a category as well as a Showcase position.
+        grouped = {tag for v in videos if v["tags_category"] for tag in v["tags_slugs"]}
+        for video in videos:
+            if not video["tags_category"] and not grouped.intersection(video["tags_slugs"]):
+                print(f"::warning::Vimeo {video['id']} — ajouter un tag categorie: ads, categorie: short ou categorie: music")
         save_yaml(videos, "_data/videos.yml")
         generate_group_pages(videos)
         generate_category_pages(videos)

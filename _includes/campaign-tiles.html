@@ -1,0 +1,18 @@
+{% comment %}
+  Campaigns outside the Vimeo Showcase use this shared list.
+  Give each one a category here and tag its films on Vimeo (categorie: ads).
+  Keep the individual cuts out of the main Showcase to avoid duplicate tiles.
+{% endcomment %}
+{% assign campaign_category = "ads" %}
+{% if include.scope == "home" or include.category == campaign_category %}
+<div class="grid-item-mosaic link" data-id="qoqa-v3-otty-loop">
+    <a href="{{ '/qoqa/' | relative_url }}" target="_self">
+        <img src="{{ '/assets/qoqa/otty-cover.webp' | relative_url }}" alt="Otty behind an otter-shaped balloon" width="1280" height="720">
+        <div class="overlay">
+            <video muted loop playsinline preload="none"></video>
+            <h2 class="glitch" data-content="QoQa — Otty">QoQa — Otty</h2>
+        </div>
+    </a>
+    <a href="{{ '/' | append: campaign_category | append: '/' | relative_url }}"><span class="glitch {{ campaign_category }}" data-content="{{ campaign_category }}">{{ campaign_category }}</span></a>
+</div>
+{% endif %}
