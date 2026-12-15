@@ -78,23 +78,99 @@ for p in works:
 release='const WORK='+json.dumps(works,ensure_ascii=False,separators=(',',':'))+';\n'+rest
 (dest/'work.js').write_text(release)
 
-# Preserve useful old links, including individual films within a series.
-root=(dest/'index.html').read_text()
+# Messaging clients fetch HTML without running JavaScript. Publish a real
+# document for every copyable URL, keeping the in-app player and transitions.
+origin='https://soupiir.com'
+template=(src/'index.html').read_text()
+cards={}
+def description(text):
+    text=' '.join((text or '').split())
+    if len(text)<=180:return text
+    short=text[:178].rsplit(' ',1)[0].rstrip(' ,—-')
+    sentences=re.split(r'(?<=[.!?]) ',text)
+    first=sentences[0]
+    return first if 64<=len(first)<=178 else short+'…'
+def record(path,title,desc,p=None):
+    slug=p['url'] if p else 'soupiir'
+    image='/share/'+slug+'.jpg'
+    if not (dest/image.lstrip('/')).is_file():
+        # A new Showcase item can appear before its local artwork is exported.
+        image=p['cover'] if p else '/share/soupiir.jpg'
+        if not image.startswith(('https://','/')):image='/'+image
+    alt=p['title']+' — SOUPIIR' if p else 'The SOUPIIR signature on a close-up of jewelled braces'
+    cards[path]=[title,description(desc),image,alt]
+record('/','SOUPIIR — Films & Images','Independent creative studio in France. Films, music videos, campaigns and photography.')
+record('/studio/','Studio — SOUPIIR','About SOUPIIR, our sketchbook and how to get in touch.')
+record('/work/','Project index — SOUPIIR','Search the SOUPIIR portfolio by film, artist or credit.')
+for cat,label,desc in [('ads','Ads','Campaign films and advertising by SOUPIIR.'),
+                       ('short','Shorts','Short films and visual experiments by SOUPIIR.'),
+                       ('music','Music','Music videos and collaborations with artists by SOUPIIR.')]:
+    record('/'+('shorts' if cat=='short' else cat)+'/',label+' — SOUPIIR',desc,next((x for x in works if x['cat']==cat),None))
+for p in works:
+    record('/work/'+p['url']+'/',p['title']+' — SOUPIIR',p['desc'] or p['title']+' — SOUPIIR',p)
+
+def head(path):
+    title,desc,image,alt=cards[path]
+    canonical=origin+path
+    url=origin+image if image.startswith('/') else image
+    quote=lambda s:html.escape(s,quote=True)
+    lines=['<title>'+quote(title)+'</title>','<link rel="canonical" href="'+quote(canonical)+'">',
+           '<link rel="image_src" href="'+quote(url)+'">']
+    props={'description':desc,'og:site_name':'SOUPIIR','og:type':'website','og:locale':'en_US',
+           'og:title':title,'og:description':desc,'og:url':canonical,'og:image':url,
+           'og:image:secure_url':url,'og:image:alt':alt}
+    if image.startswith('/share/'):
+        props.update({'og:image:width':'1200','og:image:height':'630','og:image:type':'image/jpeg'})
+    props.update({'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':desc,
+                  'twitter:image':url,'twitter:image:alt':alt,'twitter:url':canonical})
+    for key,value in props.items():
+        attr='property' if key.startswith('og:') else 'name'
+        lines.append('<meta '+attr+'="'+key+'" content="'+quote(value)+'">')
+    return '\n'.join(lines)
+# Keep browser metadata in sync after navigation without refetching media.
+bundle=dest/'film.js'
+script=bundle.read_text().replace('/* SHARE_ROUTES */','const SHARE_ROUTES='+json.dumps(cards,ensure_ascii=True,separators=(',',':'))+';',1)
+bundle.write_text(script)
+import hashlib
+def versioned(page):
+    for asset in ('film.js','work.js','audience.js','player.js'):
+        h=hashlib.sha256((dest/asset).read_bytes()).hexdigest()[:12]
+        page=page.replace('/'+asset+'?v=share','/'+asset+'?v='+h)
+    return page
+template=versioned(template)
+assert template.count('<!-- SHARE_HEAD -->')==1
+(dest/'404.html').write_text(versioned((src/'404.html').read_text()))
+def page_at(path):
+    return template.replace('<!-- SHARE_HEAD -->',head(path))
+for path in cards:
+    f=dest/path.strip('/')/'index.html'
+    f.parent.mkdir(parents=True,exist_ok=True)
+    f.write_text(page_at(path))
+
+# Old pages keep their public links and metadata. Translate only in the browser,
+# preserving any specific cut or carousel that the original URL addressed.
 def landing(path,params,p=None):
     if not re.fullmatch(r'/[A-Za-z0-9_./%\-]+/',path) or '..' in path:return
     f=(dest/path.strip('/')/'index.html').resolve()
     assert dest in f.parents
     if not f.is_file():return
-    route='/?'+urlencode(params)
-    page=root.replace('<head>', '<head>\n<script>history.replaceState(null,"",'+json.dumps(route)+'+location.hash)</script>',1)
-    if p:
-        page=page.replace('SOUPIIR — Films & Images',html.escape(p['title'])+' — SOUPIIR')
-        cover=p['cover']
-        if not cover.startswith('https://'):cover='https://soupiir.com/'+cover
-        page=page.replace('https://soupiir.com/grid/0.webp',html.escape(cover))
-        if p['desc']:
-            page=re.sub(r'<meta name="description" content="[^"]*">',lambda _: '<meta name="description" content="'+html.escape(p['desc'][:240])+'">',page)
-    f.write_text(page)
+    if p:target='/work/'+p['url']+'/'
+    elif 'studio' in params:target='/studio/'
+    else:target='/'+('shorts' if params.get('category')=='short' else params['category'])+'/'
+    if target==path:return
+    query=urlencode({k:v for k,v in params.items() if k in ('section','clip')})
+    route=target+('?' + query if query else '')
+    js='<script>history.replaceState(null,"",'+json.dumps(route)+'+location.hash)</script>'
+    f.write_text(page_at(target).replace('</head>',js+'\n</head>',1))
+
+# Add the stable portfolio URLs without indexing clients or technical routes.
+sitemap=dest/'sitemap.xml'
+if sitemap.exists():
+    xml=sitemap.read_text()
+    urls=''.join('<url><loc>'+origin+path+'</loc></url>\n' for path in cards if '<loc>'+origin+path+'</loc>' not in xml)
+    sitemap.write_text(xml.replace('</urlset>',urls+'</urlset>'))
+
+
 for slug in ('ads','short','shorts','music'):
     landing('/'+slug+'/',dict(category='short' if slug=='shorts' else slug))
 for slug in ('about','contact'):

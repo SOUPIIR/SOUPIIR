@@ -37,7 +37,7 @@ window.soupiirCounts=(()=>{
       const a=row.target;
       if(row.intersectionRatio>=.5&&!document.hidden&&a.isConnected&&!seen.has(a)){
         seen.add(a);observer.unobserve(a);
-        hit('impressions',new URL(a.href).searchParams.get('film'))
+        hit('impressions',new URL(a.href).pathname.split('/')[2])
       }
      }
    },{threshold:.5});
@@ -46,7 +46,7 @@ window.soupiirCounts=(()=>{
  document.addEventListener('click',e=>{
    const a=e.target.closest('a,button');
    if(!a)return;
-   if(a.matches('.tile>a:first-child,.row>a:first-child'))hit('clicks',new URL(a.href).searchParams.get('film'));
+   if(a.matches('.tile>a:first-child,.row>a:first-child'))hit('clicks',new URL(a.href).pathname.split('/')[2]);
    if(a.matches('a[href^="mailto:"]'))hit('mail');
    if(a.matches('a[href^="https://www.instagram.com/"]'))hit('instagram');
    if(a.id==='share')hit('shares');
