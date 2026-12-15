@@ -1,0 +1,64 @@
+'use strict';
+// A single HTTP event carries only an allow-listed slug and a counter name.
+window.soupiirCounts=(()=>{
+ const endpoint='https://soupiir-audience.soupiir.chatgpt.site/count';
+ const allowed=new Set(["qoqa","idle-kings","air-france-wemby","dj-snake-don-toliver-something-wrong","lile-bleue-ete","say-it-with-your-chest-not-like-this","bleu-mort","pippin-made-for-what-lasts","leos-gift","balencaiga","toxic","lile-bleue-le-jardin","drake-lost-tapes","cambrure-le-cran","fizz-dreamberry-cult","la-ruse-skinny-bitch","everything-liquid-no-signal","bekar-alba","her","grey","lile-bleue-automne","him","waiting-for-the-rat","alain-feat-gengar-pixel","we-fuck-then-fade","kilem-baskets-de-coureur","a-ghost-tribute","cambrure-eaux-pales","spine-sigh-side","metamose-untitled-flower","wings-of-collapse","untitled","matt-huncke-flies","summer-winter-collection","crimson","eau-de-toilette","dance-of-the-faded","enfants-des-lendemains","club-soupiir","again","d4nc","leguman","the-echo-of-the-sigh","lost-taipe-004693","ethereal-puls","supermarket","sighs-of-the-abyss","clinique-soupiir","beauty-interrupted","cinch-the-big-guy","mugler","last-summer-in-soupiir-city","endless-maze","sushi-iro","soupiir-ski-resort","contours-of-silence","home","studio","ads","short","music","index"]);
+ const disabled= !['soupiir.com','www.soupiir.com'].includes(location.hostname) ||
+   navigator.globalPrivacyControl || navigator.doNotTrack==='1'||navigator.webdriver||
+   new URLSearchParams(location.search).has('qa');
+ const pref=document.getElementById('measure');
+ let off=!!disabled, page='home',first=true,observer,seen;
+ try{off=off||localStorage.getItem('soupiir-audience')==='off'}catch{}
+ function status(){
+   pref.textContent=off?'Audience off':'Audience on';
+   pref.setAttribute('aria-pressed',String(!off));pref.disabled=!!disabled
+ }
+ pref.onclick=()=>{off=!off;status();try{localStorage.setItem('soupiir-audience',off?'off':'on')}catch{}};
+ status();
+ function hit(action,p=page){
+   if(off||document.visibilityState==='prerender')return;
+   const body=(allowed.has(p)?p:'other')+'|'+action;
+   fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
+     body,keepalive:true,redirect:'error'}).catch(()=>{});
+ }
+ function observe(){
+  if(!observer)return;
+  for(const a of document.querySelectorAll('.tile>a:first-child,.row>a:first-child')){
+    if(!seen.has(a))observer.observe(a)
+  }
+ }
+ function view(slug){
+   observer?.disconnect();page=slug;seen=new WeakSet();
+   if(first){first=false;hit('entries')}
+   hit('views');if(matchMedia('(max-width: 700px)').matches)hit('narrow');
+   if(off||!window.IntersectionObserver)return;
+   observer=new IntersectionObserver(rows=>{
+     for(const row of rows){
+      const a=row.target;
+      if(row.intersectionRatio>=.5&&!document.hidden&&a.isConnected&&!seen.has(a)){
+        seen.add(a);observer.unobserve(a);
+        hit('impressions',new URL(a.href).searchParams.get('film'))
+      }
+     }
+   },{threshold:.5});
+   observe()
+ }
+ document.addEventListener('click',e=>{
+   const a=e.target.closest('a,button');
+   if(!a)return;
+   if(a.matches('.tile>a:first-child,.row>a:first-child'))hit('clicks',new URL(a.href).searchParams.get('film'));
+   if(a.matches('a[href^="mailto:"]'))hit('mail');
+   if(a.matches('a[href^="https://www.instagram.com/"]'))hit('instagram');
+   if(a.id==='share')hit('shares');
+   if(a.id==='expand')hit('more');
+   if(a.matches('.sound:not([data-mode="active"])'))hit('sound')
+ },true);
+ function film(sdk,secondary,live){
+  const slug=page;let started=false,half=false,ended=false;
+  sdk.on('playing',()=>{if(!live()||started||document.hidden)return;started=true;hit(secondary?'otherplays':'plays',slug)});
+  if(secondary)return;
+  sdk.on('timeupdate',({percent})=>{if(live()&&started&&!half&&percent>=.5){half=true;hit('halfway',slug)}});
+  sdk.on('ended',()=>{if(live()&&started&&!ended){ended=true;hit('finished',slug)}})
+ }
+ return {hit,view,observe,film}
+})();
