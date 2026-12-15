@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#060606">
+<title>GHOSTFIRE · Sillon</title>
+<meta name="description" content="Écouter le morceau">
+<meta name="application-name" content="GHOSTFIRE">
+<meta name="apple-mobile-web-app-title" content="GHOSTFIRE">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="GHOSTFIRE · Sillon">
+<meta property="og:site_name" content="GHOSTFIRE">
+<meta property="og:description" content="Écouter le morceau">
+<meta property="og:image" content="https://soupiir.com/ghostfire/gf-sillon-37.jpg">
+<meta property="og:image:secure_url" content="https://soupiir.com/ghostfire/gf-sillon-37.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="Empreinte musicale · GHOSTFIRE · Sillon">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GHOSTFIRE · Sillon">
+<meta name="twitter:description" content="Écouter le morceau">
+<meta name="twitter:image:alt" content="Empreinte musicale · GHOSTFIRE · Sillon">
+<meta name="twitter:image" content="https://soupiir.com/ghostfire/gf-sillon-37.jpg">
+<link rel="apple-touch-icon" sizes="180x180" href="https://soupiir.com/ghostfire/icon.png">
+<link rel="icon" href="https://soupiir.com/ghostfire/icon.png">
+<style>html,body{margin:0;background:#060606;color:#fff}#entry{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:32px;font:16px/1.6 Arial,sans-serif}#entry b{font:normal 23px/1.8 Georgia,serif;letter-spacing:-.03em}#state{color:#aaa;font-size:14px}#retry{margin:20px auto;color:white;font:inherit;background:none;border:none;text-decoration:underline}#retry[hidden]{display:none}#entry{padding:22px;gap:7px;box-sizing:border-box}#entry b{font:400 29px/1.35 Arial,sans-serif;letter-spacing:-.05em}#state{max-width:320px;margin:auto;text-wrap:balance;line-height:1.4}#invite{margin:8px auto 0;width:min(78vw,360px)}#invite input{box-sizing:border-box;display:block;padding:13px 10px;width:100%;font-size:16px;border:0;border-bottom:1px solid #999;background:transparent;color:#fff;text-align:center;border-radius:0}#invite button{background:transparent;color:#fff;font-size:16px;cursor:pointer;margin-top:12px;padding:12px 20px;border:0}#retry{cursor:pointer}#entry b:before{content:'';display:block;width:8px;height:8px;border-radius:50%;margin:0 auto 28px;background:#fff;box-shadow:0 0 7px white,0 0 44px 12px #fff3}
+@media(prefers-reduced-motion:no-preference){#entry b:before{animation:breath 1.8s infinite alternate}@keyframes breath{to{opacity:.6;transform:scale(.62)}}}</style>
+</head><body><main id="entry"><b>GHOSTFIRE</b><div id="state" role="status">Ouverture…</div><form hidden id="invite" autocomplete="off"><input id="pass" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Lien d’invitation" aria-label="Lien d’invitation" required><button type="submit">Ouvrir ↗</button></form><button hidden id="retry">Réessayer</button></main>
+<script type="module">
+var gfCodec=(()=>{var k=Object.defineProperty;var yr=Object.getOwnPropertyDescriptor;var wr=Object.getOwnPropertyNames;var mr=Object.prototype.hasOwnProperty;var xr=(r,n)=>{for(var t in n)k(r,t,{get:n[t],enumerable:!0})},zr=(r,n,t,a)=>{if(n&&typeof n=="object"||typeof n=="function")for(let e of wr(n))!mr.call(r,e)&&e!==t&&k(r,e,{get:()=>n[e],enumerable:!(a=yr(n,e))||a.enumerable});return r};var Ar=r=>zr(k({},"__esModule",{value:!0}),r);var Pr={};xr(Pr,{gunzipSync:()=>ur});var f=Uint8Array,S=Uint16Array,Mr=Int32Array,er=new f([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),ir=new f([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),Sr=new f([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),ar=function(r,n){for(var t=new S(31),a=0;a<31;++a)t[a]=n+=1<<r[a-1];for(var e=new Mr(t[30]),a=1;a<30;++a)for(var c=t[a];c<t[a+1];++c)e[c]=c-t[a]<<5|a;return{b:t,r:e}},or=ar(er,2),sr=or.b,Ur=or.r;sr[28]=258,Ur[258]=28;var fr=ar(ir,0),Fr=fr.b,Hr=fr.r,j=new S(32768);for(o=0;o<32768;++o)g=(o&43690)>>1|(o&21845)<<1,g=(g&52428)>>2|(g&13107)<<2,g=(g&61680)>>4|(g&3855)<<4,j[o]=((g&65280)>>8|(g&255)<<8)>>1;var g,o,I=function(r,n,t){for(var a=r.length,e=0,c=new S(n);e<a;++e)r[e]&&++c[r[e]-1];var y=new S(n);for(e=1;e<n;++e)y[e]=y[e-1]+c[e-1]<<1;var p;if(t){p=new S(1<<n);var z=15-n;for(e=0;e<a;++e)if(r[e])for(var U=e<<4|r[e],w=n-r[e],i=y[r[e]-1]++<<w,s=i|(1<<w)-1;i<=s;++i)p[j[i]>>z]=U}else for(p=new S(a),e=0;e<a;++e)r[e]&&(p[e]=j[y[r[e]-1]++]>>15-r[e]);return p},Z=new f(288);for(o=0;o<144;++o)Z[o]=8;var o;for(o=144;o<256;++o)Z[o]=9;var o;for(o=256;o<280;++o)Z[o]=7;var o;for(o=280;o<288;++o)Z[o]=8;var o,hr=new f(32);for(o=0;o<32;++o)hr[o]=5;var o;var Dr=I(Z,9,1);var Tr=I(hr,5,1),W=function(r){for(var n=r[0],t=1;t<r.length;++t)r[t]>n&&(n=r[t]);return n},u=function(r,n,t){var a=n/8|0;return(r[a]|r[a+1]<<8)>>(n&7)&t},Y=function(r,n){var t=n/8|0;return(r[t]|r[t+1]<<8|r[t+2]<<16)>>(n&7)},Cr=function(r){return(r+7)/8|0},Ir=function(r,n,t){return(n==null||n<0)&&(n=0),(t==null||t>r.length)&&(t=r.length),new f(r.subarray(n,t))};var Zr=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],l=function(r,n,t){var a=new Error(n||Zr[r]);if(a.code=r,Error.captureStackTrace&&Error.captureStackTrace(a,l),!t)throw a;return a},Br=function(r,n,t,a){var e=r.length,c=a?a.length:0;if(!e||n.f&&!n.l)return t||new f(0);var y=!t,p=y||n.i!=2,z=n.i;y&&(t=new f(e*3));var U=function(rr){var nr=t.length;if(rr>nr){var tr=new f(Math.max(nr*2,rr));tr.set(t),t=tr}},w=n.f||0,i=n.p||0,s=n.b||0,x=n.l,B=n.d,F=n.m,D=n.n,G=e*8;do{if(!x){w=u(r,i,1);var O=u(r,i+1,3);if(i+=3,O)if(O==1)x=Dr,B=Tr,F=9,D=5;else if(O==2){var P=u(r,i,31)+257,J=u(r,i+10,15)+4,K=P+u(r,i+5,31)+1;i+=14;for(var T=new f(K),$=new f(19),h=0;h<J;++h)$[Sr[h]]=u(r,i+h*3,7);i+=J*3;for(var Q=W($),lr=(1<<Q)-1,vr=I($,Q,1),h=0;h<K;){var V=vr[u(r,i,lr)];i+=V&15;var v=V>>4;if(v<16)T[h++]=v;else{var A=0,E=0;for(v==16?(E=3+u(r,i,3),i+=2,A=T[h-1]):v==17?(E=3+u(r,i,7),i+=3):v==18&&(E=11+u(r,i,127),i+=7);E--;)T[h++]=A}}var X=T.subarray(0,P),m=T.subarray(P);F=W(X),D=W(m),x=I(X,F,1),B=I(m,D,1)}else l(1);else{var v=Cr(i)+4,q=r[v-4]|r[v-3]<<8,L=v+q;if(L>e){z&&l(0);break}p&&U(s+q),t.set(r.subarray(v,L),s),n.b=s+=q,n.p=i=L*8,n.f=w;continue}if(i>G){z&&l(0);break}}p&&U(s+131072);for(var cr=(1<<F)-1,pr=(1<<D)-1,H=i;;H=i){var A=x[Y(r,i)&cr],M=A>>4;if(i+=A&15,i>G){z&&l(0);break}if(A||l(2),M<256)t[s++]=M;else if(M==256){H=i,x=null;break}else{var d=M-254;if(M>264){var h=M-257,C=er[h];d=u(r,i,(1<<C)-1)+sr[h],i+=C}var N=B[Y(r,i)&pr],R=N>>4;N||l(3),i+=N&15;var m=Fr[R];if(R>3){var C=ir[R];m+=Y(r,i)&(1<<C)-1,i+=C}if(i>G){z&&l(0);break}p&&U(s+131072);var b=s+d;if(s<m){var _=c-m,gr=Math.min(m,b);for(_+s<0&&l(3);s<gr;++s)t[s]=a[_+s]}for(;s<b;++s)t[s]=t[s-m]}}n.l=x,n.p=H,n.b=s,n.f=w,x&&(w=1,n.m=F,n.d=B,n.n=D)}while(!w);return s!=t.length&&y?Ir(t,0,s):t.subarray(0,s)};var Er=new f(0);var Gr=function(r){(r[0]!=31||r[1]!=139||r[2]!=8)&&l(6,"invalid gzip data");var n=r[3],t=10;n&4&&(t+=(r[10]|r[11]<<8)+2);for(var a=(n>>3&1)+(n>>4&1);a>0;a-=!r[t++]);return t+(n&2)},Or=function(r){var n=r.length;return(r[n-4]|r[n-3]<<8|r[n-2]<<16|r[n-1]<<24)>>>0};function ur(r,n){var t=Gr(r);return t+8>r.length&&l(6,"invalid gzip data"),Br(r.subarray(t,-8),{i:2},n&&n.out||new f(Or(r)),n&&n.dictionary)}var qr=typeof TextDecoder<"u"&&new TextDecoder,Lr=0;try{qr.decode(Er,{stream:!0}),Lr=1}catch{}return Ar(Pr);})();
+
+const entry=document.getElementById('entry'),state=document.getElementById('state')
+const retry=document.getElementById('retry')
+retry.onclick=()=>location.reload()
+let preference
+try{preference=localStorage.getItem('soupiir.ghostfire.language')}catch{}
+const lang=[new URLSearchParams(location.search).get('lang'),preference].find(l=>l==='en'||l==='fr')
+const english=lang?lang==='en':/^en/i.test(navigator.language)
+if(english){
+ document.documentElement.lang='en'
+ retry.textContent='Try again'
+ state.textContent='Opening…'
+}
+const form=document.getElementById('invite'),pass=document.getElementById('pass')
+if(english){
+ pass.placeholder='Invitation link';pass.setAttribute('aria-label',pass.placeholder)
+ form.querySelector('button').textContent='Open ↗'
+}
+const listeningPage=/\/(?:sillon|phase|larsen|brume|chrome|nocturne|nef|envoi|reponse)(?:\.html)?$/.test(location.pathname)
+const received=listeningPage||new URLSearchParams(location.search).has('p')
+function recover(){
+ form.hidden=false
+ entry.querySelector('b').hidden=false
+ state.textContent=received
+   ?(english?'The link is incomplete. Paste the entire link or scan the code on the print.':'Lien incomplet. Collez le lien entier ou scannez le QR de l’affiche.')
+   :(english?'Paste the full link you received, including the part after #.':'Collez le lien reçu en entier, avec la partie après le #.')
+}
+function clean(s){
+ return s.replace(/%7e/ig,'~').replace(/%2d/ig,'-').replace(/%5f/ig,'_')
+  .replace(/(?:%20|%0A|%0D|%09|%E2%80%8B|%C2%AD|[\s\u00ad\u200b])/ig,'')
+  .replace(/(?:[?&](?:utm_|fbclid=|igsh=|share=).*)$/i,'').replace(/(?:[.,;:!)\]>'"]|%E2%80%9D|%C2%BB|%E2%80%A6)+$/gi,'')
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ // Only use the partition and its checksum. Never navigate to pasted origins.
+ const raw=pass.value.trim().replace(/%23/ig,'#')
+ const code=clean(raw.slice(raw.indexOf('#')+1)).match(/^([a-fA-F0-9]{32})(~[A-Za-z0-9_-]+)?$/)
+ if(!code||(received&&!code[2])){pass.select();recover();return}
+ const hash='#'+code[1].toLowerCase()+(code[2]||'')
+ const serial=raw.split('#')[0].match(/[?&]p=(\d{6})(?:&|$)/)?.[1]
+ const path=location.pathname.replace(/(?:index|sillon|phase|larsen|brume|chrome|nocturne|nef|envoi|reponse)(?:\.html)?$/,'')
+ const dest=path+(code[2]?(serial?'?p='+serial:'?listen=1'):'?v=37')+hash
+ location.replace(dest)
+ if(location.href===new URL(dest,location.href).href)location.reload()
+}
+window.addEventListener('hashchange',()=>location.reload())
+async function open(){
+ const incoming=clean(location.hash.slice(1))
+ const parsed=incoming.match(/^([a-fA-F0-9]{32})(~[a-zA-Z0-9_-]+)?$/)
+ if(!parsed||received&&!parsed[2]){recover();return}
+ const id=parsed[1].toLowerCase()
+ const fixed='#'+id+(parsed[2]||'')
+ if(location.hash!==fixed)history.replaceState(null,'',location.pathname+location.search+fixed)
+ if(!/^[a-f0-9]{32}$/.test(id)){state.textContent=english?'Use the full link from your invitation.':'Utilisez le lien complet reçu avec votre invitation.';return}
+ if(parsed[2]){entry.querySelector('b').hidden=true;state.textContent=english?'Opening the piece…':'Ouverture du morceau…'}
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(id.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt'])
+ // Store only authenticated, encrypted bytes. Neither invitation nor score
+ // is logged, cached as a URL, included in a referrer or sent with a request.
+
+ let cache
+ try{cache=globalThis.caches?.open('soupiir-gf37').catch(()=>null)}catch{}
+ async function bytesFor(path,stable=true){
+   const address=new URL(path,location.href).href
+   const c=stable?await cache:null
+   const decrypt=async response=>{
+     const src=new Uint8Array(await response.arrayBuffer())
+     return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:src.subarray(0,12)},key,src.subarray(12)))
+   }
+   if(c)try{
+      const cached=await c.match(address)
+      if(cached)return await decrypt(cached)
+   }catch{}
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000)
+   try{
+     const req=await fetch(address,{credentials:'omit',cache:stable?'force-cache':'default',signal:controller.signal,priority:'high'})
+     if(!req.ok)throw Error('load')
+     const copy=c?req.clone():null
+     const bytes=await decrypt(req)
+     if(c)c.put(address,copy).catch(()=>{})
+     return bytes
+   }finally{clearTimeout(timer)}
+ }
+ const packs=["./gf37-0.bin?v=5155fdc156ef8a", "./gf37-1.bin?v=53c3859bfee26d", "./gf37-2.bin?v=651e05913d8713", "./gf37-3.bin?v=a00677d72ac240", "./gf37-4.bin?v=5d962489bdbaba", "./gf37-5.bin?v=5673768aa05423", "./gf37-6.bin?v=77b6b5de108089"]
+ globalThis.ghostSounds=async i=>{
+   const data=await bytesFor(packs[i])
+   const stop=4+new DataView(data.buffer).getUint32(0)
+   if(stop>data.length)throw Error('score')
+   return [data.buffer.slice(4,stop),i===0?data.buffer.slice(stop):null]
+ }
+ const address=/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':/^[kl]/.test(location.hash.split('~')[1]||'')?'./edition18.bin?v=18':/^[mn]/.test(location.hash.split('~')[1]||'')?'./edition19.bin?v=19-5942b975e':/^[op]/.test(location.hash.split('~')[1]||'')?'./edition20.bin?v=20-9b836c817':/^[qr]/.test(location.hash.split('~')[1]||'')?'./edition21.bin?v=21-0d3b6435b':/^[st]/.test(location.hash.split('~')[1]||'')?'./edition22.bin?v=22-c5c7bc0d7':/^[uv]/.test(location.hash.split('~')[1]||'')?'./edition23.bin?v=23-7d6085608':/^[wx]/.test(location.hash.split('~')[1]||'')?'./edition24.bin?v=24-df82d4d4a':/^[yz]/.test(location.hash.split('~')[1]||'')?'./edition25.bin?v=25-5a953ee8e':/^[01]/.test(location.hash.split('~')[1]||'')?'./edition26.bin?v=26-1a99bf6e3':/^[23]/.test(location.hash.split('~')[1]||'')?'./edition27.bin?v=27-86dfecaad':/^[45]/.test(location.hash.split('~')[1]||'')?'./edition28.bin?v=28-c96140d72':/^[67]/.test(location.hash.split('~')[1]||'')?'./edition29.bin?v=29-26f010ac3':/^[89]/.test(location.hash.split('~')[1]||'')?'./edition30.bin?v=30-7e7f7b6c8':/^[\-_]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='31')?'./edition31.bin?v=31-3cf93a579':/^[AB]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='32')?'./edition32.bin?v=32-83d871068':/^[EF]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='34')?'./edition34.bin?v=34-ba6910224':/^[GH]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='35')?'./edition35.bin?v=35-342b159fb':/^[IJ]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='36')?'./edition36.bin?v=36-2a4648e3f':/^[KL]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='37')?'./edition37-share.bin?v=6c2a63d2bf2cc5':'./edition33.bin?v=33-c81001299'
+ const modern=address.includes('edition37-share.bin')
+ const enc=await bytesFor(address,modern)
+ const base=modern?gfCodec.gunzipSync(enc):enc
+ const line=base.indexOf(10),decoder=new TextDecoder(),entries=JSON.parse(decoder.decode(base.subarray(0,line)))
+ let pos=line+1,body,css
+ const urls=Object.create(null)
+ function relocate(s){
+  return s.replace(/(['"(])\.?\/([a-zA-Z0-9-]+\.[a-z0-9]+)(?=['")])/g,(m,c,file)=>urls[file]?c+urls[file]:m)
+ }
+ for(const [name,type,len] of entries){
+  let bytes=base.subarray(pos,pos+len);pos+=len
+  if(type==='text/javascript')bytes=relocate(decoder.decode(bytes))
+  if(name==='body.html'){body=relocate(decoder.decode(bytes));continue}
+  if(name==='look.css'){css=relocate(decoder.decode(bytes));continue}
+  urls[name]=URL.createObjectURL(new Blob([bytes],{type}))
+ }
+ const look=document.createElement('style'); look.textContent=css;document.head.append(look)
+ document.title='GHOSTFIRE'
+ if(/^~[ABCDEFGHIJKL]/.test(parsed[2]||''))document.documentElement.classList.add('pieceLoading')
+ document.body.innerHTML=body
+ globalThis.ghostWorker=urls['develop8.js']
+ await import(urls['eight.js'])
+}
+open().catch(err=>{
+ if(err.name==='OperationError'&&entry.isConnected){recover();return}
+ document.documentElement.classList.remove('pieceLoading');document.body.replaceChildren(entry);state.textContent=english?'Unable to open. Check the link and your connection.':'Ouverture impossible. Vérifiez le lien et votre connexion.';retry.hidden=false
+})
+</script></body></html>

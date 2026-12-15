@@ -3,25 +3,26 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#060606">
-<title>GHOSTFIRE — SOUPIIR</title>
-<meta name="description" content="Le son est le fantôme de la lumière. Une expérience musicale de SOUPIIR.">
+<title>GHOSTFIRE</title>
+<meta name="description" content="Le son est le fantôme de la lumière.">
 <meta name="application-name" content="GHOSTFIRE">
 <meta name="apple-mobile-web-app-title" content="GHOSTFIRE">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="GHOSTFIRE — SOUPIIR">
-<meta property="og:site_name" content="SOUPIIR">
-<meta property="og:description" content="Le son est le fantôme de la lumière. Une expérience musicale de SOUPIIR.">
-<meta property="og:image" content="https://soupiir.com/ghostfire/ghostfire.jpg">
-<meta property="og:image:secure_url" content="https://soupiir.com/ghostfire/ghostfire.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:title" content="GHOSTFIRE">
+<meta property="og:site_name" content="GHOSTFIRE">
+<meta property="og:description" content="Le son est le fantôme de la lumière.">
+<meta property="og:image" content="https://soupiir.com/ghostfire/gf-empreinte-37.jpg">
+<meta property="og:image:secure_url" content="https://soupiir.com/ghostfire/gf-empreinte-37.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1080">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:alt" content="GHOSTFIRE, feu d’artifice en noir et blanc">
+<meta property="og:image:alt" content="Empreinte musicale · GHOSTFIRE">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="GHOSTFIRE — SOUPIIR">
-<meta name="twitter:description" content="Le son est le fantôme de la lumière. Une expérience musicale de SOUPIIR.">
-<meta name="twitter:image" content="https://soupiir.com/ghostfire/ghostfire.jpg">
+<meta name="twitter:title" content="GHOSTFIRE">
+<meta name="twitter:description" content="Le son est le fantôme de la lumière.">
+<meta name="twitter:image:alt" content="Empreinte musicale · GHOSTFIRE">
+<meta name="twitter:image" content="https://soupiir.com/ghostfire/gf-empreinte-37.jpg">
 <link rel="apple-touch-icon" sizes="180x180" href="https://soupiir.com/ghostfire/icon.png">
 <link rel="icon" href="https://soupiir.com/ghostfire/icon.png">
 <style>html,body{margin:0;background:#060606;color:#fff}#entry{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:32px;font:16px/1.6 Arial,sans-serif}#entry b{font:normal 23px/1.8 Georgia,serif;letter-spacing:-.03em}#state{color:#aaa;font-size:14px}#retry{margin:20px auto;color:white;font:inherit;background:none;border:none;text-decoration:underline}#retry[hidden]{display:none}#entry{padding:22px;gap:7px;box-sizing:border-box}#entry b{font:400 29px/1.35 Arial,sans-serif;letter-spacing:-.05em}#state{max-width:320px;margin:auto;text-wrap:balance;line-height:1.4}#invite{margin:8px auto 0;width:min(78vw,360px)}#invite input{box-sizing:border-box;display:block;padding:13px 10px;width:100%;font-size:16px;border:0;border-bottom:1px solid #999;background:transparent;color:#fff;text-align:center;border-radius:0}#invite button{background:transparent;color:#fff;font-size:16px;cursor:pointer;margin-top:12px;padding:12px 20px;border:0}#retry{cursor:pointer}#entry b:before{content:'';display:block;width:8px;height:8px;border-radius:50%;margin:0 auto 28px;background:#fff;box-shadow:0 0 7px white,0 0 44px 12px #fff3}
@@ -47,24 +48,38 @@ if(english){
  pass.placeholder='Invitation link';pass.setAttribute('aria-label',pass.placeholder)
  form.querySelector('button').textContent='Open ↗'
 }
+const listeningPage=/\/(?:sillon|phase|larsen|brume|chrome|nocturne|nef|envoi|reponse)(?:\.html)?$/.test(location.pathname)
+const received=listeningPage||new URLSearchParams(location.search).has('p')
 function recover(){
  form.hidden=false
- state.textContent=english?'Paste the full link you received, including the part after #.':'Collez le lien reçu en entier, avec la partie après le #.'
+ entry.querySelector('b').hidden=false
+ state.textContent=received
+   ?(english?'The link is incomplete. Paste the entire link or scan the code on the print.':'Lien incomplet. Collez le lien entier ou scannez le QR de l’affiche.')
+   :(english?'Paste the full link you received, including the part after #.':'Collez le lien reçu en entier, avec la partie après le #.')
+}
+function clean(s){
+ return s.replace(/%7e/ig,'~').replace(/%2d/ig,'-').replace(/%5f/ig,'_')
+  .replace(/(?:%20|%0A|%0D|%09|%E2%80%8B|%C2%AD|[\s\u00ad\u200b])/ig,'')
+  .replace(/(?:[?&](?:utm_|fbclid=|igsh=|share=).*)$/i,'').replace(/(?:[.,;:!)\]>'"]|%E2%80%9D|%C2%BB|%E2%80%A6)+$/gi,'')
 }
 form.onsubmit=e=>{
  e.preventDefault()
- // Only the fragment is used. No form, invitation or music is sent to a server.
- const code=pass.value.trim().replace(/%23/ig,'#').replace(/(?:%20|%0A|%0D|%09|\s)/ig,'').replace(/%7e/ig,'~').match(/(?:^|#)([a-fA-F0-9]{32})(~[A-Za-z0-9_-]+)?(?:$|[.,)\s])/)
- if(!code){pass.select();recover();return}
+ // Only use the partition and its checksum. Never navigate to pasted origins.
+ const raw=pass.value.trim().replace(/%23/ig,'#')
+ const code=clean(raw.slice(raw.indexOf('#')+1)).match(/^([a-fA-F0-9]{32})(~[A-Za-z0-9_-]+)?$/)
+ if(!code||(received&&!code[2])){pass.select();recover();return}
  const hash='#'+code[1].toLowerCase()+(code[2]||'')
- if(location.hash===hash)location.reload()
- else location.hash=hash
+ const serial=raw.split('#')[0].match(/[?&]p=(\d{6})(?:&|$)/)?.[1]
+ const path=location.pathname.replace(/(?:index|sillon|phase|larsen|brume|chrome|nocturne|nef|envoi|reponse)(?:\.html)?$/,'')
+ const dest=path+(code[2]?(serial?'?p='+serial:'?listen=1'):'?v=37')+hash
+ location.replace(dest)
+ if(location.href===new URL(dest,location.href).href)location.reload()
 }
 window.addEventListener('hashchange',()=>location.reload())
 async function open(){
- const incoming=location.hash.slice(1).replace(/%7e/ig,'~').replace(/%2d/ig,'-').replace(/%5f/ig,'_').replace(/(?:%20|%0A|%0D|%09|%E2%80%8B)/ig,'').replace(/(?:[?&](?:utm_|fbclid=|igsh=|share=).*)$/i,'').replace(/[.,;:!)]+$/,'')
- const parsed=incoming.match(/^([a-fA-F0-9]{32})(~[a-zA-Z0-9_-]+)?(?:[.,)]+|%20)*$/)
- if(!parsed){recover();return}
+ const incoming=clean(location.hash.slice(1))
+ const parsed=incoming.match(/^([a-fA-F0-9]{32})(~[a-zA-Z0-9_-]+)?$/)
+ if(!parsed||received&&!parsed[2]){recover();return}
  const id=parsed[1].toLowerCase()
  const fixed='#'+id+(parsed[2]||'')
  if(location.hash!==fixed)history.replaceState(null,'',location.pathname+location.search+fixed)
@@ -74,7 +89,8 @@ async function open(){
  // Store only authenticated, encrypted bytes. Neither invitation nor score
  // is logged, cached as a URL, included in a referrer or sent with a request.
 
- const cache=globalThis.caches?.open('soupiir-gf37').catch(()=>null)
+ let cache
+ try{cache=globalThis.caches?.open('soupiir-gf37').catch(()=>null)}catch{}
  async function bytesFor(path,stable=true){
    const address=new URL(path,location.href).href
    const c=stable?await cache:null
@@ -103,8 +119,8 @@ async function open(){
    if(stop>data.length)throw Error('score')
    return [data.buffer.slice(4,stop),i===0?data.buffer.slice(stop):null]
  }
- const address=/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':/^[kl]/.test(location.hash.split('~')[1]||'')?'./edition18.bin?v=18':/^[mn]/.test(location.hash.split('~')[1]||'')?'./edition19.bin?v=19-5942b975e':/^[op]/.test(location.hash.split('~')[1]||'')?'./edition20.bin?v=20-9b836c817':/^[qr]/.test(location.hash.split('~')[1]||'')?'./edition21.bin?v=21-0d3b6435b':/^[st]/.test(location.hash.split('~')[1]||'')?'./edition22.bin?v=22-c5c7bc0d7':/^[uv]/.test(location.hash.split('~')[1]||'')?'./edition23.bin?v=23-7d6085608':/^[wx]/.test(location.hash.split('~')[1]||'')?'./edition24.bin?v=24-df82d4d4a':/^[yz]/.test(location.hash.split('~')[1]||'')?'./edition25.bin?v=25-5a953ee8e':/^[01]/.test(location.hash.split('~')[1]||'')?'./edition26.bin?v=26-1a99bf6e3':/^[23]/.test(location.hash.split('~')[1]||'')?'./edition27.bin?v=27-86dfecaad':/^[45]/.test(location.hash.split('~')[1]||'')?'./edition28.bin?v=28-c96140d72':/^[67]/.test(location.hash.split('~')[1]||'')?'./edition29.bin?v=29-26f010ac3':/^[89]/.test(location.hash.split('~')[1]||'')?'./edition30.bin?v=30-7e7f7b6c8':/^[\-_]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='31')?'./edition31.bin?v=31-3cf93a579':/^[AB]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='32')?'./edition32.bin?v=32-83d871068':/^[EF]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='34')?'./edition34.bin?v=34-ba6910224':/^[GH]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='35')?'./edition35.bin?v=35-342b159fb':/^[IJ]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='36')?'./edition36.bin?v=36-2a4648e3f':/^[KL]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='37')?'./edition37.bin?v=a071a9a5307497':'./edition33.bin?v=33-c81001299'
- const modern=address.includes('edition37.bin')
+ const address=/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':/^[kl]/.test(location.hash.split('~')[1]||'')?'./edition18.bin?v=18':/^[mn]/.test(location.hash.split('~')[1]||'')?'./edition19.bin?v=19-5942b975e':/^[op]/.test(location.hash.split('~')[1]||'')?'./edition20.bin?v=20-9b836c817':/^[qr]/.test(location.hash.split('~')[1]||'')?'./edition21.bin?v=21-0d3b6435b':/^[st]/.test(location.hash.split('~')[1]||'')?'./edition22.bin?v=22-c5c7bc0d7':/^[uv]/.test(location.hash.split('~')[1]||'')?'./edition23.bin?v=23-7d6085608':/^[wx]/.test(location.hash.split('~')[1]||'')?'./edition24.bin?v=24-df82d4d4a':/^[yz]/.test(location.hash.split('~')[1]||'')?'./edition25.bin?v=25-5a953ee8e':/^[01]/.test(location.hash.split('~')[1]||'')?'./edition26.bin?v=26-1a99bf6e3':/^[23]/.test(location.hash.split('~')[1]||'')?'./edition27.bin?v=27-86dfecaad':/^[45]/.test(location.hash.split('~')[1]||'')?'./edition28.bin?v=28-c96140d72':/^[67]/.test(location.hash.split('~')[1]||'')?'./edition29.bin?v=29-26f010ac3':/^[89]/.test(location.hash.split('~')[1]||'')?'./edition30.bin?v=30-7e7f7b6c8':/^[\-_]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='31')?'./edition31.bin?v=31-3cf93a579':/^[AB]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='32')?'./edition32.bin?v=32-83d871068':/^[EF]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='34')?'./edition34.bin?v=34-ba6910224':/^[GH]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='35')?'./edition35.bin?v=35-342b159fb':/^[IJ]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='36')?'./edition36.bin?v=36-2a4648e3f':/^[KL]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='37')?'./edition37-share.bin?v=6c2a63d2bf2cc5':'./edition33.bin?v=33-c81001299'
+ const modern=address.includes('edition37-share.bin')
  const enc=await bytesFor(address,modern)
  const base=modern?gfCodec.gunzipSync(enc):enc
  const line=base.indexOf(10),decoder=new TextDecoder(),entries=JSON.parse(decoder.decode(base.subarray(0,line)))
@@ -121,7 +137,7 @@ async function open(){
   urls[name]=URL.createObjectURL(new Blob([bytes],{type}))
  }
  const look=document.createElement('style'); look.textContent=css;document.head.append(look)
- document.title='GHOSTFIRE — SOUPIIR'
+ document.title='GHOSTFIRE'
  if(/^~[ABCDEFGHIJKL]/.test(parsed[2]||''))document.documentElement.classList.add('pieceLoading')
  document.body.innerHTML=body
  globalThis.ghostWorker=urls['develop8.js']
