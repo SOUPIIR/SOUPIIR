@@ -21,7 +21,9 @@ function setShareMeta(path){
  if(!item){document.title='404 — SOUPIIR';return}
  const [title,desc,photo,alt]=item, image=new URL(photo,location.origin).href, address=location.origin+path;
  document.title=title;
- $('link[rel="canonical"]').href=address;$('link[rel="image_src"]').href=image;
+ for(const [rel,href] of Object.entries({canonical:address,image_src:image})){
+  const link=$('link[rel="'+rel+'"]');if(link)link.href=href
+ }
  const fields={'description':desc,'og:title':title,'og:description':desc,'og:url':address,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'twitter:title':title,'twitter:description':desc,'twitter:image':image,'twitter:image:alt':alt,'twitter:url':address};
  for(const [k,v] of Object.entries(fields)){
   const tag=document.head.querySelector('meta['+(k.startsWith('og:')?'property':'name')+'="'+k+'"]');
@@ -61,6 +63,8 @@ const vlink=m=>'<a class="vlink" target="_blank" rel="noopener" href="'+esc(vurl
 const count=p=>!p.main?'37 stills':p.main.s?time(p.main.s):'';
 history.scrollRestoration='manual';
 function nav(href,autoplay=true){
+ // Recover from a real 404 with fresh HTTP status, robots and share metadata.
+ if(!document.head.querySelector('link[rel="canonical"]')){location.assign(href);return}
  history.replaceState({...history.state,sy:window.scrollY},'',location.href);
  history.pushState({context:{category,listMode,query},fromPage:true,fromGrid:!current&&location.pathname!=='/studio/',sy:0},'',href);
  render(autoplay);
