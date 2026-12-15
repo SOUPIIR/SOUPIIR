@@ -114,7 +114,7 @@ async function open(){
  }
  const v38=/^[MN]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='38')
  const v39=/^[OP]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='39')
- const v40=/^[QR]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='40')
+ const v40=!parsed[2]||/^[QR]/.test(parsed[2].slice(1))
  const packs=v40?["./gf40-0.bin?v=34d5906e11197f", "./gf40-1.bin?v=2c4811577ac0a8", "./gf40-2.bin?v=6716f6d8178787", "./gf40-3.bin?v=99d122e537df00", "./gf40-4.bin?v=d50ef23a12c925", "./gf40-5.bin?v=a7bd674030a544", "./gf40-6.bin?v=c7352b07336284"]:v39?["./gf39-0.bin?v=1d4b91b6f874b9", "./gf39-1.bin?v=0ca282c58a24ae", "./gf39-2.bin?v=81229dafe1f987", "./gf39-3.bin?v=ebde57295839da", "./gf39-4.bin?v=039e2c1b930c5e", "./gf39-5.bin?v=b9df5e758c939b", "./gf39-6.bin?v=3b83121e89b693"]:v38?["./gf38-0.bin?v=55c08a0f392607", "./gf38-1.bin?v=2ab63bfcec96b4", "./gf38-2.bin?v=d4f6eeeff1e14e", "./gf38-3.bin?v=2eae9ee001e0ff", "./gf38-4.bin?v=a61c26337e731b", "./gf38-5.bin?v=aa48c7791e0762", "./gf38-6.bin?v=fbf5885bf1ed40"]:["./gf37-0.bin?v=5155fdc156ef8a", "./gf37-1.bin?v=53c3859bfee26d", "./gf37-2.bin?v=651e05913d8713", "./gf37-3.bin?v=a00677d72ac240", "./gf37-4.bin?v=5d962489bdbaba", "./gf37-5.bin?v=5673768aa05423", "./gf37-6.bin?v=77b6b5de108089"]
  globalThis.ghostSounds=async i=>{
    const data=await bytesFor(packs[i])
