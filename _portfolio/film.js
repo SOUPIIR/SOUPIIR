@@ -236,7 +236,7 @@ function project(p,autoplay){
  $$('audio').forEach(el=>el.onplay=()=>pausePlayer(el));
 }
 async function share(){
- const url=location.origin+location.pathname+urlFor(current);
+ const url=new URL(urlFor(current),location.origin).href;
  try{
   if(navigator.share){await navigator.share({title:current.title+' — SOUPIIR',url});return}
   await navigator.clipboard.writeText(url);
