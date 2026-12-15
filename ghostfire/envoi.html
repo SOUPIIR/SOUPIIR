@@ -69,7 +69,11 @@ form.onsubmit=e=>{
  e.preventDefault()
  // Only use the partition and its checksum. Never navigate to pasted origins.
  const raw=pass.value.trim().replace(/%23/ig,'#')
- const code=clean(raw.slice(raw.indexOf('#')+1)).match(/^([a-fA-F0-9]{32})(~[A-Za-z0-9_-]+)?$/)
+ const rawHash=clean(raw.slice(raw.indexOf('#')+1))
+ if(/^m[A-Za-z0-9_-]{22}$/.test(rawHash)){
+  location.replace(location.pathname+'#'+rawHash);return
+ }
+ const code=rawHash.match(/^([a-fA-F0-9]{32})(~[A-Za-z0-9_-]+)?$/)
  if(!code||(received&&!code[2])){pass.select();recover();return}
  const hash='#'+code[1].toLowerCase()+(code[2]||'')
  const serial=raw.split('#')[0].match(/[?&]p=(\d{6})(?:&|$)/)?.[1]
@@ -79,13 +83,47 @@ form.onsubmit=e=>{
  if(location.href===new URL(dest,location.href).href)location.reload()
 }
 window.addEventListener('hashchange',()=>location.reload())
+// The fragment contains the random per-piece key. The server sees a distinct
+// lookup digest, never the invitation or the unencrypted performance.
+async function resolvePrint(token){
+ const decode=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-x.length%4)%4)),c=>c.charCodeAt(0))
+ const secret=decode(token)
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',secret))
+ const id=btoa(String.fromCharCode(...digest.slice(0,16))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12500)
+ try{
+   const r=await fetch('https://soupiir-ghostfire-links.soupiir.chatgpt.site/s/'+id,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+   if(!r.ok)throw Error('missing')
+   const text=await r.text()
+   if(text.length>100000||!/^[A-Za-z0-9_-]+$/.test(text))throw Error('invalid')
+   const sealed=decode(text)
+   const k=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['decrypt'])
+   const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.slice(0,12),additionalData:new TextEncoder().encode(id)},k,sealed.slice(12))
+   const code=new TextDecoder().decode(bytes)
+   if(!/^[a-f0-9]{32}~[ST][A-Za-z0-9_-]+$/.test(code))throw Error('invalid')
+   return code
+ }finally{clearTimeout(timeout)}
+}
+
 async function open(){
- const incoming=clean(location.hash.slice(1))
+ let incoming=clean(location.hash.slice(1))
+ const token=incoming.match(/^m([A-Za-z0-9_-]{22})$/)?.[1]
+ if(token){
+   entry.querySelector('b').hidden=true
+   state.textContent=english?'Opening the track…':'Ouverture du morceau…'
+   try{
+     incoming=await resolvePrint(token)
+     globalThis.ghostShared={hash:'#'+incoming,url:location.origin+location.pathname+'#m'+token}
+   }catch{
+     state.textContent=english?'Unable to read this link. Check your connection or request a new link.':'Lien illisible. Vérifiez la connexion ou demandez un nouveau lien.'
+     retry.hidden=false;return
+   }
+ }
  const parsed=incoming.match(/^([a-fA-F0-9]{32})(~[a-zA-Z0-9_-]+)?$/)
  if(!parsed||received&&!parsed[2]){recover();return}
  const id=parsed[1].toLowerCase()
  const fixed='#'+id+(parsed[2]||'')
- if(location.hash!==fixed)history.replaceState(null,'',location.pathname+location.search+fixed)
+ if(!token&&location.hash!==fixed)history.replaceState(null,'',location.pathname+location.search+fixed)
  if(!/^[a-f0-9]{32}$/.test(id)){state.textContent=english?'Use the full link from your invitation.':'Utilisez le lien complet reçu avec votre invitation.';return}
  if(parsed[2]){entry.querySelector('b').hidden=true;state.textContent=english?'Opening the piece…':'Ouverture du morceau…'}
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(id.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt'])
@@ -126,7 +164,7 @@ async function open(){
    if(stop>data.length)throw Error('score')
    return [data.buffer.slice(4,stop),i===0?data.buffer.slice(stop):null]
  }
- const address=v41?'./edition41f.bin?v=c4cc1885bfc0ea':v40?'./edition40.bin?v=05cf8afbc44e9c':v39?'./edition39.bin?v=5791fe1102ee43':v38?'./edition38.bin?v=731917db75db47':/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':/^[kl]/.test(location.hash.split('~')[1]||'')?'./edition18.bin?v=18':/^[mn]/.test(location.hash.split('~')[1]||'')?'./edition19.bin?v=19-5942b975e':/^[op]/.test(location.hash.split('~')[1]||'')?'./edition20.bin?v=20-9b836c817':/^[qr]/.test(location.hash.split('~')[1]||'')?'./edition21.bin?v=21-0d3b6435b':/^[st]/.test(location.hash.split('~')[1]||'')?'./edition22.bin?v=22-c5c7bc0d7':/^[uv]/.test(location.hash.split('~')[1]||'')?'./edition23.bin?v=23-7d6085608':/^[wx]/.test(location.hash.split('~')[1]||'')?'./edition24.bin?v=24-df82d4d4a':/^[yz]/.test(location.hash.split('~')[1]||'')?'./edition25.bin?v=25-5a953ee8e':/^[01]/.test(location.hash.split('~')[1]||'')?'./edition26.bin?v=26-1a99bf6e3':/^[23]/.test(location.hash.split('~')[1]||'')?'./edition27.bin?v=27-86dfecaad':/^[45]/.test(location.hash.split('~')[1]||'')?'./edition28.bin?v=28-c96140d72':/^[67]/.test(location.hash.split('~')[1]||'')?'./edition29.bin?v=29-26f010ac3':/^[89]/.test(location.hash.split('~')[1]||'')?'./edition30.bin?v=30-7e7f7b6c8':/^[\-_]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='31')?'./edition31.bin?v=31-3cf93a579':/^[AB]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='32')?'./edition32.bin?v=32-83d871068':/^[EF]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='34')?'./edition34.bin?v=34-ba6910224':/^[GH]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='35')?'./edition35.bin?v=35-342b159fb':/^[IJ]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='36')?'./edition36.bin?v=36-2a4648e3f':/^[KL]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='37')?'./edition37-share.bin?v=6c2a63d2bf2cc5':'./edition33.bin?v=33-c81001299'
+ const address=v41?'./edition41g.bin?v=1539e194ce7721':v40?'./edition40.bin?v=05cf8afbc44e9c':v39?'./edition39.bin?v=5791fe1102ee43':v38?'./edition38.bin?v=731917db75db47':/^[WX]/.test(location.hash.split('~')[1]||'')?'./edition11.bin':/^[YZ]/.test(location.hash.split('~')[1]||'')?'./edition.bin?v=15':/^[gh]/.test(location.hash.split('~')[1]||'')?'./edition16.bin?v=16':/^[ij]/.test(location.hash.split('~')[1]||'')?'./edition17.bin?v=17':/^[kl]/.test(location.hash.split('~')[1]||'')?'./edition18.bin?v=18':/^[mn]/.test(location.hash.split('~')[1]||'')?'./edition19.bin?v=19-5942b975e':/^[op]/.test(location.hash.split('~')[1]||'')?'./edition20.bin?v=20-9b836c817':/^[qr]/.test(location.hash.split('~')[1]||'')?'./edition21.bin?v=21-0d3b6435b':/^[st]/.test(location.hash.split('~')[1]||'')?'./edition22.bin?v=22-c5c7bc0d7':/^[uv]/.test(location.hash.split('~')[1]||'')?'./edition23.bin?v=23-7d6085608':/^[wx]/.test(location.hash.split('~')[1]||'')?'./edition24.bin?v=24-df82d4d4a':/^[yz]/.test(location.hash.split('~')[1]||'')?'./edition25.bin?v=25-5a953ee8e':/^[01]/.test(location.hash.split('~')[1]||'')?'./edition26.bin?v=26-1a99bf6e3':/^[23]/.test(location.hash.split('~')[1]||'')?'./edition27.bin?v=27-86dfecaad':/^[45]/.test(location.hash.split('~')[1]||'')?'./edition28.bin?v=28-c96140d72':/^[67]/.test(location.hash.split('~')[1]||'')?'./edition29.bin?v=29-26f010ac3':/^[89]/.test(location.hash.split('~')[1]||'')?'./edition30.bin?v=30-7e7f7b6c8':/^[\-_]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='31')?'./edition31.bin?v=31-3cf93a579':/^[AB]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='32')?'./edition32.bin?v=32-83d871068':/^[EF]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='34')?'./edition34.bin?v=34-ba6910224':/^[GH]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='35')?'./edition35.bin?v=35-342b159fb':/^[IJ]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='36')?'./edition36.bin?v=36-2a4648e3f':/^[KL]/.test(location.hash.split('~')[1]||'')||(!parsed[2]&&new URLSearchParams(location.search).get('v')==='37')?'./edition37-share.bin?v=6c2a63d2bf2cc5':'./edition33.bin?v=33-c81001299'
  const modern=v41||v40||v39||v38||address.includes('edition37-share.bin')
  const enc=await bytesFor(address,modern)
  const base=modern?gfCodec.gunzipSync(enc):enc
