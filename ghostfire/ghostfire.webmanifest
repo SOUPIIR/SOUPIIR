@@ -1,0 +1,24 @@
+{
+  "id": "/ghostfire/",
+  "name": "GHOSTFIRE",
+  "short_name": "GHOSTFIRE",
+  "start_url": "/ghostfire/",
+  "scope": "/ghostfire/",
+  "display": "standalone",
+  "background_color": "#060606",
+  "theme_color": "#060606",
+  "icons": [
+    {
+      "src": "/ghostfire/ghostfire-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/ghostfire/ghostfire-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}
