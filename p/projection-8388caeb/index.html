@@ -17,7 +17,7 @@ button{color:#dfc7a6;font:italic 18px Georgia,serif;background:none;border:0;tex
 <body><main id="wait"><div><h1>SOUPIIR</h1><p id="msg">Projection privée</p><div id="line"><div id="progress"></div></div><div id="note" role="status">Ouverture de la présentation…</div><noscript>Activez JavaScript dans votre navigateur.</noscript><button id="restart" hidden>Réessayer</button></div></main>
 <script>
 'use strict';
-const names=["f05e15f65ae10962bc7b914e61.bin", "1bcadaccefd6a6ffa1bb7a212d.bin", "713f2ff10cc298e797cd72c900.bin", "071e3f68c61c067b1ed9cde19e.bin", "b7be2da70d63f43a5b7fc99d71.bin", "355a204513f04992db0c7de559.bin", "a9cc1053f3476a0913c7d651b6.bin", "5915899716f1bb0a119442f823.bin"];
+const names=["e3450567f26f967d85163de5b3.bin", "cd7abbfae0a18aea1faf1a77e0.bin", "3f36a6c5f8b3c0ae35a8a9c133.bin", "466043df6faee01395133bc1e2.bin", "ad0d904c8927d658566e003795.bin", "0f545bba0a3769345db5a61ea3.bin", "5d538159954b7602a2a141fc60.bin", "753a7a8c06269b467066054ff4.bin", "a504d157f4846d8bec2d56e4df.bin"];
 const get=id=>document.getElementById(id);
 function closed(reason,retry=false){get('line').hidden=true;get('note').textContent=reason;get('restart').hidden=!retry}
 get('restart').onclick=()=>location.reload();
