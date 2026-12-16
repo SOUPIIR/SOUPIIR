@@ -129,7 +129,7 @@ function unmount(where){
   players.delete(frame);entry.dead=true;
   entry.sdk?.destroy().catch(()=>{});frame.remove()
  }
- where.querySelectorAll('audio,video:not(#sign)').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
+ where.querySelectorAll('audio,video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
 }
 function pausePlayer(except){
  for(const [frame,entry]of players){
@@ -291,7 +291,7 @@ function about(){
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
  sections=[{name:'Sketchbook',items:[]},{name:'Showreel',items:[studioReel]}];
  const reelButton='<button type="button" class="studio-reel" data-sec="1" data-item="0" aria-haspopup="dialog" aria-controls="viewer"><span class="reel-icon">'+play+'</span>Play showreel<span class="reel-time"> — '+time(studioReel.s)+'</span></button>';
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a><a target="_blank" rel="noopener" href="https://www.instagram.com/_soupiir_/">Instagram</a></div></aside><div class="manifesto">'+STUDIO.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><div class="seriesMenu"><select id="series" aria-label="Select a series"></select><svg width="12" height="9" viewBox="0 0 12 9" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 2l5 5 5-5"/></svg></div><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a><a target="_blank" rel="noopener" href="https://www.instagram.com/_soupiir_/">Instagram</a></div></aside><div class="manifesto">'+STUDIO.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><div class="seriesMenu"><span aria-hidden="true">Series</span><select id="series" aria-label="Select a series"></select><svg width="12" height="9" viewBox="0 0 12 9" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 2l5 5 5-5"/></svg></div><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
  const chooser=$('#series');
@@ -309,7 +309,8 @@ function about(){
   }
  };
  const mix=()=>{
-  chooser.value='';
+  chooser.selectedIndex=-1;
+  chooser.parentElement.classList.remove('filtered');
   const a=[];
   pick(library,a,1);pick(drawings,a,4);pick(library,a,12);
   if(a.length<12){seen.clear();pick(pool,a,12)}
@@ -317,15 +318,18 @@ function about(){
   recent=new Set(a.map(m=>m.src));a.forEach(m=>seen.add(m.src));draw(a)
  };
  const groups=[...new Set(pool.map(m=>m.sourceTitle))].sort((a,b)=>a.localeCompare(b,'en'));
- chooser.innerHTML='<option value="">All series</option>'+groups.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
- chooser.onchange=()=>{if(!chooser.value)mix();else draw(pool.filter(m=>m.sourceTitle===chooser.value))};
+ for(const name of groups)chooser.add(new Option(name,name));
+ chooser.onchange=()=>{
+  if(chooser.selectedIndex<0)return;
+  chooser.parentElement.classList.add('filtered');
+  draw(pool.filter(m=>m.sourceTitle===chooser.value))
+ };
  $('#shuffle').onclick=mix;mix()
 }
 
 function show404(){
  document.title='404 — SOUPIIR';
- stage.innerHTML='<div class="missing"><video muted playsinline loop autoplay src="/signature.mp4" poster="/mark.webp"></video><h1>404</h1><a href="/" data-route>Back to work</a></div>';
- if(blocked())$('.missing video').pause();
+ stage.innerHTML='<div class="missing"><img src="/motion/sign-still.webp" alt=""><h1>404</h1><a href="/" data-route>Back to work</a></div>';
 }
 
 let previewOptOut=false;
@@ -490,6 +494,15 @@ previewMode();
 $('#top').onclick=()=>window.scrollTo({top:0,behavior:blocked()?'instant':'smooth'});
 render();
 
+// Keep the transparent still until the moving signature is ready.
 const signature=$('#sign');
-if(!blocked())signature.play().catch(()=>{});
-signature.parentElement.addEventListener('pointerenter',()=>{if(!blocked()&&signature.paused)signature.play().catch(()=>{})});
+const still=signature.getAttribute('src');
+function updateSignature(){
+ if(blocked()){signature.src=still;return}
+ const loop=new Image();
+ loop.fetchPriority='low';
+ loop.onload=()=>{if(!blocked())signature.src=loop.src};
+ loop.src='/motion/sign-loop.webp'
+}
+noMotion.addEventListener?.('change',updateSignature);
+updateSignature();
