@@ -388,6 +388,13 @@ header .signature:hover video{transform:translate(-50%,-50%) scale(1.045);filter
 .studioinner{min-height:calc(89svh - var(--head));display:grid;grid-template-columns:37% 1fr;gap:8vw;align-items:center;padding:clamp(52px,6.6vw,134px) var(--gutter);max-width:1850px;margin:auto}
 .studio aside{position:static;align-self:start;display:flex;flex-direction:column;justify-content:space-between;height:100%;text-shadow:0 1px 12px #0007}
 .studio h1{font-size:clamp(40px,4.3vw,75px);letter-spacing:-.05em;font-weight:410}
+.studio-reel{display:inline-flex;align-items:center;min-height:44px;margin-top:clamp(10px,1.3vw,24px);color:#fff;font-size:clamp(15px,1.08vw,19px);font-weight:480;letter-spacing:-.02em;white-space:nowrap;text-shadow:inherit}
+.studio-reel .reel-icon{display:grid;place-items:center;width:2em;height:2em;margin-right:.65em;border:1px solid #ffffffac;border-radius:50%;background:#0002;transition:background .2s,color .2s,border-color .2s}
+.studio-reel .play{margin-left:2px}
+.studio-reel .reel-time{margin-left:.35em;font-size:.88em;font-weight:410;font-variant-numeric:tabular-nums;letter-spacing:0;color:#fffd}
+.studio-reel:focus-visible .reel-icon{background:#fff;border-color:#fff;color:#111}
+@media(min-width:701px) and (max-width:760px){.studio-reel{font-size:14px}.studio-reel .reel-icon{margin-right:.5em}}
+@media(hover:hover){.studio-reel:hover .reel-icon{background:#fff;border-color:#fff;color:#111}}
 .studio .connection{font-size:clamp(16px,1.16vw,20px);gap:7px;letter-spacing:-.016em}
 .studio .manifesto{max-width:57ch;margin-left:auto}
 .studio .manifesto p{font-size:clamp(16px,1.13vw,20px);line-height:1.52;letter-spacing:-.013em;font-weight:400;color:#eeeeeb;margin:0 0 1em;text-wrap:pretty}

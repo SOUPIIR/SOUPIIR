@@ -284,12 +284,14 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
+const studioReel={id:'1255863264',h:'d9c748cf25',s:57,r:16/9,title:'SOUPIIR — Studio Showreel'};
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
- sections=[{name:'Sketchbook',items:[]}];
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><h1>Studio</h1><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a><a target="_blank" rel="noopener" href="https://www.instagram.com/_soupiir_/">Instagram</a></div></aside><div class="manifesto">'+STUDIO.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><div class="seriesMenu"><select id="series" aria-label="Select a series"></select><svg width="12" height="9" viewBox="0 0 12 9" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 2l5 5 5-5"/></svg></div><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
+ sections=[{name:'Sketchbook',items:[]},{name:'Showreel',items:[studioReel]}];
+ const reelButton='<button type="button" class="studio-reel" data-sec="1" data-item="0" aria-haspopup="dialog" aria-controls="viewer"><span class="reel-icon">'+play+'</span>Play showreel<span class="reel-time"> — '+time(studioReel.s)+'</span></button>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a><a target="_blank" rel="noopener" href="https://www.instagram.com/_soupiir_/">Instagram</a></div></aside><div class="manifesto">'+STUDIO.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><div class="seriesMenu"><select id="series" aria-label="Select a series"></select><svg width="12" height="9" viewBox="0 0 12 9" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 2l5 5 5-5"/></svg></div><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
  const chooser=$('#series');
@@ -406,6 +408,7 @@ function watch(){
 }
 
 function light(button){
+ $('.backdrop video')?.pause();
  stopPreview();clearTimeout(scrollTimer);pausePlayer();$$('audio').forEach(a=>a.pause());
  const sec=Number(button.dataset.sec), item=Number(button.dataset.item);
  const allPhotos=current?.n===55&&!sections[sec].archive;
@@ -414,11 +417,12 @@ function light(button){
  focusMedia=button;viewer.showModal();swap(0)
 }
 function swap(by){
+ if(by&&lightItems.length<2)return;
  audience.hit('extras');
  lightIndex=(lightIndex+by+lightItems.length)%lightItems.length;
  const m=lightItems[lightIndex], label=esc(m.sourceTitle||m.title||sections[focusMedia.dataset.sec].name);
- $('#caption').innerHTML=m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label+(m.id?vlink(m):'');
- $('#counter').textContent=pad(lightIndex+1)+' / '+pad(lightItems.length);
+ $('#caption').innerHTML=m===studioReel?'Studio Showreel':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label+(m.id?vlink(m):'');
+ $('#counter').textContent=m===studioReel?time(m.s):pad(lightIndex+1)+' / '+pad(lightItems.length);
  $('#prev').hidden=$('#next').hidden=lightItems.length<2;
  releaseViewer();
  const screen=$('#screen');
