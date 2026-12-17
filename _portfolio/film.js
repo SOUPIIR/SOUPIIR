@@ -113,9 +113,35 @@ function filmTitle(raw){
  return '<span class="byline">'+esc(raw.slice(0,mark))+'</span><span class="cut"> — </span><em>'+esc(raw.slice(mark+3))+'</em>'
 }
 function tile(p,i){
- const name=esc(p.title),img='<img draggable="false" alt="" '+(i<3&&category!=='all'?'loading="eager"':'loading="lazy" fetchpriority="low"')+' decoding="async" src="'+p.cover+'">';
+ const name=esc(p.title);
+ // Reuse the strip as a placeholder for distant cards. Load the final poster
+ // just ahead of scrolling at a resolution suited to this tile.
+ const adaptive=p.n<1000&&'IntersectionObserver' in window;
+ const url=adaptive?'/preview/2/strip/'+p.n+'.webp':p.cover;
+ const img='<img draggable="false" alt="" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'"':'')+'>';
  const meta='<span class="meta">'+(p.main?play:'')+count(p)+'</span>';
  return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
+}
+let coverObserver;
+function prepareCovers(){
+ if(!('IntersectionObserver' in window))return;
+ const io=coverObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   const image=entry.target;
+   if(!entry.isIntersecting||!image.isConnected)continue;
+   io.unobserve(image);
+   const n=image.closest('.tile').dataset.n;
+   const pixels=entry.boundingClientRect.width*Math.min(3,devicePixelRatio||1);
+   const full=image.dataset.cover;
+   const mid='/preview/2/card/'+n+'.webp';
+   if('sizes' in image&&HTMLImageElement.prototype.hasOwnProperty('loading')){
+    image.onerror=()=>{image.onerror=null;image.removeAttribute('srcset');image.src=full};
+    image.sizes='auto, '+Math.ceil(entry.boundingClientRect.width)+'px';
+    image.srcset=image.src+' 320w, '+mid+' 736w, '+full+' '+(n<12?1280:n===24?1060:960)+'w'
+   }else image.src=pixels<=736?mid:full
+  }
+ },{rootMargin:'210px 0px'});
+ for(const img of $$('.gallery img[data-cover]'))io.observe(img)
 }
 function grid(){
  const chosen=history.state?.selected;
@@ -126,6 +152,7 @@ function grid(){
  const home=category==='all';
  const limit=home?12:works.length;
  stage.innerHTML=(home?projectionMarkup(false):'')+'<div class="gallery">'+works.slice(home?1:0,limit).map(tile).join('')+'</div><div class="morework"><a data-route href="/work/">'+sheetsIcon+' View all '+WORK.length+' projects</a></div>';
+ prepareCovers();
  if(home)projection=mountProjection(works.slice(0,12),false,chosen);
 }
 function player(m,go){
@@ -777,6 +804,7 @@ document.addEventListener('click',e=>{
 });
 function render(autoplay=false){
  settings.open=false;
+ coverObserver?.disconnect();
  const was=document.body.dataset.view,old=current, {s,studio,ok}=routeState();
  const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
  projection?.dispose();projection=null;
