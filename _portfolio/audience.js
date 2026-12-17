@@ -7,13 +7,13 @@ window.soupiirCounts=(()=>{
    navigator.globalPrivacyControl || navigator.doNotTrack==='1'||navigator.webdriver||
    new URLSearchParams(location.search).has('qa');
  const pref=document.getElementById('measure');
- let off=!!disabled, page='home',first=true,observer,seen;
+ let off=!!disabled, page='home',first=true,observer,seen,exposed;
  try{off=off||localStorage.getItem('soupiir-audience')==='off'}catch{}
  function status(){
    pref.textContent=off?'Audience off':'Audience on';
    pref.setAttribute('aria-pressed',String(!off));pref.disabled=!!disabled
  }
- pref.onclick=()=>{off=!off;status();try{localStorage.setItem('soupiir-audience',off?'off':'on')}catch{}};
+ pref.onclick=()=>{off=!off;status();if(off){observer?.disconnect();observer=null}try{localStorage.setItem('soupiir-audience',off?'off':'on')}catch{}};
  status();
  function hit(action,p=page){
    if(off||document.visibilityState==='prerender')return;
@@ -28,16 +28,18 @@ window.soupiirCounts=(()=>{
   }
  }
  function view(slug){
-   observer?.disconnect();page=slug;seen=new WeakSet();
+   observer?.disconnect();observer=null;page=slug;seen=new WeakSet();exposed=new Set();
    if(first){first=false;hit('entries')}
    hit('views');if(matchMedia('(max-width: 700px)').matches)hit('narrow');
    if(off||!window.IntersectionObserver)return;
-   observer=new IntersectionObserver(rows=>{
+   const active=observer=new IntersectionObserver(rows=>{
+     if(active!==observer||off)return;
      for(const row of rows){
       const a=row.target;
       if(row.intersectionRatio>=.5&&!document.hidden&&a.isConnected&&!seen.has(a)){
         seen.add(a);observer.unobserve(a);
-        hit('impressions',new URL(a.href).pathname.split('/')[2])
+        const project=new URL(a.href).pathname.split('/')[2];
+        if(!exposed.has(project)){exposed.add(project);hit('impressions',project)}
       }
      }
    },{threshold:.5});
@@ -53,8 +55,8 @@ window.soupiirCounts=(()=>{
    if(a.id==='expand')hit('more');
    if(a.matches('.sound:not([data-mode="active"])'))hit('sound')
  },true);
- function film(sdk,secondary,live){
-  const slug=page;let started=false,half=false,ended=false;
+ function film(sdk,secondary,live,slug=page){
+  let started=false,half=false,ended=false;
   sdk.on('playing',()=>{if(!live()||started||document.hidden)return;started=true;hit(secondary?'otherplays':'plays',slug)});
   if(secondary)return;
   sdk.on('timeupdate',({percent})=>{if(live()&&started&&!half&&percent>=.5){half=true;hit('halfway',slug)}});

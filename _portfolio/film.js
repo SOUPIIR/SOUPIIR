@@ -106,10 +106,16 @@ function tabs(studio){
  layout.title=index?'Close index':'Index';
  layout.onclick=()=>{if(index)restore();else nav('/work/',false)}
 }
+// Keep the full credit as text. Break only at the existing editorial separator.
+function filmTitle(raw){
+ const mark=raw.indexOf(' — ');
+ if(mark<1)return esc(raw);
+ return '<span class="byline">'+esc(raw.slice(0,mark))+'</span><span class="cut"> — </span><em>'+esc(raw.slice(mark+3))+'</em>'
+}
 function tile(p,i){
- const name=esc(p.title),img='<img draggable="false" alt="" '+(i<6?'loading="eager"':'loading="lazy"')+' decoding="async" src="'+p.cover+'">';
+ const name=esc(p.title),img='<img draggable="false" alt="" '+(i<3&&category!=='all'?'loading="eager"':'loading="lazy" fetchpriority="low"')+' decoding="async" src="'+p.cover+'">';
  const meta='<span class="meta">'+(p.main?play:'')+count(p)+'</span>';
- return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2 data-text="'+name+'">'+name+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
+ return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
 }
 function grid(){
  const chosen=history.state?.selected;
@@ -159,7 +165,8 @@ function soundFor(host){
  players.set(frame,entry);
  if(!window.Vimeo?.Player){btn.hidden=true;return}
  const sdk=entry.sdk=new Vimeo.Player(frame);
- audience.film(sdk,host===viewer,()=>!entry.dead);
+ // On autoplay the player is mounted before the new page view is recorded.
+ audience.film(sdk,host===viewer,()=>!entry.dead,current?.url);
  if(frame._firstFrame){sdk.on('playing',frame._firstFrame);sdk.on('error',frame._firstFrame)}
  const renderState=()=>{
   if(entry.dead)return;
@@ -279,10 +286,10 @@ function project(p,autoplay){
 
  const hero=film?'<div class="screening">'+player(film,autoplay)+'<div class="filmfoot">'+soundButton(film)+'<span class="micro">'+(film.s?time(film.s):'')+'</span><a class="steplink" href="#details">Project'+(rest?' & extras':'')+'</a></div></div>':chapter(sections[0],0,true);
 
- const info='<div class="project" id="details"><div class="intro"><h1>'+esc(p.title)+'</h1><p>'+esc(p.desc)+'</p></div>'+(p.credit.length?'<dl class="credit">'+p.credit.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>':'')+'</div>';
+ const info='<div class="project" id="details"><div class="intro"><h1>'+filmTitle(p.title)+'</h1><p>'+esc(p.desc)+'</p></div>'+(p.credit.length?'<dl class="credit">'+p.credit.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>':'')+'</div>';
  let next=works[(works.indexOf(p)+1)%works.length]||WORK[0];
  
- stage.innerHTML=hero+info+'<div id="extras">'+rest+'</div><div class="endlinks"><a data-route class="label" href="'+esc(urlFor(null,category,listMode))+'">'+(listMode?'Index':category==='all'?'All work':names[category])+'</a><a data-route href="'+esc(tileLink(next))+'">'+esc(next.title)+'</a></div>';
+ stage.innerHTML=hero+info+'<div id="extras">'+rest+'</div><div class="endlinks"><a data-route class="label" href="'+esc(urlFor(null,category,listMode))+'">'+(listMode?'Index':category==='all'?'All work':names[category])+'</a><a data-route href="'+esc(tileLink(next))+'">'+filmTitle(next.title)+'</a></div>';
  $('.endlinks .label').addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();e.stopPropagation();restore()}});
  if(film){$('.screening').style.setProperty('--r',film.r);mainFilm(film)}
  if($('.steplink'))$('.steplink').onclick=e=>{e.preventDefault();pausePlayer();$('#details').scrollIntoView({behavior:blocked()?'instant':'smooth'})};
@@ -353,14 +360,22 @@ let secondary=null,previewVisit=new WeakMap(),serial=0,previousFocus=null,inspec
 const running=()=>[activePreview,secondary].filter(Boolean);
 const owns=t=>t===activePreview||t===secondary;
 const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
-const localURL=card=>{
- if(card.dataset.source)return card.dataset.source;
- if(+card.dataset.n>=1000){
-  const film=WORK.find(p=>p.n===+card.dataset.n);
-  if(film&&/^[0-9]+$/.test(film.loop))return '/assets/videos/optimized/'+film.loop+'.mp4'
+// A single request for the size currently on screen. The contact strip
+// keeps its own small clips. Posters stay visible until the first decoded frame.
+function previewPaths(card){
+ if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
+ const n=Number(card.dataset.n);
+ if(n>=1000){
+  const film=WORK.find(p=>p.n===n);
+  if(film&&/^[0-9]+$/.test(film.loop))return ['/assets/videos/optimized/'+film.loop+'.mp4']
  }
- return '/peeks/'+card.dataset.n+'.mp4'
-};
+ const lite='/peeks/'+n+'.mp4',mid='/preview/2/mid/'+n+'.mp4',hd='/preview/2/hd/'+n+'.mp4';
+ const net=navigator.connection, width=card.getBoundingClientRect().width;
+ if(card.matches('.frame')||net?.effectiveType==='3g'||(net?.downlink>0&&net.downlink<1.6))return [lite];
+ const limited=net?.downlink>0&&net.downlink<4;
+ const big=card.matches('.emulsion')?width>=555:width>=570||width>=440&&devicePixelRatio>=2;
+ return big&&!limited?[hd,mid,lite]:[mid,lite]
+}
 const visit=card=>{
  if(!previewVisit.has(card))previewVisit.set(card,{order:0,failures:0,retry:0});
  return previewVisit.get(card)
@@ -385,7 +400,7 @@ function retire(t,instant=false){
  if(!t||!owns(t))return;
  if(t===activePreview)activePreview=null;
  if(t===secondary)secondary=null;
- clearTimeout(t.timer);clearTimeout(t.timeout);clearTimeout(t.ready);
+ clearTimeout(t.timer);clearTimeout(t.timeout);clearTimeout(t.ready);clearTimeout(t.slow);
  if(t.mirror){cancelAnimationFrame(t.raf);t.mirror.remove()}
  hideUnlock(t);
  const v=t.el;
@@ -456,7 +471,7 @@ function preview(card,fromTouch=false,side=false){
  function show(){
   if(!owns(t)||t.shown||!card.isConnected)return;
   if(!allowed()){retire(t,true);return}
-  clearTimeout(t.timeout);t.shown=true;
+  clearTimeout(t.timeout);clearTimeout(t.slow);t.shown=true;
   record.order=++serial;record.failures=0;record.retry=0;
   card.dataset.previewed='1';el.classList.add('playing');
   if(card.matches('.emulsion'))mirrorProjection(t);
@@ -498,8 +513,8 @@ function preview(card,fromTouch=false,side=false){
  el.muted=true;el.defaultMuted=true;el.playsInline=true;el.loop=true;el.autoplay=true;
  el.setAttribute('muted','');el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');
  el.preload='auto';
- const path=localURL(card);
- const fallback=card.dataset.original||(card.dataset.source&&card.dataset.n?'/peeks/'+card.dataset.n+'.mp4':null);
+ const choices=previewPaths(card);
+ const path=choices.shift();
  function start(pathToPlay){
   if(!owns(t)||!card.isConnected)return;
   if(!el.isConnected)card.querySelector('img').after(el);
@@ -507,14 +522,16 @@ function preview(card,fromTouch=false,side=false){
   function failed(reason){
    if(!owns(t)||t.attempt!==id)return;
    if(reason?.name==='NotAllowedError'){
+    clearTimeout(t.slow);
     t.awaitingGesture=true;
     clearTimeout(t.timeout);
     if(side)finish(true);
     else showUnlock(t);
     return
    }
-   if(pathToPlay!==path&&pathToPlay!==fallback){start(path);return}
-   if(fallback&&pathToPlay!==fallback){start(fallback);return}
+   clearTimeout(t.slow);
+   if(pathToPlay===t.url){start(path);return}
+   if(choices.length){start(choices.shift());return}
    finish(true)
   }
   el.onplaying=()=>{
@@ -534,8 +551,17 @@ function preview(card,fromTouch=false,side=false){
    if(!owns(t)||!t.shown||!allowed())return;
    if(!t.restarted){t.restarted=true;t.resume()}else finish(true)
   };
+  // Native streaming lets the browser start before the entire clip arrives.
+  // Abandon an unresponsive source, but never interrupt a film already moving.
+  if(pathToPlay.startsWith('/preview/')&&choices.length){
+   clearTimeout(t.slow);
+   t.slow=setTimeout(()=>{
+    if(owns(t)&&t.attempt===id&&!t.shown&&!t.awaitingGesture&&el.readyState<2)failed()
+   },pathToPlay.includes('/hd/')?2350:2100)
+  }
   el.src=pathToPlay;t.resume()
  }
+ if(path.startsWith('/preview/')){start(path);return}
  readClip(path).then(bytes=>{
   if(!owns(t)||!card.isConnected)return;
   if(bytes)t.url=URL.createObjectURL(bytes);
@@ -660,7 +686,7 @@ function watch(){
   const enter=e=>{
    if(e.pointerType==='touch'||!allowed())return;
    clearTimeout(hoverTimer);
-   hoverTimer=setTimeout(()=>preview(card),card.dataset.vimeo?155:32)
+   hoverTimer=setTimeout(()=>preview(card),card.dataset.vimeo?155:80)
   };
   const leave=e=>{
    if(e.pointerType==='touch')return;
@@ -750,6 +776,7 @@ document.addEventListener('click',e=>{
  nav(a.href)
 });
 function render(autoplay=false){
+ settings.open=false;
  const was=document.body.dataset.view,old=current, {s,studio,ok}=routeState();
  const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
  projection?.dispose();projection=null;
@@ -783,6 +810,15 @@ noMotion.addEventListener('change',()=>{
 });
 window.addEventListener('scroll',onScroll,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview(true);pausePlayer();$('.backdrop video')?.pause()}else{previousFocus=null;onScroll()}});
+const settings=$('#settings');
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&settings.open){
+   e.stopImmediatePropagation();settings.open=false;settings.querySelector('summary').focus()
+ }
+},true);
+for(const event of ['click','focusin'])document.addEventListener(event,e=>{
+ if(settings.open&&!settings.contains(e.target))settings.open=false
+},true);
 const toggler=$('#previewmode');
 function previewMode(){toggler.textContent=previewOptOut?'Previews off':'Previews on';toggler.setAttribute('aria-pressed',String(!previewOptOut))}
 toggler.onclick=()=>{previewOptOut=!previewOptOut;try{localStorage.setItem('soupiir-previews',previewOptOut?'off':'on')}catch{};if(previewOptOut)stopPreview(true);else{previewVisit=new WeakMap();previousFocus=null;projection?.play();$$('[data-loop]').forEach(t=>delete t.dataset.previewed);onScroll()}previewMode()};

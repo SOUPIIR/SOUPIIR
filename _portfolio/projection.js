@@ -64,12 +64,12 @@ function mountProjection(items,full,startN){
     note.animate([{opacity:.15,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:270,easing:'ease-out'})
    }
   }
-  title.textContent=p.title;
+  title.innerHTML=filmTitle(p.title);
+  title.classList.toggle('paired',p.title.includes(' — '));
   title.classList.toggle('long',p.title.length>24);
-  line.innerHTML='<span>'+esc(names[p.cat])+'</span><i></i><span>'+esc(count(p))+'</span>';
+  line.innerHTML='<span>'+esc(names[p.cat])+'</span>'+(count(p)?'<i></i><span>'+esc(count(p))+'</span>':'');
   tally.textContent=pad(i+1)+' / '+pad(data.length);
   const plane=document.createElement('div');plane.className='emulsion';plane.dataset.n=p.n;
-  if([0,3,5,6].includes(p.n)&&!navigator.connection?.saveData)plane.dataset.source='/v5/projection/'+p.n+'.mp4';
   const picture=new Image();picture.alt='';picture.draggable=false;picture.fetchPriority='high';picture.src=p.cover;
   plane.append(picture);
   const oldPlane=box.lastElementChild;
@@ -77,12 +77,12 @@ function mountProjection(items,full,startN){
   if(oldPlane){oldPlane.getAnimations().forEach(a=>a.cancel());oldPlane.getAnimations({subtree:true}).forEach(a=>a.cancel())}
   box.append(plane);
   if(enableMotion()&&!first){
-   const dur=options.offset?265:options.scrub?200:470;
+   const dur=options.offset?265:options.scrub?200:410;
    const opts={duration:dur,fill:'backwards',easing:'cubic-bezier(.2,.76,.17,1)'};
    const remaining=100-(options.offset||0);
    const edge=way>0?'inset(0 0 0 '+remaining+'%)':'inset(0 '+remaining+'% 0 0)';
    const cut=plane.animate([{clipPath:edge},{clipPath:'inset(0 0 0 0)'}],opts);
-   if(!options.offset)picture.animate([{transform:'translateX('+way*6+'%) scale(1.13)'},{transform:'translateX(0) scale(1)'}],opts);
+   if(!options.offset)picture.animate([{transform:'translateX('+way*6+'%) scale(1.035)'},{transform:'translateX(0) scale(1)'}],opts);
    oldPlane?.animate([{transform:'translateX('+(-way*(options.offset||0))+'%)'},{transform:'translateX('+(-way*(options.offset?100:5))+'%)'}],opts);
    title.animate([{opacity:.1,transform:'translateY(38%)'},{opacity:1,transform:'none'}],{...opts,duration:Math.min(360,dur)});
    cut.onfinish=()=>{if(seq===selection)oldPlane?.remove()}
@@ -95,7 +95,7 @@ function mountProjection(items,full,startN){
   clearTimeout(pending);clearTimeout(hot);stopPreview(true);
   data=subset;at=-1;box.replaceChildren();deck.hidden=!data.length;arrows.forEach(a=>a.disabled=data.length<2);
   if(!data.length){strip.replaceChildren();return}
-  strip.innerHTML=data.map((p,i)=>'<a draggable="false" class="frame" style="--i:'+i+'" href="'+esc(tileLink(p))+'" data-route data-i="'+i+'" data-n="'+p.n+'" aria-label="'+esc(p.title)+'"><img draggable="false" '+(i<12?'':'loading="lazy" ')+'alt="" src="'+p.cover+'"></a>').join('');
+  strip.innerHTML=data.map((p,i)=>'<a draggable="false" class="frame" style="--i:'+i+'" href="'+esc(tileLink(p))+'" data-route data-i="'+i+'" data-n="'+p.n+'" aria-label="'+esc(p.title)+'"><img draggable="false" '+(i<12?'':'loading="lazy" ')+'alt="" decoding="async" src="'+(p.n<1000?'/preview/2/strip/'+p.n+'.webp':p.cover)+'"></a>').join('');
   const i=Math.max(0,data.findIndex(p=>p.n===chosen));setFrame(i);
   if(!full)revealCell(strip.children[i])
  }

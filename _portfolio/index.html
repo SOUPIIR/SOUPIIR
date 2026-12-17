@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=s1">
 <link rel="manifest" href="/site.webmanifest?v=s1">
 <link rel="preload" href="/dmsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/film.css?v=share">
 <script defer src="/work.js?v=share"></script>
 <script defer src="/player.js?v=share"></script>
@@ -39,7 +40,21 @@
 </nav>
 </header>
 <main id="stage" tabindex="-1"></main>
-<footer><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="https://www.instagram.com/_soupiir_/" rel="noopener" target="_blank">Instagram</a><button id="previewmode" type="button" aria-pressed="true">Previews on</button><button id="top">Back to top</button><span class="privacy"><button id="measure" aria-pressed="false" type="button" title="Toggle anonymous audience measurement">Audience</button><a href="https://soupiir-audience.soupiir.chatgpt.site/" target="_blank" rel="noopener noreferrer">Privacy</a></span></footer>
+<footer>
+<a class="write" href="mailto:hello@soupiir.com">hello@soupiir.com</a>
+<nav aria-label="Site">
+<a href="https://www.instagram.com/_soupiir_/" rel="noopener" target="_blank">Instagram</a>
+<details id="settings">
+<summary aria-label="Site settings and privacy">Settings</summary>
+<div class="preferences">
+<button id="previewmode" type="button" aria-pressed="true" aria-label="Video previews">Previews on</button>
+<button id="measure" aria-pressed="false" type="button" aria-label="Anonymous audience measurement">Audience</button>
+<a href="https://soupiir-audience.soupiir.chatgpt.site/" target="_blank" rel="noopener noreferrer" lang="en">Privacy</a>
+</div>
+</details>
+<button id="top" type="button">Back to top</button>
+</nav>
+</footer>
 <dialog id="viewer" aria-label="Media viewer"><section class="viewhead"><span id="caption"></span><button aria-label="Close" id="close">×</button></section>
 <div id="screen"></div>
 <div class="viewnav"><button aria-label="Previous" id="prev">←</button><span id="counter" aria-live="polite"></span><button aria-label="Next" id="next">→</button></div></dialog>
