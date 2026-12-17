@@ -425,3 +425,17 @@ footer nav>a:first-child{margin:0;color:inherit}
  .filmfoot:has(.reel-seek) .sound span{display:none}
  .filmfoot:has(.reel-seek) .sound{width:44px;height:44px}
 }
+
+/* The title is printed on the artwork. This entry is a preview until release. */
+.projector[data-n="99991"] h1,.tile[data-n="99991"] .legend h2,.projector[data-n="99991"] .cinema-play{display:none!important}
+.cinema .projector[data-n="99991"] .cine-info,.tile[data-n="99991"] .legend{color:#141414;text-shadow:none}
+.cinema .projector[data-n="99991"] .burn{background:transparent}
+.cinema .projector[data-n="99991"] .cine-info{left:3.4%;bottom:7.5%}
+.cinema .projector[data-n="99991"] .cine-line{font-weight:620;letter-spacing:-.02em}
+.deck:has(.projector[data-n="99991"]) .frame-controls{color:#141414;text-shadow:none}
+.tile[data-n="99991"] .legend{background:none;bottom:2%;text-shadow:none}
+.tile[data-n="99991"] .legend .meta{color:#141414;opacity:1;font-weight:600}
+.cinema .projector[data-n="99991"]:has(video.playing) .cine-info{opacity:0}
+.deck:has(.projector[data-n="99991"] video.playing) .frame-controls{color:white;filter:drop-shadow(0 1px 3px #000)}
+.projector[data-n="99991"] .emulsion video.playing{object-fit:cover}
+@media(min-width:821px){.cinema.feature .projector[data-n="99991"] .negative img{object-fit:cover;object-position:50% 27%}}

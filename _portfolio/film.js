@@ -413,9 +413,9 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:null,h:null,s:152,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
+const studioReel={id:null,h:null,s:152,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more-cover.webp'};
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
-const reelEntry={n:99991,url:'showreel',title:'One More',desc:'Studio showreel · Coming soon',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
+const reelEntry={n:99991,url:'showreel',title:'One More',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
@@ -475,7 +475,7 @@ const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
 // A single request for the size currently on screen. The contact strip
 // keeps its own small clips. Posters stay visible until the first decoded frame.
 function previewPaths(card){
- if(card.dataset.n==='99991')return ['/showreel/one-more-13.mp4'];
+ if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4'];
  if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
  const n=Number(card.dataset.n);
  if(n>=1000){
