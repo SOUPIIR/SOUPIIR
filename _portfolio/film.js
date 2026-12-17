@@ -172,7 +172,7 @@ const saySound=(btn,mode)=>{
 function unmount(where){
  for(const [frame,entry]of players){
   if(!where.contains(frame))continue;
-  players.delete(frame);entry.dead=true;
+  players.delete(frame);entry.dead=true;entry.controls?.remove();
   entry.sdk?.destroy().catch(()=>{});frame.remove()
  }
  where.querySelectorAll('audio,video:not(#sign)').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
@@ -210,9 +210,43 @@ function soundFor(host,cover=null){
   // Send all three commands during the gesture. Some iPhones ignore volume.
   Promise.allSettled([sdk.setMuted(false),sdk.setVolume(1),sdk.play()]).then(refresh)
  };
- if(isReel){
+ {
+  const film=frame.closest('.film');
+  film.classList.add('reel-player');
+  const controls=document.createElement('span');
+  controls.className='reel-seek';
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label','Skip through video');
+  controls.hidden=true;
+  const count=host===viewer?host.querySelector('#counter'):host.querySelector('.filmfoot .micro');
+  if(count)count.before(controls);else btn.after(controls);
+  let length=isReel?studioReel.s:Infinity,queue=Promise.resolve();
+  const skip=delta=>{
+   if(waiting||entry.dead||controls.hidden)return;
+   queue=queue.then(async()=>{
+    if(entry.dead)return;
+    const at=await sdk.getCurrentTime();
+    if(entry.dead||!Number.isFinite(at))return;
+    const to=Math.max(0,Math.min(length-.05,at+delta));
+    if(Math.abs(to-at)>.015)await sdk.setCurrentTime(to)
+   }).catch(()=>{})
+  };
+  entry.skip=skip;entry.controls=controls;
+  for(const delta of [-10,10]){
+   const b=document.createElement('button');
+   b.type='button';
+   b.title=delta<0?'Back 10 seconds':'Forward 10 seconds';
+   b.setAttribute('aria-label',b.title);
+   b.setAttribute('aria-keyshortcuts',delta<0?'ArrowLeft':'ArrowRight');
+   b.innerHTML='<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'+(delta>0?' transform="translate(28 0) scale(-1 1)"':'')+'><path d="M5 10a10.6 10.6 0 1 1-1 9M5 4v6h6"/></g><text x="14" y="18.2" fill="currentColor" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="10">10</text></svg>';
+   b.onclick=()=>skip(delta);
+   controls.append(b)
+  }
+  sdk.on('play',()=>{if(!entry.dead&&!waiting)controls.hidden=false});
   sdk.getDuration().then(seconds=>{
    if(entry.dead||!Number.isFinite(seconds)||seconds<=0)return;
+   length=seconds;
+   if(!isReel)return;
    studioReel.s=Math.round(seconds);
    const count=host.querySelector('#counter')?.firstChild;
    if(count?.nodeType===Node.TEXT_NODE)count.nodeValue=time(studioReel.s);
@@ -225,6 +259,7 @@ function soundFor(host,cover=null){
  if(frame._firstFrame){sdk.on('playing',frame._firstFrame);sdk.on('error',frame._firstFrame)}
  const renderState=()=>{
   if(entry.dead||waiting)return;
+  if(!state.paused&&entry.controls)entry.controls.hidden=false;
   saySound(btn,state.paused?'start':state.quiet||state.silent?'quiet':'active')
  };
  let update=0;
@@ -254,6 +289,7 @@ function soundFor(host,cover=null){
   if(entry.dead)return;
   initialSound=false;
   entry.suspended=false;
+  if(isReel&&waiting){startReel();return}
   if(!state.paused&&!state.quiet&&!state.silent){sdk.setMuted(true).then(read).catch(refresh);return}
   pausePlayer(frame);
   const changes=[sdk.setMuted(false)];
@@ -282,6 +318,7 @@ function mainFilm(film){
 }
 function releaseViewer(){
  resetGesture();
+ viewer.querySelector('.reel-seek')?.remove();
  unmount($('#screen'));
  $('#screen').replaceChildren();$('#viewer .sound')?.remove();$('#viewer .silent')?.remove()
 }
@@ -859,8 +896,22 @@ $('#prev').onclick=()=>nextMedia(-1);$('#next').onclick=()=>nextMedia(1);
 document.addEventListener('keydown',e=>{
  if(viewer.open){
   if(e.target.tagName==='VIDEO'&&document.activeElement===e.target)return;
+  if(viewer.querySelector('#screen iframe')&&(lightItems.length===1||e.target.closest('.reel-seek'))){
+   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const entry=players.get(viewer.querySelector('iframe'));
+    if(entry?.skip){e.preventDefault();entry.skip(e.key==='ArrowLeft'?-10:10)}
+   }
+   return
+  }
   if(e.key==='ArrowRight')nextMedia(1);
   if(e.key==='ArrowLeft')nextMedia(-1);
+ }else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&current&&!e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.defaultPrevented){
+  if(e.target.closest('input,textarea,select,video,audio,[contenteditable=true],.rail,.frame-controls,header,footer'))return;
+  const frame=document.querySelector('.screening iframe'),entry=players.get(frame);
+  if(!entry?.controls||entry.controls.hidden)return;
+  const rect=frame.getBoundingClientRect();
+  if(rect.bottom>60&&rect.top<innerHeight){e.preventDefault();entry.skip(e.key==='ArrowLeft'?-10:10)}
  }else if(e.key==='Escape'&&(current||listMode||location.pathname==='/studio/'))restore()
 });
 document.addEventListener('click',e=>{
