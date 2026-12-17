@@ -60,7 +60,7 @@ const play='<i class="play" aria-hidden="true"></i>';
 let current,category,listMode,works,sections,focusMedia,lightIndex,lightItems,activePreview,hoverTimer,scrollTimer;
 const tileLink=p=>urlFor(p,category,listMode);
 const catLink=c=>urlFor(null,c,listMode);
-const vurl=m=>'https://player.vimeo.com/video/'+m.id+'?'+(m.h?'h='+m.h+'&':'')+'autoplay=1&title=0&byline=0&portrait=0&dnt=1&playsinline=1&autopause=1&controls=1&muted=0';
+const vurl=m=>'https://player.vimeo.com/video/'+(m.embedId||m.id)+'?'+(m.h?'h='+m.h+'&':'')+'autoplay=1&title=0&byline=0&portrait=0&dnt=1&playsinline=1&autopause=1&controls=1&muted=0';
 const count=p=>!p.main?'37 stills':p.main.s?time(p.main.s):'';
 history.scrollRestoration='manual';
 function nav(href,autoplay=true){
@@ -346,7 +346,7 @@ const allowHover=()=>!previewOptOut&&!navigator.connection?.saveData;
 function mediaPreview(m){
  if(m.locked)return '';
  if(m.mp4)return ' data-loop="clip" data-source="/v5/reels/'+esc(m.mp4.split('/').pop())+'" data-original="'+esc(m.mp4)+'"';
- if(m.id)return ' data-loop="vimeo" data-vimeo="'+esc(m.id)+'" data-hash="'+esc(m.h)+'"';
+ if(m.id)return ' data-loop="vimeo" data-vimeo="'+esc(m.embedId||m.id)+'" data-hash="'+esc(m.h)+'"';
  return ''
 }
 let secondary=null,previewVisit=new WeakMap(),serial=0,previousFocus=null,inspectRAF=0;
