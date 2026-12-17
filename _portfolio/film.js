@@ -227,8 +227,12 @@ function soundFor(host,cover=null){
     if(entry.dead)return;
     const at=await sdk.getCurrentTime();
     if(entry.dead||!Number.isFinite(at))return;
-    const to=Math.max(0,Math.min(length-.05,at+delta));
-    if(Math.abs(to-at)>.015)await sdk.setCurrentTime(to)
+    const to=Math.max(0,Math.min(Math.max(0,length-.50),at+delta));
+    if(Math.abs(to-at)>.015){
+     // A buffered seek near the end can stay pending in the Vimeo SDK.
+     // Keep the next button press usable when no seeked event arrives.
+     await Promise.race([sdk.setCurrentTime(to),new Promise(resolve=>setTimeout(resolve,750))])
+    }
    }).catch(()=>{})
   };
   entry.skip=skip;entry.controls=controls;
