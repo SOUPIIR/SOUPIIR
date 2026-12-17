@@ -1,0 +1,72 @@
+/* Keep the film, not the player chrome, in the transition. */
+.flight { position:fixed; inset:0; overflow:hidden; z-index:9; pointer-events:none; background:#0a0a0a; contain:strict }
+.flight>* { position:absolute; left:0; top:0; max-width:none; max-height:none; display:block }
+.film>img.vimeo-wait { pointer-events:none; z-index:1; object-fit:cover; background:#090909; transition:opacity .14s linear }
+.film>img.vimeo-wait.ready { opacity:0 }
+.tile video,.media video { transition:opacity .24s cubic-bezier(.3,0,.24,1) }
+.tile video.playing,.media video.playing { transition-duration:.285s }
+.tile .legend { transition:opacity .2s ease-out,transform .28s cubic-bezier(.2,.7,.25,1) }
+@media(hover:hover) and (min-width:981px){
+ .tile:is(:hover,:focus-within) .legend h2 {animation:none}
+ .tile:is(:hover,:focus-within) .legend h2::before,.tile:is(:hover,:focus-within) .legend h2::after {display:none}
+ .tile .legend h2 {transition:transform .28s cubic-bezier(.21,.7,.21,1)}
+ .tile:not(:hover):not(:focus-within):not(:has(.playing)) .legend h2 {transform:translateY(3px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ :where(header nav a,header nav button,.bar button,.tile .tag,.viewnav button,#close,.studio-reel,.morework button,.railtools button,#shuffle,footer button) {
+   transition:scale .18s cubic-bezier(.22,.74,.28,1),opacity .18s,color .18s,background-color .18s
+ }
+ :is(header nav a,header nav button,.bar button,.tile .tag,.viewnav button,#close,.studio-reel,.morework button,.railtools button,#shuffle,footer button,.sound):active:not(:disabled) {
+  scale:.955;transition-duration:.065s
+ }
+ .sound{transition:scale .16s ease,opacity .18s ease}
+}
+#viewer {background:rgb(7 7 7 / var(--shade,1)); touch-action:pinch-zoom; overflow:hidden; overscroll-behavior:contain}
+#viewer::backdrop {background:transparent}
+#viewer .viewhead,#viewer .viewnav,#screen,#screen>img { -webkit-user-select:none;user-select:none;touch-action:pinch-zoom }
+#screen {overflow:visible}
+#screen>img,#viewer .adjacent img { -webkit-user-drag:none;object-fit:contain;display:block }
+#viewer .adjacent {position:fixed;pointer-events:none;display:grid;place-items:center;grid-template:100% / 100%}
+#viewer .moving,#viewer.moving {cursor:grabbing}
+#viewer .viewhead,#viewer .viewnav {position:relative;z-index:2}
+#viewer .viewhead {padding-top:env(safe-area-inset-top);height:calc(62px + env(safe-area-inset-top))}
+#viewer .viewnav {height:calc(77px + env(safe-area-inset-bottom))}
+#viewer #screen .film {width:min(100%,calc(var(--r) * (100dvh - 145px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+#viewer:has(#screen .film) .viewhead:before {content:"";position:absolute;left:50%;top:calc(5px + env(safe-area-inset-top));width:32px;height:3px;background:#fff6;border-radius:3px;transform:translateX(-50%);pointer-events:none}
+@media (max-width:700px){
+ #viewer .viewhead {height:calc(58px + env(safe-area-inset-top))}
+ #viewer .viewnav {height:calc(58px + env(safe-area-inset-bottom))}
+ #viewer #screen .film {width:min(100%,calc(var(--r) * (100dvh - 117px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ #viewer .viewhead #caption {min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .seriesMenu select { font-size:16px }
+ .bar button {min-height:40px}
+}
+@media (hover:none),(pointer:coarse){
+ header nav>a:hover:not(.active):after{transform:scaleX(0)}
+ header .signature:hover video {transform:translate(-50%,-50%);filter:contrast(1.09)}
+ .tile .tag:hover{background:#08080842;color:white}
+ .row:hover{background:transparent}
+ #layout:hover,.insta:hover,.sound:hover{opacity:1}
+ .tile .tag:before{content:"";position:absolute;inset:-9px -5px}
+ .tile .tag:active{color:black;background:white}
+ .railtools button:before{content:"";position:absolute;inset:-5px}
+ .railtools button{position:relative}
+ .viewnav button:hover,#close:hover{color:white}
+ .randomset button:not(:focus-visible):hover img{transform:none}
+ header {height:calc(var(--head) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+ @media(max-width:700px){header .signature{top:env(safe-area-inset-top)}}
+ @media(orientation:landscape){
+  header,#viewer{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  .screening,.bar {margin-inline:max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right))}
+ }
+}
+@media (hover:hover) and (pointer:fine){
+ #viewer:has(#screen .film) .viewhead:before {display:none}
+ #screen>img {cursor:grab}
+ #viewer.moving #screen>img{cursor:grabbing}
+}
+@media(prefers-reduced-motion:reduce){
+ .tile .legend,.tile .legend h2{transform:none!important}
+ .flight{display:none}
+}
+

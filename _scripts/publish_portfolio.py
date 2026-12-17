@@ -74,6 +74,14 @@ def check_files(obj):
         for v in obj:check_files(v)
 check_files(works)
 for p in works:
+    if p['n'] in (0,3,5,6):
+        assert (dest/'v5/projection'/(str(p['n'])+'.mp4')).is_file()
+    for section in p['sections']:
+        for media in section['items']:
+            clip=media.get('mp4')
+            if clip and not (dest/'v5/reels'/Path(clip).name).is_file():
+                print('::warning::Using full source as fallback for',clip)
+for p in works:
     if p['n']<1000:assert (dest/'peeks'/(str(p['n'])+'.mp4')).is_file()
 release='const WORK='+json.dumps(works,ensure_ascii=False,separators=(',',':'))+';\n'+rest
 (dest/'work.js').write_text(release)
@@ -101,7 +109,7 @@ def record(path,title,desc,p=None):
     cards[path]=[title,description(desc),image,alt]
 record('/','SOUPIIR — Films & Images','Independent creative studio in France. Films, music videos, campaigns and photography.')
 record('/studio/','Studio — SOUPIIR','About SOUPIIR, our sketchbook and how to get in touch.')
-record('/work/','Project index — SOUPIIR','Search the SOUPIIR portfolio by film, artist or credit.')
+record('/work/','Project index — SOUPIIR','The complete SOUPIIR project index. Films, campaigns, music videos and photography.')
 for cat,label,desc in [('ads','Ads','Campaign films and advertising by SOUPIIR.'),
                        ('short','Shorts','Short films and visual experiments by SOUPIIR.'),
                        ('music','Music','Music videos and collaborations with artists by SOUPIIR.')]:
@@ -133,7 +141,7 @@ script=bundle.read_text().replace('/* SHARE_ROUTES */','const SHARE_ROUTES='+jso
 bundle.write_text(script)
 import hashlib
 def versioned(page):
-    for asset in ('film.js','work.js','audience.js','player.js'):
+    for asset in ('film.js','work.js','audience.js','player.js','projection.js','motion.js','gestures.js','signature.js','film.css','motion.css','cinema.css'):
         h=hashlib.sha256((dest/asset).read_bytes()).hexdigest()[:12]
         page=page.replace('/'+asset+'?v=share','/'+asset+'?v='+h)
     return page

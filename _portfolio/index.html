@@ -15,26 +15,33 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=s1">
 <link rel="manifest" href="/site.webmanifest?v=s1">
 <link rel="preload" href="/dmsans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/film.css?v=20261217.1">
+<link rel="stylesheet" href="/film.css?v=share">
 <script defer src="/work.js?v=share"></script>
 <script defer src="/player.js?v=share"></script>
 <script defer src="/audience.js?v=share"></script>
+<script defer src="/motion.js?v=share"></script>
+<script defer src="/gestures.js?v=share"></script>
+<script defer src="/signature.js?v=share"></script>
+<script defer src="/projection.js?v=share"></script>
 <script defer src="/film.js?v=share"></script>
+<link rel="stylesheet" href="/motion.css?v=share">
+<link rel="stylesheet" href="/cinema.css?v=share">
 </head>
 <body>
 <header>
+<button type="button" id="back" hidden></button>
 <nav aria-label="Work" id="categories"></nav>
-<a href="/" data-home class="signature" aria-label="Soupiir home"><img id="sign" width="256" height="160" src="/motion/sign-still.webp" alt="" fetchpriority="high"></a>
+<a href="/" data-home class="signature" aria-label="Soupiir home"><canvas id="ink" width="480" height="264" aria-hidden="true"></canvas><video id="sign" muted playsinline loop preload="none" poster="/mark.webp" aria-hidden="true" src="/signature.mp4"></video></a>
 <nav aria-label="Studio" class="right">
 <a href="/studio/" data-route id="studio">Studio</a>
 <a href="mailto:hello@soupiir.com" class="contact">Contact</a><a href="https://www.instagram.com/_soupiir_/" target="_blank" rel="noopener" class="insta" aria-label="Instagram"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.4" y="2.4" width="19.2" height="19.2" rx="5.6"/><circle cx="12" cy="12" r="4.65"/><circle cx="17.9" cy="6.3" r="1.18" stroke="none" fill="currentColor"/></svg></a>
-<button id="layout" aria-label="Show index"></button>
+<button id="share" type="button" hidden>Share</button><button type="button" id="layout" aria-label="Index"></button>
 </nav>
 </header>
 <main id="stage" tabindex="-1"></main>
 <footer><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="https://www.instagram.com/_soupiir_/" rel="noopener" target="_blank">Instagram</a><button id="previewmode" type="button" aria-pressed="true">Previews on</button><button id="top">Back to top</button><span class="privacy"><button id="measure" aria-pressed="false" type="button" title="Toggle anonymous audience measurement">Audience</button><a href="https://soupiir-audience.soupiir.chatgpt.site/" target="_blank" rel="noopener noreferrer">Privacy</a></span></footer>
 <dialog id="viewer" aria-label="Media viewer"><section class="viewhead"><span id="caption"></span><button aria-label="Close" id="close">×</button></section>
 <div id="screen"></div>
-<div class="viewnav"><button aria-label="Previous" id="prev">←</button><span id="counter"></span><button aria-label="Next" id="next">→</button></div></dialog>
+<div class="viewnav"><button aria-label="Previous" id="prev">←</button><span id="counter" aria-live="polite"></span><button aria-label="Next" id="next">→</button></div></dialog>
 <noscript>Enable JavaScript to see the portfolio, or contact <a href="mailto:hello@soupiir.com">hello@soupiir.com</a>.</noscript>
 </body></html>

@@ -23,7 +23,7 @@ window.soupiirCounts=(()=>{
  }
  function observe(){
   if(!observer)return;
-  for(const a of document.querySelectorAll('.tile>a:first-child,.row>a:first-child')){
+  for(const a of document.querySelectorAll('.tile>a:first-child,.row>a:first-child,.projector,.frame')){
     if(!seen.has(a))observer.observe(a)
   }
  }
@@ -46,7 +46,7 @@ window.soupiirCounts=(()=>{
  document.addEventListener('click',e=>{
    const a=e.target.closest('a,button');
    if(!a)return;
-   if(a.matches('.tile>a:first-child,.row>a:first-child'))hit('clicks',new URL(a.href).pathname.split('/')[2]);
+   if(a.matches('.tile>a:first-child,.row>a:first-child,.projector,.frame'))hit('clicks',new URL(a.href).pathname.split('/')[2]);
    if(a.matches('a[href^="mailto:"]'))hit('mail');
    if(a.matches('a[href^="https://www.instagram.com/"]'))hit('instagram');
    if(a.id==='share')hit('shares');
