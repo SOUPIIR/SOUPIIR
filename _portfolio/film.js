@@ -60,10 +60,10 @@ function routeState(){
 const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
 const play='<i class="play" aria-hidden="true"></i>';
 let current,category,listMode,works,sections,focusMedia,lightIndex,lightItems,activePreview,hoverTimer,scrollTimer;
-const tileLink=p=>p.n===99991?'/showreel/':urlFor(p,category,listMode);
+const tileLink=p=>p.n===99991?'#one-more':urlFor(p,category,listMode);
 const catLink=c=>urlFor(null,c,listMode);
 const vurl=m=>'https://player.vimeo.com/video/'+(m.embedId||m.id)+'?'+(m.h?'h='+m.h+'&':'')+'autoplay=1&title=0&byline=0&portrait=0&dnt=1&playsinline=1&autopause=1&controls=1&muted=0';
-const count=p=>!p.main?'37 stills':p.main.s?time(p.main.s):'';
+const count=p=>p.n===99991?'Coming soon':!p.main?'37 stills':p.main.s?time(p.main.s):'';
 history.scrollRestoration='manual';
 function nav(href,autoplay=true){
  if(!document.head.querySelector('link[rel="canonical"]')){location.assign(href);return}
@@ -115,6 +115,7 @@ function filmTitle(raw){
  return '<span class="byline">'+esc(raw.slice(0,mark))+'</span><span class="cut"> — </span><em>'+esc(raw.slice(mark+3))+'</em>'
 }
 function tile(p,i){
+ if(p.n===99991)return '<article class="tile" data-n="99991" data-loop="one-more"><a aria-disabled="true" aria-label="One More — Coming soon" style="cursor:default"><img draggable="false" alt="" src="'+esc(p.cover)+'"><div class="legend"><h2>One More</h2><span class="meta">Showreel · Coming soon</span></div></a></article>';
  const name=esc(p.title);
  // Reuse the strip as a placeholder for distant cards. Load the final poster
  // just ahead of scrolling at a resolution suited to this tile.
@@ -412,16 +413,16 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:'1255863264',h:'d9c748cf25',s:152,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
+const studioReel={id:null,h:null,s:152,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
-const reelEntry={n:99991,url:'showreel',title:'One More',desc:'SOUPIIR studio showreel. English with French subtitles.',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
+const reelEntry={n:99991,url:'showreel',title:'One More',desc:'Studio showreel · Coming soon',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
  sections=[{name:'Sketchbook',items:[]},{name:'Showreel',items:[studioReel]}];
- const reelButton='<button type="button" class="studio-reel" data-sec="1" data-item="0" aria-haspopup="dialog" aria-controls="viewer"><span class="reel-icon">'+play+'</span>Play showreel<span class="reel-time"> — '+time(studioReel.s)+'</span></button>';
+ const reelButton='<span class="studio-reel" style="cursor:default">Showreel<span class="reel-time"> — Coming soon</span></span>';
  stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a><a target="_blank" rel="noopener" href="https://www.instagram.com/_soupiir_/">Instagram</a></div></aside><div class="manifesto">'+STUDIO.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
@@ -819,6 +820,7 @@ window.addEventListener('pagehide',()=>stopPreview(true));
 
 
 function light(button,showCover=false){
+ if(button?.getAttribute('href')==='/showreel/'||sections[Number(button?.dataset.sec)]?.items?.[Number(button?.dataset.item)]===studioReel)return;
  soupiirMotion.cancel();
  $('.backdrop video')?.pause();
  stopPreview(true);clearTimeout(scrollTimer);pausePlayer();$$('audio').forEach(a=>a.pause());
@@ -939,9 +941,24 @@ document.addEventListener('click',e=>{
   window.lastOpenedSlot=a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile';
   history.replaceState({...history.state,originSlot:a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile',originN:cell?.dataset.n},'',location.href)
  }
- if(a.pathname==='/showreel/'&&!current){light(a);return}
+ if(a.pathname==='/showreel/'||a.hash==='#one-more')return;
  nav(a.href)
 });
+function lockReel(){
+ for(const a of stage.querySelectorAll('a[data-n="99991"]')){
+  a.removeAttribute('href');a.removeAttribute('data-route');
+  a.setAttribute('aria-disabled','true');a.setAttribute('aria-label','One More — Coming soon');
+  a.style.cursor='default';
+  const play=a.querySelector('.cinema-play');
+  if(play)play.style.display='none'
+ }
+ for(const a of stage.querySelectorAll('.projector[aria-disabled]:not([data-n="99991"])')){
+  a.removeAttribute('aria-disabled');a.setAttribute('data-route','');a.style.cursor='';
+  const play=a.querySelector('.cinema-play');
+  if(play)play.style.display=''
+ }
+}
+new MutationObserver(lockReel).observe(stage,{subtree:true,attributes:true,attributeFilter:['data-n']});
 function render(autoplay=false){
  settings.open=false;
  coverObserver?.disconnect();
@@ -956,6 +973,7 @@ function render(autoplay=false){
  works=WORK.filter(p=>category==='all'||p.cat===category);
  if(!current&&!studio&&(category==='short'||category==='all'))works.unshift(reelEntry);
  tabs(studio);
+ if(reel&&ok){history.replaceState({sy:0},'','/');render(false);return}
  if(!ok){show404()}
  else if(current)project(current,autoplay);else if(studio)about();else grid();
  if(stage.querySelector('.gallery,.index,.project,.studio'))audience.view(current?.url||(studio?'studio':listMode?'index':category==='all'?'home':category));
@@ -963,11 +981,11 @@ function render(autoplay=false){
    const sec=Number(s.get('section')),button=Array.from(document.querySelectorAll('button[data-sec]')).find(el=>+el.dataset.sec===sec);
    if(button)requestAnimationFrame(()=>button.closest('.chapter')?.scrollIntoView({block:'start'}))
  }
- initRails();
+ lockReel();initRails();
  stage.focus({preventScroll:true});window.scrollTo({top:history.state?.sy||0,left:0,behavior:'instant'});
  if(listMode&&!current&&projection&&!history.state?.sy&&history.state?.selected!=null)projection.reveal();
  soupiirMotion.after(plan,was);watch();
- if(reel&&ok)light($('.studio-reel'),true);
+
  if(old&&!current){
   const focus=(history.state?.originSlot==='hero'&&$('.projector'))||$('.gallery .tile[data-n="'+old.n+'"] a')||$('.frame[data-n="'+old.n+'"]');
   if(focus&&focus.getBoundingClientRect().top>0&&focus.getBoundingClientRect().bottom<innerHeight&&focus.getBoundingClientRect().right<=innerWidth)focus.focus({preventScroll:true})

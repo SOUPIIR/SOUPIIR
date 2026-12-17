@@ -109,7 +109,7 @@ def record(path,title,desc,p=None):
     cards[path]=[title,description(desc),image,alt]
 record('/','SOUPIIR — Films & Images','Independent creative studio in France. Films, music videos, campaigns and photography.')
 record('/studio/','Studio — SOUPIIR','About SOUPIIR, our sketchbook and how to get in touch.')
-cards['/showreel/']=['One More — SOUPIIR','Studio showreel · 2 min 32 s · English with French subtitles.','/showreel/one-more.jpg','One More — SOUPIIR']
+cards['/showreel/']=['One More — SOUPIIR','Studio showreel · Coming soon.','/showreel/one-more.jpg','One More — SOUPIIR']
 record('/work/','Project index — SOUPIIR','The complete SOUPIIR project index. Films, campaigns, music videos and photography.')
 for cat,label,desc in [('ads','Ads','Campaign films and advertising by SOUPIIR.'),
                        ('short','Films','Films and visual experiments by SOUPIIR.'),
