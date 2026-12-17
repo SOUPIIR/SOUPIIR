@@ -10,13 +10,13 @@ permalink: /site.webmanifest
   "start_url": "/",
   "icons": [
     {
-      "src": "/web-app-manifest-192x192.png?v=s1",
+      "src": "/web-app-manifest-192x192.png?v=dentier-bb8cf9f",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/web-app-manifest-512x512.png?v=s1",
+      "src": "/web-app-manifest-512x512.png?v=dentier-bb8cf9f",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
