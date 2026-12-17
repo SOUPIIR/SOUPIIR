@@ -332,7 +332,7 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:'1255863264',h:'d9c748cf25',s:57,r:16/9,title:'SOUPIIR — Studio Showreel',src:'/showreel/one-more.jpg'};
+const studioReel={id:'1255863264',h:'d9c748cf25',s:119,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
@@ -751,7 +751,7 @@ function swap(by,showCover=false){
  audience.hit('extras');
  lightIndex=(lightIndex+by+lightItems.length)%lightItems.length;
  const m=lightItems[lightIndex], label=esc(m.sourceTitle||m.title||sections[focusMedia.dataset.sec].name);
- $('#caption').innerHTML=m===studioReel?'Studio Showreel':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
+ $('#caption').innerHTML=m===studioReel?'One More — SOUPIIR':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
  $('#counter').textContent=m===studioReel?time(m.s):pad(lightIndex+1)+' / '+pad(lightItems.length);
  $('#prev').hidden=$('#next').hidden=lightItems.length<2;
  releaseViewer();
