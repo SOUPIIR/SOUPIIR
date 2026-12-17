@@ -193,6 +193,16 @@ function soundFor(host){
  players.set(frame,entry);
  if(!window.Vimeo?.Player){btn.hidden=true;return}
  const sdk=entry.sdk=new Vimeo.Player(frame);
+ if(host===viewer&&frame.src===vurl(studioReel)){
+  sdk.getDuration().then(seconds=>{
+   if(entry.dead||!Number.isFinite(seconds)||seconds<=0)return;
+   studioReel.s=Math.round(seconds);
+   const count=host.querySelector('#counter')?.firstChild;
+   if(count?.nodeType===Node.TEXT_NODE)count.nodeValue=time(studioReel.s);
+   const stamp=$('.studio-reel .reel-time');
+   if(stamp)stamp.textContent=' — '+time(studioReel.s)
+  }).catch(()=>{})
+ }
  // On autoplay the player is mounted before the new page view is recorded.
  audience.film(sdk,host===viewer,()=>!entry.dead,current?.url);
  if(frame._firstFrame){sdk.on('playing',frame._firstFrame);sdk.on('error',frame._firstFrame)}
