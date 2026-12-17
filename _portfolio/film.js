@@ -332,7 +332,7 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:'1255863264',h:'d9c748cf25',s:119,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
+const studioReel={id:'1255863264',h:'d9c748cf25',s:132,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
