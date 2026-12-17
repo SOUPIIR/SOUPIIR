@@ -405,3 +405,23 @@ footer nav>a:first-child{margin:0;color:inherit}
  .cinema .cine-info h1.paired.long{line-height:1.04}
  .cinema .cine-info h1.paired.long .byline{font-size:.73em;line-height:1.08}
 }
+
+/* Keep the whole inline player touchable. Use the margins to dismiss the viewer. */
+.film.reel-player:has(iframe)::after{content:none;display:none;pointer-events:none}
+.reel-seek:not([hidden]){display:inline-flex;align-items:center;gap:4px}
+:is(#viewer .viewnav,.filmfoot) .reel-seek button{display:grid;place-items:center;width:44px;height:44px;touch-action:manipulation;color:inherit;padding:0}
+#viewer .viewnav .reel-seek button:active{opacity:.55}
+.reel-seek svg{pointer-events:none}
+#viewer .viewnav:has(.reel-seek){gap:clamp(10px,4vw,25px)}
+
+.filmfoot .reel-seek{flex-shrink:0}
+.filmfoot .reel-seek button:active{opacity:.55}
+@media(max-width:450px){
+ .filmfoot:has(.reel-seek){gap:4px;padding-inline:0}
+ .filmfoot:has(.reel-seek) .sound{min-width:0}
+ .filmfoot:has(.reel-seek) .reel-seek{gap:0}
+}
+@media(max-width:374px){
+ .filmfoot:has(.reel-seek) .sound span{display:none}
+ .filmfoot:has(.reel-seek) .sound{width:44px;height:44px}
+}
