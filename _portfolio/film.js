@@ -186,14 +186,31 @@ function pausePlayer(except){
  }
  for(const v of $$('audio,#screen video'))if(v!==except)v.pause()
 }
-function soundFor(host){
+function soundFor(host,cover=null){
  const btn=host.querySelector('.sound'), frame=host.querySelector('iframe');
  if(!frame||!btn)return;
  const entry={dead:false,suspended:false},state={paused:true,quiet:false,silent:false};
  players.set(frame,entry);
  if(!window.Vimeo?.Player){btn.hidden=true;return}
  const sdk=entry.sdk=new Vimeo.Player(frame);
- if(host===viewer&&frame.src===vurl(studioReel)){
+ const isReel=host===viewer&&frame.src.replace('autoplay=0','autoplay=1')===vurl(studioReel);
+ let waiting=!!cover,initialSound=isReel;
+ const startReel=()=>{
+  if(entry.dead)return;
+  waiting=false;
+  entry.suspended=false;
+  if(cover){
+   frame.removeAttribute('tabindex');
+   frame.removeAttribute('aria-hidden');
+   cover.previousElementSibling?.remove();
+   cover.remove();
+   cover=null
+  }
+  saySound(btn,'start');
+  // Send all three commands during the gesture. Some iPhones ignore volume.
+  Promise.allSettled([sdk.setMuted(false),sdk.setVolume(1),sdk.play()]).then(refresh)
+ };
+ if(isReel){
   sdk.getDuration().then(seconds=>{
    if(entry.dead||!Number.isFinite(seconds)||seconds<=0)return;
    studioReel.s=Math.round(seconds);
@@ -207,7 +224,7 @@ function soundFor(host){
  audience.film(sdk,host===viewer,()=>!entry.dead,current?.url);
  if(frame._firstFrame){sdk.on('playing',frame._firstFrame);sdk.on('error',frame._firstFrame)}
  const renderState=()=>{
-  if(entry.dead)return;
+  if(entry.dead||waiting)return;
   saySound(btn,state.paused?'start':state.quiet||state.silent?'quiet':'active')
  };
  let update=0;
@@ -224,12 +241,18 @@ function soundFor(host){
  sdk.on('play',()=>{
   if(entry.dead)return;
   if(document.hidden||viewer.open&&!viewer.contains(frame)){sdk.pause().catch(()=>{});return}
+  if(initialSound&&!waiting){
+   initialSound=false;
+   sdk.setMuted(false).catch(()=>{});
+   sdk.getVolume().then(v=>{if(!entry.dead&&v===0)return sdk.setVolume(1)}).catch(()=>{})
+  }
   entry.suspended=false;pausePlayer(frame);state.paused=false;renderState();read()
  });
  sdk.on('pause',refresh);sdk.on('ended',refresh);sdk.on('volumechange',refresh);
  sdk.ready().then(()=>{if(!entry.dead){if(entry.suspended)sdk.pause().catch(()=>{});read()}}).catch(()=>{if(!entry.dead)btn.hidden=true});
  btn.onclick=()=>{
   if(entry.dead)return;
+  initialSound=false;
   entry.suspended=false;
   if(!state.paused&&!state.quiet&&!state.silent){sdk.setMuted(true).then(read).catch(refresh);return}
   pausePlayer(frame);
@@ -238,7 +261,12 @@ function soundFor(host){
   if(state.paused)changes.push(sdk.play());
   Promise.allSettled(changes).then(read)
  };
- saySound(btn,'start')
+ if(isReel){
+  if(cover){
+   cover.setAttribute('aria-label','Play One More with sound');
+   cover.onclick=startReel
+  }else startReel()
+ }else saySound(btn,'start')
 }
 function soundButton(m){
  return m.locked?'':'<button type="button" class="sound" hidden></button>'
@@ -783,7 +811,17 @@ function swap(by,showCover=false){
    if(showCover){
      screen.innerHTML=player(m,false);
      const playReel=screen.querySelector('.coverplay');
-     playReel.onclick=()=>swap(0);
+     if(window.Vimeo?.Player){
+       // Load once behind the artwork. The first click controls the ready player.
+       const template=document.createElement('template');
+       template.innerHTML=player(m,true).replace('autoplay=1','autoplay=0');
+       const iframe=template.content.querySelector('iframe');
+       iframe.tabIndex=-1;
+       iframe.setAttribute('aria-hidden','true');
+       screen.querySelector('.film').prepend(iframe);
+       $('#close').insertAdjacentHTML('beforebegin',soundButton(m));
+       soundFor(viewer,playReel)
+     }else playReel.onclick=()=>swap(0);
      playReel.focus({preventScroll:true});
      return
    }
