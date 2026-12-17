@@ -33,7 +33,8 @@ function routeState(){
  const s=new URLSearchParams(location.search);
  const path=location.pathname.replace(/\/index\.html$/,'/'),legacy=path==='/';
  const film=path.match(/^\/work\/([a-z0-9-]+)\/$/)?.[1]||(legacy?s.get('film'):null);
- const studio=path==='/studio/'||legacy&&s.has('studio');
+ const reel=path==='/showreel/';
+ const studio=reel||path==='/studio/'||legacy&&s.has('studio');
  const index=path==='/work/'||legacy&&s.get('view')==='index';
  const cat=Object.keys(categoryPaths).find(k=>k!=='all'&&categoryPaths[k]===path);
  const ok=Object.hasOwn(SHARE_ROUTES,path)&&(!film||SHARE_ROUTES['/work/'+film+'/']);
@@ -46,14 +47,14 @@ function routeState(){
   history.replaceState(history.state,'',path+(s.size?'?'+s.toString():'')+location.hash)
  }
  current=WORK.find(p=>p.url===film);
- const canonical=studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
+ const canonical=reel?'/showreel/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
  if(ok&&legacy&&(film||studio||index||cat||s.has('category'))){
    const url=new URL(studio?'/studio/':urlFor(current,category,listMode),location.origin);
    for(const [k,v] of s)if(!['film','category','studio','q','view'].includes(k))url.searchParams.append(k,v);
    history.replaceState({...history.state,context:{category,listMode}},'',url.pathname+url.search+location.hash)
  }
  if(ok)setShareMeta(canonical);
- return {s,studio,ok:ok&&(!film||!!current)}
+ return {s,studio,reel,ok:ok&&(!film||!!current)}
 }
 const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
 const play='<i class="play" aria-hidden="true"></i>';
@@ -331,7 +332,7 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:'1255863264',h:'d9c748cf25',s:57,r:16/9,title:'SOUPIIR — Studio Showreel'};
+const studioReel={id:'1256151878',h:'f7aca80e75',s:119,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
@@ -733,7 +734,7 @@ window.addEventListener('pageshow',()=>{previousFocus=null;onScroll()});
 window.addEventListener('pagehide',()=>stopPreview(true));
 
 
-function light(button){
+function light(button,showCover=false){
  soupiirMotion.cancel();
  $('.backdrop video')?.pause();
  stopPreview(true);clearTimeout(scrollTimer);pausePlayer();$$('audio').forEach(a=>a.pause());
@@ -741,20 +742,42 @@ function light(button){
  const allPhotos=current?.n===55&&!sections[sec].archive;
  lightItems=allPhotos?sections.filter(s=>!s.archive).flatMap(s=>s.items):sections[sec].items;
  lightIndex=lightItems.indexOf(sections[sec].items[item]);
- focusMedia=button;viewer.showModal();swap(0);
- soupiirMotion.enlarge(button,lightItems[lightIndex])
+ focusMedia=button;viewer.showModal();swap(0,showCover);
+ if(!showCover)soupiirMotion.enlarge(button,lightItems[lightIndex])
 }
-function swap(by){
+function swap(by,showCover=false){
  soupiirMotion.clearMedia();
  if(by&&lightItems.length<2)return;
  audience.hit('extras');
  lightIndex=(lightIndex+by+lightItems.length)%lightItems.length;
  const m=lightItems[lightIndex], label=esc(m.sourceTitle||m.title||sections[focusMedia.dataset.sec].name);
- $('#caption').innerHTML=m===studioReel?'Studio Showreel':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
+ $('#caption').innerHTML=m===studioReel?'One More — SOUPIIR':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
  $('#counter').textContent=m===studioReel?time(m.s):pad(lightIndex+1)+' / '+pad(lightItems.length);
  $('#prev').hidden=$('#next').hidden=lightItems.length<2;
  releaseViewer();
  const screen=$('#screen');
+ if(m===studioReel){
+   const shareReel=document.createElement('button');
+   shareReel.type='button';
+   shareReel.style.cssText='font:inherit;width:auto;margin-left:20px';
+   shareReel.textContent='Share';
+   shareReel.onclick=async()=>{
+     const url='https://soupiir.com/showreel/';
+     try{
+       if(navigator.share)await navigator.share({title:studioReel.title,url});
+       else{await navigator.clipboard.writeText(url);shareReel.textContent='Link copied';setTimeout(()=>{shareReel.textContent='Share'},2200)}
+       audience.hit('shares')
+     }catch(e){if(e.name!=='AbortError')window.prompt('Showreel link',url)}
+   };
+   $('#counter').append(shareReel);
+   if(showCover){
+     screen.innerHTML=player(m,false);
+     const playReel=screen.querySelector('.coverplay');
+     playReel.onclick=()=>swap(0);
+     playReel.focus({preventScroll:true});
+     return
+   }
+ }
  screen.innerHTML=m.id?player(m,true):m.mp4?'<video playsinline controls autoplay poster="'+m.src+'" src="'+m.mp4+'"></video>':'<img alt="'+label+'" src="'+m.src+'">';
  if(m.id){
   $('#close').insertAdjacentHTML('beforebegin',soundButton(m));soupiirMotion.poster(viewer,m.src);soundFor(viewer)
@@ -768,7 +791,13 @@ function swap(by){
   img.style.maxWidth=m.w+'px';img.style.maxHeight=m.hgt+'px'
  }
 }
-viewer.addEventListener('close',()=>{if(viewer.open)return;releaseViewer();previousFocus=null;focusMedia?.focus({preventScroll:true});onScroll()});
+viewer.addEventListener('close',()=>{
+ if(viewer.open)return;
+ if(/^\/showreel\/(?:index\.html)?$/.test(location.pathname)){
+   history.replaceState(history.state,'','/studio/'+location.search);
+   setShareMeta('/studio/')
+ }
+ releaseViewer();previousFocus=null;focusMedia?.focus({preventScroll:true});onScroll()});
 const closeMedia=()=>{soupiirMotion.clearMedia();releaseViewer();viewer.close()};
 const resetGesture=bindMediaGestures(viewer,swap,closeMedia);
 viewer.addEventListener('pointerdown',soupiirMotion.clearMedia,{capture:true});
@@ -805,7 +834,7 @@ document.addEventListener('click',e=>{
 function render(autoplay=false){
  settings.open=false;
  coverObserver?.disconnect();
- const was=document.body.dataset.view,old=current, {s,studio,ok}=routeState();
+ const was=document.body.dataset.view,old=current, {s,studio,reel,ok}=routeState();
  const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
  projection?.dispose();projection=null;
  railObservers.splice(0).forEach(o=>o.disconnect());
@@ -826,6 +855,7 @@ function render(autoplay=false){
  stage.focus({preventScroll:true});window.scrollTo({top:history.state?.sy||0,left:0,behavior:'instant'});
  if(listMode&&!current&&projection&&!history.state?.sy&&history.state?.selected!=null)projection.reveal();
  soupiirMotion.after(plan,was);watch();
+ if(reel&&ok)light($('.studio-reel'),true);
  if(old&&!current){
   const focus=(history.state?.originSlot==='hero'&&$('.projector'))||$('.gallery .tile[data-n="'+old.n+'"] a')||$('.frame[data-n="'+old.n+'"]');
   if(focus&&focus.getBoundingClientRect().top>0&&focus.getBoundingClientRect().bottom<innerHeight&&focus.getBoundingClientRect().right<=innerWidth)focus.focus({preventScroll:true})
