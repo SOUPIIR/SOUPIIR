@@ -1,7 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const stage=$('#stage'), viewer=$('#viewer'), layout=$('#layout');
-const names={all:'Work',ads:'Ads',short:'Shorts',music:'Music'};
+const names={all:'Work',ads:'Ads',short:'Films',music:'Music'};
+Object.defineProperty(names,'reel',{value:'Showreel'});
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const pad=n=>String(n).padStart(2,'0'), time=s=>{const whole=Math.max(1,Math.round(Number(s)||0));return pad(Math.floor(whole/60))+':'+pad(whole%60)};
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(hover: none), (pointer: coarse), (max-width: 700px)');
@@ -59,7 +60,7 @@ function routeState(){
 const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
 const play='<i class="play" aria-hidden="true"></i>';
 let current,category,listMode,works,sections,focusMedia,lightIndex,lightItems,activePreview,hoverTimer,scrollTimer;
-const tileLink=p=>urlFor(p,category,listMode);
+const tileLink=p=>p.n===99991?'/showreel/':urlFor(p,category,listMode);
 const catLink=c=>urlFor(null,c,listMode);
 const vurl=m=>'https://player.vimeo.com/video/'+(m.embedId||m.id)+'?'+(m.h?'h='+m.h+'&':'')+'autoplay=1&title=0&byline=0&portrait=0&dnt=1&playsinline=1&autopause=1&controls=1&muted=0';
 const count=p=>!p.main?'37 stills':p.main.s?time(p.main.s):'';
@@ -94,7 +95,7 @@ function tabs(studio){
  const categories=$('#categories');
  categories.innerHTML=Object.entries(names).map(([v,n])=>{
   const on=!studio&&(current?current.cat:category)===v;
-  return '<a data-route href="'+esc(catLink(v))+'" '+(on?'class="active" aria-current="page"':'')+'>'+n+((on&&v!=='all')?'<sup>'+WORK.filter(p=>p.cat===v).length+'</sup>':'')+'</a>'
+  return '<a data-route href="'+esc(catLink(v))+'" '+(on?'class="active" aria-current="page"':'')+'>'+n+((on&&v!=='all')?'<sup>'+(WORK.filter(p=>p.cat===v).length+(v==='short'?1:0))+'</sup>':'')+'</a>'
  }).join('');
  const back=$('#back');
  back.hidden=!current&&!studio;
@@ -103,7 +104,7 @@ function tabs(studio){
  back.onclick=restore;
  $('#share').hidden=!current;$('#share').onclick=share;$('#share').textContent='Share';
  layout.innerHTML=index?crossIcon:'<span>Index</span>'+sheetsIcon;
- layout.setAttribute('aria-label',index?'Close index':'Index — all '+WORK.length+' projects');
+ layout.setAttribute('aria-label',index?'Close index':'Index — all '+(WORK.length+1)+' projects');
  layout.title=index?'Close index':'Index';
  layout.onclick=()=>{if(index)restore();else nav('/work/',false)}
 }
@@ -121,7 +122,7 @@ function tile(p,i){
  const url=adaptive?'/preview/2/strip/'+p.n+'.webp':p.cover;
  const img='<img draggable="false" alt="" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'"':'')+'>';
  const meta='<span class="meta">'+(p.main?play:'')+count(p)+'</span>';
- return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
+ return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat==='reel'?'short':p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
 }
 let coverObserver;
 function prepareCovers(){
@@ -152,7 +153,7 @@ function grid(){
  }
  const home=category==='all';
  const limit=home?12:works.length;
- stage.innerHTML=(home?projectionMarkup(false):'')+'<div class="gallery">'+works.slice(home?1:0,limit).map(tile).join('')+'</div><div class="morework"><a data-route href="/work/">'+sheetsIcon+' View all '+WORK.length+' projects</a></div>';
+ stage.innerHTML=(home?projectionMarkup(false):'')+'<div class="gallery">'+works.slice(home?1:0,limit).map(tile).join('')+'</div><div class="morework"><a data-route href="/work/">'+sheetsIcon+' View all '+(WORK.length+1)+' projects</a></div>';
  prepareCovers();
  if(home)projection=mountProjection(works.slice(0,12),false,chosen);
 }
@@ -411,7 +412,10 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:'1255863264',h:'d9c748cf25',s:138,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
+const studioReel={id:'1255863264',h:'d9c748cf25',s:152,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more.jpg'};
+// A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
+const reelEntry={n:99991,url:'showreel',title:'One More',desc:'SOUPIIR studio showreel. English with French subtitles.',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
+
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
@@ -470,6 +474,7 @@ const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
 // A single request for the size currently on screen. The contact strip
 // keeps its own small clips. Posters stay visible until the first decoded frame.
 function previewPaths(card){
+ if(card.dataset.n==='99991')return ['/showreel/one-more-13.mp4'];
  if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
  const n=Number(card.dataset.n);
  if(n>=1000){
@@ -817,12 +822,14 @@ function light(button,showCover=false){
  soupiirMotion.cancel();
  $('.backdrop video')?.pause();
  stopPreview(true);clearTimeout(scrollTimer);pausePlayer();$$('audio').forEach(a=>a.pause());
- const sec=Number(button.dataset.sec), item=Number(button.dataset.item);
+ const front=button.getAttribute('href')==='/showreel/';
+ if(front)sections=[{name:'Showreel',items:[studioReel]}];
+ const sec=front?0:Number(button.dataset.sec), item=front?0:Number(button.dataset.item);
  const allPhotos=current?.n===55&&!sections[sec].archive;
  lightItems=allPhotos?sections.filter(s=>!s.archive).flatMap(s=>s.items):sections[sec].items;
  lightIndex=lightItems.indexOf(sections[sec].items[item]);
  focusMedia=button;viewer.showModal();swap(0,showCover);
- if(!showCover)soupiirMotion.enlarge(button,lightItems[lightIndex])
+ if(!showCover&&!front)soupiirMotion.enlarge(button,lightItems[lightIndex])
 }
 function swap(by,showCover=false){
  soupiirMotion.clearMedia();
@@ -932,6 +939,7 @@ document.addEventListener('click',e=>{
   window.lastOpenedSlot=a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile';
   history.replaceState({...history.state,originSlot:a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile',originN:cell?.dataset.n},'',location.href)
  }
+ if(a.pathname==='/showreel/'&&!current){light(a);return}
  nav(a.href)
 });
 function render(autoplay=false){
@@ -946,6 +954,7 @@ function render(autoplay=false){
  clearTimeout(scrollTimer);sections=[];
 
  works=WORK.filter(p=>category==='all'||p.cat===category);
+ if(!current&&!studio&&(category==='short'||category==='all'))works.unshift(reelEntry);
  tabs(studio);
  if(!ok){show404()}
  else if(current)project(current,autoplay);else if(studio)about();else grid();
