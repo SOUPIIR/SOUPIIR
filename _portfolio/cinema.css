@@ -31,7 +31,7 @@ body:is([data-view=film],[data-view=studio]) header .signature{top:calc(50% + va
 .endlinks a.label{min-width:max-content}
 .morework a{display:inline-flex;gap:.45em;align-items:center}
 .morework svg{height:.77em;width:.77em}
-.cinema{margin:0 var(--pad);position:relative;isolation:isolate;font-family:"DM Sans",sans-serif}
+.cinema{margin:0 var(--pad);position:relative;isolation:isolate;font-family:"Geist",sans-serif}
 .projector{display:block;position:relative;background:#141414;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;isolation:isolate;outline-offset:-3px}
 .negative,.emulsion,.negative img,.negative video,.burn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .emulsion{overflow:hidden;background:#151515;isolation:isolate}
@@ -70,10 +70,10 @@ body:is([data-view=film],[data-view=studio]) header .signature{top:calc(50% + va
 .frame img{pointer-events:none;opacity:.76;transition:opacity .26s,transform .65s var(--soft)}
 .frame[aria-current] img,.frame:is(:hover,:focus-visible) img{opacity:1}
 .frame[aria-current]:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px #fff}
-.frame:hover img{transform:scale(1.07)}
+.frame:hover img{transform:none}
 .feature .frame img{opacity:.58}
 .feature .frame:is(:hover,:focus-visible,[aria-current]) img{opacity:1}
-.feature .frame[aria-current] img{transform:scale(1.04)}
+.feature .frame[aria-current] img{transform:none}
 .feature{margin-bottom:clamp(16px,2.3vw,42px)}
 .feature+.gallery{padding-top:0}
 .contact-sheet{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:clamp(18px,2.2vw,48px);padding:0 0 45px}
@@ -261,51 +261,57 @@ header #categories a.toward{opacity:1;color:#fff}
 .frame video.playing{opacity:1}
 #enable-previews{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:14;background:#101010ed;color:#fff;border:1px solid #fff6;padding:12px 20px;font-size:14px;letter-spacing:-.02em;border-radius:26px;white-space:nowrap}
 
-/* Film titles, credits and captions */
-@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url("/InstrumentSerif-Regular.woff2") format("woff2")}
-@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url("/InstrumentSerif-Italic.woff2") format("woff2")}
-:root{--display:"Instrument Serif","Times New Roman",serif;--text:"DM Sans","Helvetica Neue",Arial,sans-serif}
+/* One variable face across captions, navigation and credits. */
+:root{--text:"Geist","Helvetica Neue",Arial,sans-serif}
 body,header nav,.cinema{font-family:var(--text);font-kerning:normal}
-header nav,#back,#layout span{font-weight:490;letter-spacing:-.02em}
+header nav,#back,#layout span{font-weight:485;letter-spacing:-.024em}
 header nav>a:after{height:1px}
-header sup,.cine-line,.frame-tally,.meta,.num,.stamp,.micro,.label,.viewnav,#counter,.triptych .who small{
- font-family:var(--text);font-weight:500;letter-spacing:.025em;font-variant-numeric:tabular-nums
+header sup,.cine-line,.frame-tally,.meta,.num,.stamp,.micro,.label,.viewnav,#counter,.triptych .who small,.book small{
+ font-family:var(--text);font-weight:500;letter-spacing:.008em;font-variant-numeric:tabular-nums
 }
 .cinema .cine-info h1,.project .intro h1,.studio h1,.paperhead h2,.endlinks a:last-child,footer .write{
- font-family:var(--display);font-weight:400;line-height:1.04;letter-spacing:-.018em;font-synthesis:none;
- text-wrap:balance
+ font-family:var(--text);font-weight:550;line-height:1.04;letter-spacing:-.048em;font-synthesis:none;
+ text-wrap:pretty
 }
-.cut{display:inline-block;font-size:0;vertical-align:middle}
-:is(h1,h2,.endlinks a) .cut{font-size:inherit;color:transparent;overflow:hidden;white-space:nowrap;line-height:1;width:.57em;margin:0 .24em .04em;height:1px;background:var(--ink,#f7f6f3)}
-:is(.project,.cinema,.endlinks,.tile) em{font-weight:inherit}
+:is(h1,h2,.endlinks a) .cut{display:inline-block;width:0;height:0;white-space:nowrap;overflow:hidden;margin-inline:.145em}
+:is(.project,.cinema,.endlinks,.tile) em{font-weight:380;font-style:normal;color:inherit}
 .feature.cinema{width:min(calc(100% - 2 * var(--pad)),136svh);margin-inline:auto}
 .cinema.feature .projector,.cinema.contact-sheet .projector{height:auto;min-height:0;aspect-ratio:16/9}
 .cinema .negative :is(img,video){object-fit:contain;background:#090909}
-.cinema .projector .burn{background:linear-gradient(0deg,#0009,transparent 42%),linear-gradient(35deg,#0003,transparent 42%),linear-gradient(218deg,#0004,transparent 22%)}
-.cinema .cine-info{left:3.1%;bottom:5.5%;gap:clamp(7px,.8vw,14px);max-width:81%;text-shadow:0 1px 14px #0002}
-.cinema .cine-info h1{padding:0 0 .025em;line-height:1.01}
-.feature .cine-info h1{font-size:clamp(42px,min(5.3vw,7.3svh),106px)}
-.feature .cine-info h1.long{max-width:none;font-size:clamp(34px,min(4.05vw,5.6svh),84px)}
-.cinema .cine-line{font-size:clamp(10px,.8vw,13px);line-height:1.2;letter-spacing:.11em;gap:.88em;font-weight:570;margin-left:.14em}
-.cinema .cine-line i{border-radius:50%;width:3px;height:3px;background:currentColor}
-.cinema .frame-tally{font-weight:500;font-size:12px;letter-spacing:.04em}
-.cinema.feature .cinema-play{right:3.1%;bottom:6%;width:clamp(46px,4vw,70px)}
-.contact-sheet .cine-info h1{font-size:clamp(31px,3.55vw,66px)}
-.contact-sheet .cine-info h1.long{font-size:clamp(25px,2.7vw,54px)}
-.contact-sheet .cine-note,.project .intro p,.studio .manifesto p{letter-spacing:-.007em;line-height:1.48}
-.contact-sheet .cine-note{font-size:clamp(15px,1.15vw,20px)}
-.project .intro h1{font-size:clamp(38px,4.2vw,72px);max-width:26ch}
-.studio h1{font-size:clamp(45px,5.2vw,85px)}
-.paperhead h2{font-size:clamp(32px,3.05vw,52px)}
-.endlinks a:last-child{font-size:clamp(27px,2.8vw,50px)}
-.endlinks .label{font-size:12px;letter-spacing:.06em}
-.chapter h2,.archive>summary,.record h3{font-weight:475;letter-spacing:-.025em}
-.project .credit{letter-spacing:-.008em}
-.studio .manifesto p:first-child{letter-spacing:-.02em;line-height:1.32}
-.gallery .tile .legend h2{
- font:475 clamp(16px,1.15vw,23px)/1.15 var(--text);letter-spacing:-.024em;text-shadow:0 1px 9px #0004;text-wrap:pretty
+/* Keep the strip in view. Limit the desktop crop and preserve the original title placement. */
+@media(min-width:821px) and (min-height:560px){
+ :root{--head:clamp(72px,5.75vw,94px)}
+ .feature.cinema{--room:calc(100svh - var(--safe) - var(--head) - 4.7vw - 22px);width:min(calc(100% - var(--pad) * 2),2.22 * var(--room))}
+ .cinema.feature .projector{width:100%;max-height:var(--room)}
+ .feature.cinema .negative :is(img,video){object-fit:cover}
+ .feature .emulsion[data-n="8"] :is(img,video){object-position:50% 20%}
+ .feature .emulsion:is([data-n="0"],[data-n="5"]) :is(img,video){object-position:50% 36%}
 }
-.gallery .tile .legend h2 em{font-style:normal}
+.cinema .projector .burn{background:linear-gradient(0deg,#0009,transparent 42%),linear-gradient(35deg,#0003,transparent 42%),linear-gradient(218deg,#0004,transparent 22%)}
+.cinema .cine-info{left:2.55%;bottom:5%;gap:8px;max-width:81%;text-shadow:0 1px 14px #0002}
+.cinema .cine-info h1{padding:0;line-height:1.05}
+.feature .cine-info h1{font-size:clamp(30px,min(3.55vw,5.6svh),68px)}
+.feature .cine-info h1.long{max-width:none;font-size:clamp(25px,min(3.0vw,4.7svh),55px)}
+.cinema .cine-line{order:2;font-size:clamp(12px,.91vw,15px);line-height:1.2;letter-spacing:-.006em;gap:.65em;font-weight:510;margin-left:.11em;text-transform:none}
+.cinema .cine-line i{border-radius:50%;width:2px;height:2px;background:currentColor}
+.cinema .frame-tally{font-weight:490;font-size:12px;letter-spacing:.015em}
+.cinema.feature .cinema-play{right:2.55%;bottom:5.25%;width:clamp(40px,3.4vw,60px)}
+.contact-sheet .cine-info{left:4%;bottom:7%}
+.contact-sheet .cine-info h1{font-size:clamp(23px,2.45vw,50px)}
+.contact-sheet .cine-info h1.long{font-size:clamp(18px,1.9vw,38px)}
+.contact-sheet .cine-note,.project .intro p,.studio .manifesto p{letter-spacing:-.015em;line-height:1.48}
+.contact-sheet .cine-note{font-size:clamp(15px,1.15vw,20px)}
+.project .intro h1{font-size:clamp(32px,3.4vw,60px);max-width:24ch}
+.studio h1{font-size:clamp(38px,4.2vw,72px)}
+.paperhead h2{font-size:clamp(28px,2.45vw,43px)}
+.endlinks a:last-child{font-size:clamp(23px,2.2vw,41px)}
+.endlinks .label{font-size:12px;letter-spacing:.025em}
+.chapter h2,.archive>summary,.record h3{font-weight:510;letter-spacing:-.033em}
+.project .credit{letter-spacing:-.015em}
+.studio .manifesto p:first-child{letter-spacing:-.026em;line-height:1.32}
+.gallery .tile .legend h2{
+ font:540 clamp(16px,1.22vw,23px)/1.14 var(--text);letter-spacing:-.03em;text-shadow:0 1px 9px #0004;text-wrap:pretty
+}
 .gallery .tile .legend{padding:18% 4.3% 4%;background:linear-gradient(transparent,#0002 32%,#000a);align-items:baseline}
 .gallery .tile .legend .meta{font-size:11px;letter-spacing:.04em}
 .gallery .tile .tag{
@@ -316,10 +322,8 @@ header sup,.cine-line,.frame-tally,.meta,.num,.stamp,.micro,.label,.viewnav,#cou
 .gallery .tile .tag:before{display:none}
 .gallery .tile>a:first-child:after{content:"";position:absolute;inset:0;background:linear-gradient(215deg,#0006,transparent 31%);pointer-events:none}
 .gallery .tile .tag:is(:focus-visible,:hover){text-decoration:underline;text-underline-offset:4px}
-.gallery .tile h2 .cut{width:.68em;margin:0 .29em .05em}
 @media(min-width:981px){
- .gallery .tile:nth-child(12n+1) .legend h2{font:400 clamp(26px,2.65vw,49px)/1.04 var(--display);letter-spacing:-.018em}
- .gallery .tile:nth-child(12n+1) .legend h2 em{font-style:italic}
+ .gallery .tile:nth-child(12n+1) .legend h2{font:540 clamp(22px,2.1vw,39px)/1.07 var(--text);letter-spacing:-.04em}
  .gallery .tile:nth-child(12n+1) .legend{padding:12% 3.8% 3.4%}
  .gallery .tile:nth-child(12n+1) .tag{padding:21px 24px}
 }
@@ -331,7 +335,7 @@ header sup,.cine-line,.frame-tally,.meta,.num,.stamp,.micro,.label,.viewnav,#cou
 .morework a svg{height:.85em;width:.85em}
 footer{padding:clamp(42px,5vw,99px) var(--edge) max(clamp(30px,3.6vw,80px),env(safe-area-inset-bottom));gap:22px;align-items:center}
 footer .write{
- font-size:clamp(40px,5.15vw,97px);letter-spacing:-.015em;display:inline-block;position:relative;
+ font-size:clamp(37px,4.45vw,83px);letter-spacing:-.05em;display:inline-block;position:relative;
  white-space:nowrap;line-height:1.15;padding-bottom:.07em;color:#f7f6f3
 }
 footer a.write:hover{text-decoration:none}
@@ -352,10 +356,9 @@ footer nav>a:first-child{margin:0;color:inherit}
 .preferences button::after{content:"";margin-left:auto;width:8px;height:8px;border:1px solid #aaa;border-radius:50%}
 .preferences button[aria-pressed=true]:after{background:white;border-color:white}
 @media(max-width:980px){
- .gallery .tile:is(:nth-child(6n+1),:nth-child(6n+6)) .legend h2{font:400 clamp(24px,4.4vw,37px)/1.04 var(--display);letter-spacing:-.016em}
- .gallery .tile:is(:nth-child(6n+1),:nth-child(6n+6)) .legend h2 em{font-style:italic}
+ .gallery .tile:is(:nth-child(6n+1),:nth-child(6n+6)) .legend h2{font:540 clamp(20px,4.6vw,32px)/1.08 var(--text);letter-spacing:-.035em}
  footer{flex-direction:column;align-items:flex-start;gap:16px}
- footer .write{font-size:clamp(34px,10.6vw,68px)}
+ footer .write{font-size:clamp(28px,9vw,60px)}
  footer nav{width:100%;justify-content:space-between}
 }
 @media(max-width:820px){
@@ -363,25 +366,25 @@ footer nav>a:first-child{margin:0;color:inherit}
  .contact-sheet .frames .frame{scroll-margin-top:calc(var(--head) + var(--safe) + min(55vw,38svh) + 52px)}
 }
 @media(max-width:700px){
- .cinema .cine-info{left:4.7%;bottom:7%;gap:6px;max-width:77%}
- .cinema .cine-line{font-size:10px;letter-spacing:.095em}
+ .cinema .cine-info{left:4.7%;bottom:7%;gap:5px;max-width:77%}
+ .cinema .cine-line{font-size:10.5px;letter-spacing:.005em}
  .cinema .frame-tally{font-size:11px}
  .cinema.feature .cinema-play,.cinema.contact-sheet .cinema-play{width:clamp(31px,8.7vw,43px);right:4.7%;bottom:8%}
- .cinema .cine-info h1{font-size:clamp(31px,9vw,49px)}
- .cinema .cine-info h1.long{font-size:clamp(24px,6.65vw,36px);line-height:1.04}
+ .cinema .cine-info h1{font-size:clamp(21px,6.1vw,38px)}
+ .cinema .cine-info h1.long{font-size:clamp(18px,5.1vw,32px);line-height:1.1}
  .cinema .cine-info h1.paired.long .cut,.gallery .tile:not(:nth-child(6n+1),:nth-child(6n+6)) .legend h2 .cut{display:block;width:0;height:0;margin:0;overflow:hidden}
- .cinema .cine-info h1.paired.long .byline{font:500 clamp(13px,3.75vw,20px)/1.2 var(--text);letter-spacing:-.014em}
- .cinema .cine-info h1.paired.long em{font-size:1.23em}
+ .cinema .cine-info h1.paired.long .byline{font:550 .77em/1.26 var(--text);letter-spacing:-.025em}
+ .cinema .cine-info h1.paired.long em{font-size:1em;font-weight:455}
  .feature .frame-controls{top:0;right:2px}
  .gallery .tile .tag{font-size:9px;padding:12px;min-height:36px}
  .gallery .tile .legend h2{font-size:clamp(13px,3.55vw,17px)}
- .gallery .tile:not(:nth-child(6n+1),:nth-child(6n+6)) .legend h2 .byline{font-size:.9em;color:#e3e3df;letter-spacing:-.012em}
+ .gallery .tile:not(:nth-child(6n+1),:nth-child(6n+6)) .legend h2 .byline{font-size:.96em;color:white;letter-spacing:-.02em}
  .gallery .tile:not(:nth-child(6n+1),:nth-child(6n+6)) .legend{padding:18% 6% 6%;background:linear-gradient(transparent,#0003 29%,#000b)}
  .gallery .tile:not(:nth-child(6n+1),:nth-child(6n+6)){aspect-ratio:16/9}
  .gallery .tile .legend .meta{font-size:10px}
- .project .intro h1{font-size:clamp(33px,8.8vw,48px)}
+ .project .intro h1{font-size:clamp(27px,7.5vw,41px)}
  .studio h1{font-size:40px}
- .endlinks a:last-child{font-size:clamp(23px,6.35vw,32px)}
+ .endlinks a:last-child{font-size:clamp(19px,5vw,30px)}
  .endlinks a.label{font-size:11px}
  footer{padding:34px var(--edge) max(22px,env(safe-area-inset-bottom))}
  footer nav{font-size:14px;gap:8px}
@@ -392,3 +395,13 @@ footer nav>a:first-child{margin:0;color:inherit}
  .cinema .cine-info h1.long{font-size:23px}
 }
 @media(prefers-reduced-motion:reduce){footer .write:after{transition:none}}
+
+@media(max-width:385px){.feature .frame-tally{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(min-width:701px){.cinema .cine-info h1.long.paired .cut{display:block;margin:0}}
+/* Avoid overlaying two-line titles on lettering built into the artwork. */
+@media(max-width:700px){
+ .cinema .cine-info:has(h1.paired.long){bottom:5.25%}
+ .cinema .cine-info:has(h1.paired.long) .cine-line{display:none}
+ .cinema .cine-info h1.paired.long{line-height:1.04}
+ .cinema .cine-info h1.paired.long .byline{font-size:.73em;line-height:1.08}
+}

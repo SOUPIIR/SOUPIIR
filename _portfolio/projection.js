@@ -70,7 +70,13 @@ function mountProjection(items,full,startN){
   line.innerHTML='<span>'+esc(names[p.cat])+'</span>'+(count(p)?'<i></i><span>'+esc(count(p))+'</span>':'');
   tally.textContent=pad(i+1)+' / '+pad(data.length);
   const plane=document.createElement('div');plane.className='emulsion';plane.dataset.n=p.n;
-  const picture=new Image();picture.alt='';picture.draggable=false;picture.fetchPriority='high';picture.src=p.cover;
+  const picture=new Image();picture.alt='';picture.draggable=false;picture.fetchPriority='high';// Serve one still at the size of the selected frame. Never hydrate the entire strip in HD.
+  const net=navigator.connection, width=screen.getBoundingClientRect().width;
+  const pixels=width*Math.min(devicePixelRatio||1,2.5);
+  const wide=p.n>=0&&p.n<56&&width>=555&&pixels>(p.n<12?1280:p.n===24?1060:960)
+    &&!net?.saveData&&!['slow-2g','2g','3g'].includes(net?.effectiveType)&&!(net?.downlink>0&&net.downlink<4);
+  if(wide)picture.onerror=()=>{picture.onerror=null;picture.src=p.cover};
+  picture.src=wide?'/preview/2/wide/'+p.n+'.webp':p.cover;
   plane.append(picture);
   const oldPlane=box.lastElementChild;
   for(const other of Array.from(box.children))if(other!==oldPlane)other.remove();
