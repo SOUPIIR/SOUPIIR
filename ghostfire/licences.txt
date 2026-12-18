@@ -12,9 +12,9 @@ Samples edited, filtered, pitched and layered by SOUPIIR.
 
 CC BY 4.0  ·  https://creativecommons.org/licenses/by/4.0/
 
-Floor Tom · https://sample.cloud/sounds/ast_01M91SWWXZF559TRD81XW6AYPS
-Rack Tom 1 · https://sample.cloud/sounds/ast_01M91SWWZYFYFBSYE4R1X20RV0
-Ride Cymbal · https://sample.cloud/sounds/ast_01M91SY0PCEJ6R20PAE7VFXBF7
+“Floor Tom” — DrumGizmo · https://sample.cloud/sounds/ast_01M91SWWXZF559TRD81XW6AYPS
+“Rack Tom 1” — DrumGizmo · https://sample.cloud/sounds/ast_01M91SWWZYFYFBSYE4R1X20RV0
+“Ride Cymbal” — DrumGizmo · https://sample.cloud/sounds/ast_01M91SY0PCEJ6R20PAE7VFXBF7
 “Ride Cymbal” — DrumGizmo · https://sample.cloud/sounds/ast_01M91SY0ZPE409T0JHJZP6B0Y2
 “Tom2 (Floor Tom)” — DrumGizmo · https://sample.cloud/sounds/ast_01M91SY0DWE5JV8Y1VTAFTWG1Q
 
