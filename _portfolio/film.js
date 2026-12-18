@@ -8,6 +8,7 @@ const pad=n=>String(n).padStart(2,'0'), time=s=>{const whole=Math.max(1,Math.rou
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(hover: none), (pointer: coarse), (max-width: 700px)');
 const blocked=()=>noMotion.matches||navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
 /* SHARE_ROUTES */
+const portfolioInfo=portfolioSearch(WORK,STUDIO,SHARE_ROUTES);
 const categoryPaths={all:'/',ads:'/ads/',short:'/shorts/',music:'/music/'};
 const urlFor=(p,cat='all',list=false)=>{
  if(p)return '/work/'+p.url+'/';
@@ -21,6 +22,11 @@ function setShareMeta(path){
  if(!item){document.title='404 — SOUPIIR';return}
  const [title,desc,photo,alt]=item, image=new URL(photo,'https://soupiir.com').href, address='https://soupiir.com'+path;
  document.title=title;
+ const graph=document.getElementById('portfolio-schema');
+ if(graph&&graph.dataset.page!==path){
+  graph.textContent=JSON.stringify(portfolioInfo.schema(path));
+  graph.dataset.page=path
+ }
  for(const [rel,href] of Object.entries({canonical:address,image_src:image})){
   const link=$('link[rel="'+rel+'"]');if(link)link.href=href
  }
@@ -197,7 +203,7 @@ function soundFor(host,cover=null){
  const sdk=entry.sdk=new Vimeo.Player(frame);
  const isReel=host===viewer&&frame.src.replace('autoplay=0','autoplay=1')===vurl(studioReel);
  let waiting=!!cover,initialSound=isReel;
- const startReel=()=>{
+ const startWithSound=()=>{
   if(entry.dead)return;
   waiting=false;
   entry.suspended=false;
@@ -295,7 +301,7 @@ function soundFor(host,cover=null){
   if(entry.dead)return;
   initialSound=false;
   entry.suspended=false;
-  if(isReel&&waiting){startReel();return}
+  if(waiting){startWithSound();return}
   if(!state.paused&&!state.quiet&&!state.silent){sdk.setMuted(true).then(read).catch(refresh);return}
   pausePlayer(frame);
   const changes=[sdk.setMuted(false)];
@@ -303,11 +309,11 @@ function soundFor(host,cover=null){
   if(state.paused)changes.push(sdk.play());
   Promise.allSettled(changes).then(read)
  };
- if(isReel){
+ if(isReel||cover){
   if(cover){
-   cover.setAttribute('aria-label','Play One More with sound');
-   cover.onclick=startReel
-  }else startReel()
+   if(isReel)cover.setAttribute('aria-label','Play One More with sound');
+   cover.onclick=startWithSound
+  }else startWithSound()
  }else saySound(btn,'start')
 }
 function soundButton(m){
@@ -318,6 +324,18 @@ function mainFilm(film){
  if(!zone)return;
  const open=zone.querySelector('.coverplay');
  if(!open){soupiirMotion.poster(zone,film.src);soundFor(zone);return}
+ // On a direct visit, put the actual player behind the cover. Keep the
+ // existing tap-to-load behaviour on metered connections and alternate cuts.
+ if(current?.main===film&&portfolioInfo.videoFor(current)&&!blocked()&&window.Vimeo?.Player&&zone.querySelector('.sound')){
+  const holder=document.createElement('template');
+  holder.innerHTML=player(film,true).replace('autoplay=1','autoplay=0');
+  const frame=holder.content.querySelector('iframe');
+  frame.tabIndex=-1;
+  frame.setAttribute('aria-hidden','true');
+  zone.querySelector('.film').prepend(frame);
+  soundFor(zone,open);
+  return
+ }
  open.onclick=()=>{
   pausePlayer();zone.querySelector('.film').outerHTML=player(film,true);soupiirMotion.poster(zone,film.src);soundFor(zone)
  }
@@ -395,7 +413,7 @@ function project(p,autoplay){
 
  const hero=film?'<div class="screening">'+player(film,autoplay)+'<div class="filmfoot">'+soundButton(film)+'<span class="micro">'+(film.s?time(film.s):'')+'</span><a class="steplink" href="#details">Project'+(rest?' & extras':'')+'</a></div></div>':chapter(sections[0],0,true);
 
- const info='<div class="project" id="details"><div class="intro"><h1>'+filmTitle(p.title)+'</h1><p>'+esc(p.desc)+'</p></div>'+(p.credit.length?'<dl class="credit">'+p.credit.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>':'')+'</div>';
+ const info='<div class="project" id="details"><div class="intro"><h1>'+filmTitle(p.title)+'</h1><p>'+esc(p.desc)+'</p>'+portfolioInfo.press(p)+'</div>'+(p.credit.length?'<dl class="credit">'+p.credit.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>':'')+'</div>';
  let next=works[(works.indexOf(p)+1)%works.length]||WORK[0];
  
  stage.innerHTML=hero+info+'<div id="extras">'+rest+'</div><div class="endlinks"><a data-route class="label" href="'+esc(urlFor(null,category,listMode))+'">'+(listMode?'Index':category==='all'?'All work':names[category])+'</a><a data-route href="'+esc(tileLink(next))+'">'+filmTitle(next.title)+'</a></div>';
@@ -423,7 +441,7 @@ function about(){
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
  sections=[{name:'Sketchbook',items:[]},{name:'Showreel',items:[studioReel]}];
  const reelButton='<span class="studio-reel" style="cursor:default">Showreel<span class="reel-time"> — Coming soon</span></span>';
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a><a target="_blank" rel="noopener" href="https://www.instagram.com/_soupiir_/">Instagram</a></div></aside><div class="manifesto">'+STUDIO.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a>'+portfolioInfo.social+'</div></aside><div class="manifesto">'+portfolioInfo.bio+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
 

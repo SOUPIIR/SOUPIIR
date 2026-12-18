@@ -2,7 +2,7 @@
 Invoked by Jekyll after writing its pages. No network or API key needed.
 """
 from pathlib import Path
-import html, json, os, re, shutil, sys, zipfile
+import html, json, os, re, shutil, subprocess, sys, zipfile
 from urllib.parse import urlencode
 
 base, dest = (Path(s).resolve() for s in sys.argv[1:])
@@ -107,16 +107,27 @@ def record(path,title,desc,p=None):
         if not image.startswith(('https://','/')):image='/'+image
     alt=p['title']+' — SOUPIIR' if p else 'The SOUPIIR signature on a close-up of jewelled braces'
     cards[path]=[title,description(desc),image,alt]
-record('/','SOUPIIR — Films & Images','Independent creative studio in France. Films, music videos, campaigns and photography.')
-record('/studio/','Studio — SOUPIIR','About SOUPIIR, our sketchbook and how to get in touch.')
+record('/','SOUPIIR — Creative & Production Studio','French creative and production studio founded by director Bertrand Touchard. Music videos, commercials and short films, including work for DJ Snake, Don Toliver and QoQa.')
+record('/studio/','Studio — SOUPIIR','Founded in France in 2024 by director Bertrand Touchard, SOUPIIR makes commercials, music videos and short films. Selected work, sketchbook and contact.')
 cards['/showreel/']=['One More — SOUPIIR','Studio showreel · Coming soon.','/showreel/one-more.jpg','One More — SOUPIIR']
-record('/work/','Project index — SOUPIIR','The complete SOUPIIR project index. Films, campaigns, music videos and photography.')
-for cat,label,desc in [('ads','Ads','Campaign films and advertising by SOUPIIR.'),
-                       ('short','Films','Films and visual experiments by SOUPIIR.'),
-                       ('music','Music','Music videos and collaborations with artists by SOUPIIR.')]:
+record('/work/','Film and project index — SOUPIIR','Explore the films, music videos, campaigns and photography of SOUPIIR, a French creative and production studio.')
+for cat,label,desc in [('ads','Commercials','Campaign films and photography by SOUPIIR, including the character work for QoQa and the seasonal collections of L’Île Bleue.'),
+                       ('short','Short films','Short films and visual experiments by SOUPIIR, including the six episodes of Idle Kings and the choreography of Bleu Mort.'),
+                       ('music','Music videos','Music videos and visuals by SOUPIIR, including Something Wrong for DJ Snake and Don Toliver and Alba for Bekar.')]:
     record('/'+('shorts' if cat=='short' else cat)+'/',label+' — SOUPIIR',desc,next((x for x in works if x['cat']==cat),None))
 for p in works:
     record('/work/'+p['url']+'/',p['title']+' — SOUPIIR',p['desc'] or p['title']+' — SOUPIIR',p)
+
+# Use the same public data and templates before and after JS navigation.
+studio_line=next(line for line in rest.splitlines() if line.startswith('const STUDIO='))
+studio=json.loads(studio_line.partition('=')[2].strip().rstrip(';'))
+search_source=(base/'_scripts/portfolio_search.cjs').read_text()
+rendered=json.loads(subprocess.run(
+    ['node',str(base/'_scripts/render_search.cjs')],
+    input=json.dumps(dict(works=works,studio=studio,cards=cards)),text=True,
+    check=True,stdout=subprocess.PIPE).stdout)
+assert set(rendered)==set(cards)
+assert template.count('<!-- PORTFOLIO_TEXT -->')==1
 
 def head(path):
     title,desc,image,alt=cards[path]
@@ -135,11 +146,14 @@ def head(path):
     for key,value in props.items():
         attr='property' if key.startswith('og:') else 'name'
         lines.append('<meta '+attr+'="'+key+'" content="'+quote(value)+'">')
+    graph=json.dumps(rendered[path]['schema'],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+    lines.append('<script type="application/ld+json" id="portfolio-schema" data-page="'+quote(path)+'">'+graph+'</script>')
     return '\n'.join(lines)
 # Keep browser metadata in sync after navigation without refetching media.
 bundle=dest/'film.js'
-script=bundle.read_text().replace('/* SHARE_ROUTES */','const SHARE_ROUTES='+json.dumps(cards,ensure_ascii=True,separators=(',',':'))+';',1)
+script=bundle.read_text().replace('/* SHARE_ROUTES */',search_source+'\nconst SHARE_ROUTES='+json.dumps(cards,ensure_ascii=True,separators=(',',':'))+';',1)
 bundle.write_text(script)
+subprocess.run(['node','--check',str(bundle)],check=True)
 import hashlib
 def versioned(page):
     for asset in ('film.js','work.js','audience.js','player.js','projection.js','motion.js','gestures.js','signature.js','film.css','motion.css','cinema.css'):
@@ -150,7 +164,7 @@ template=versioned(template)
 assert template.count('<!-- SHARE_HEAD -->')==1
 (dest/'404.html').write_text(versioned((src/'404.html').read_text()))
 def page_at(path):
-    return template.replace('<!-- SHARE_HEAD -->',head(path))
+    return template.replace('<!-- SHARE_HEAD -->',head(path)).replace('<!-- PORTFOLIO_TEXT -->',rendered[path]['body'])
 for path in cards:
     f=dest/path.strip('/')/'index.html'
     f.parent.mkdir(parents=True,exist_ok=True)
@@ -172,12 +186,28 @@ def landing(path,params,p=None):
     js='<script>history.replaceState(null,"",'+json.dumps(route)+'+location.hash)</script>'
     f.write_text(page_at(target).replace('</head>',js+'\n</head>',1))
 
-# Add the stable portfolio URLs without indexing clients or technical routes.
+# Only canonical portfolio pages. The legacy URLs remain accessible. Never
+# enumerate the output tree, which also contains unlisted client pages.
+from xml.etree import ElementTree as ET
+video_ns='http://www.google.com/schemas/sitemap-video/1.1'
+ET.register_namespace('video',video_ns)
+urlset=ET.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+video_count=0
+for path in cards:
+    if path=='/showreel/' and 'Coming soon' in cards[path][1]:continue
+    entry=ET.SubElement(urlset,'url')
+    ET.SubElement(entry,'loc').text=origin+path
+    main=rendered[path]['schema']['@graph'][-1].get('mainEntity') or {}
+    if main.get('@type')!='VideoObject':continue
+    video_count+=1
+    video=ET.SubElement(entry,'{'+video_ns+'}video')
+    for tag,key in [('thumbnail_loc','thumbnailUrl'),('title','name'),('description','description'),
+                    ('player_loc','embedUrl'),('publication_date','uploadDate')]:
+        ET.SubElement(video,'{'+video_ns+'}'+tag).text=main[key]
 sitemap=dest/'sitemap.xml'
-if sitemap.exists():
-    xml=sitemap.read_text()
-    urls=''.join('<url><loc>'+origin+path+'</loc></url>\n' for path in cards if '<loc>'+origin+path+'</loc>' not in xml)
-    sitemap.write_text(xml.replace('</urlset>',urls+'</urlset>'))
+ET.ElementTree(urlset).write(sitemap,encoding='utf-8',xml_declaration=True)
+assert len(ET.parse(sitemap).getroot())==len(urlset)
+print('SOUPIIR sitemap:',len(urlset),'canonical pages,',video_count,'featured films')
 
 
 for slug in ('ads','short','shorts','music'):

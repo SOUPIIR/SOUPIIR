@@ -21,8 +21,8 @@
 title: SOUPIIR
 email: hello@soupiir.com
 description: >- # this means to ignore newlines until "baseurl:"
-  SOUPIIR is a French creative studio somewhere between a lab, a mirage, and a film set.
-  It blends the real and the unreal, poetry and code, chaos and precision.
+  SOUPIIR is a French creative and production studio founded by director Bertrand Touchard.
+  Commercials, music videos and short films.
 baseurl: "" # the subpath of your site, e.g. /blog
 url: https://soupiir.com
 github_username: soupiir
