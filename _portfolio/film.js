@@ -22,6 +22,17 @@ function setShareMeta(path){
  if(!item){document.title='404 — SOUPIIR';return}
  const [title,desc,photo,alt]=item, image=new URL(photo,'https://soupiir.com').href, address='https://soupiir.com'+path;
  document.title=title;
+ const fr=path==='/fr/studio/';
+ document.documentElement.lang=fr?'fr':'en';
+ document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(el=>el.remove());
+ if(path==='/studio/'||fr){
+  for(const lang of ['en','fr','x-default']){
+   const alternate=document.createElement('link');
+   alternate.rel='alternate';alternate.hreflang=lang;
+   alternate.href='https://soupiir.com'+(lang==='fr'?'/fr/studio/':'/studio/');
+   document.head.append(alternate)
+  }
+ }
  const graph=document.getElementById('portfolio-schema');
  if(graph&&graph.dataset.page!==path){
   graph.textContent=JSON.stringify(portfolioInfo.schema(path));
@@ -30,7 +41,7 @@ function setShareMeta(path){
  for(const [rel,href] of Object.entries({canonical:address,image_src:image})){
   const link=$('link[rel="'+rel+'"]');if(link)link.href=href
  }
- const fields={'description':desc,'og:title':title,'og:description':desc,'og:url':address,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'twitter:title':title,'twitter:description':desc,'twitter:image':image,'twitter:image:alt':alt,'twitter:url':address};
+ const fields={'og:locale':fr?'fr_FR':'en_US','description':desc,'og:title':title,'og:description':desc,'og:url':address,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'twitter:title':title,'twitter:description':desc,'twitter:image':image,'twitter:image:alt':alt,'twitter:url':address};
  for(const [k,v] of Object.entries(fields)){
   const tag=document.head.querySelector('meta['+(k.startsWith('og:')?'property':'name')+'="'+k+'"]');
   if(tag)tag.content=v
@@ -41,7 +52,8 @@ function routeState(){
  const path=location.pathname.replace(/\/index\.html$/,'/'),legacy=path==='/';
  const film=path.match(/^\/work\/([a-z0-9-]+)\/$/)?.[1]||(legacy?s.get('film'):null);
  const reel=path==='/showreel/';
- const studio=reel||path==='/studio/'||legacy&&s.has('studio');
+ const fr=path==='/fr/studio/';
+ const studio=reel||fr||path==='/studio/'||legacy&&s.has('studio');
  const index=path==='/work/'||legacy&&s.get('view')==='index';
  const cat=Object.keys(categoryPaths).find(k=>k!=='all'&&categoryPaths[k]===path);
  const ok=Object.hasOwn(SHARE_ROUTES,path)&&(!film||SHARE_ROUTES['/work/'+film+'/']);
@@ -54,14 +66,14 @@ function routeState(){
   history.replaceState(history.state,'',path+(s.size?'?'+s.toString():'')+location.hash)
  }
  current=WORK.find(p=>p.url===film);
- const canonical=reel?'/showreel/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
+ const canonical=reel?'/showreel/':fr?'/fr/studio/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
  if(ok&&legacy&&(film||studio||index||cat||s.has('category'))){
    const url=new URL(studio?'/studio/':urlFor(current,category,listMode),location.origin);
    for(const [k,v] of s)if(!['film','category','studio','q','view'].includes(k))url.searchParams.append(k,v);
    history.replaceState({...history.state,context:{category,listMode}},'',url.pathname+url.search+location.hash)
  }
  if(ok)setShareMeta(canonical);
- return {s,studio,reel,ok:ok&&(!film||!!current)}
+ return {s,studio,fr,reel,ok:ok&&(!film||!!current)}
 }
 const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
 const play='<i class="play" aria-hidden="true"></i>';
@@ -435,13 +447,14 @@ const studioReel={id:null,h:null,s:152,r:16/9,title:'One More — SOUPIIR',src:'
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
 const reelEntry={n:99991,url:'showreel',title:'One More',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
-function about(){
+function about(fr=false){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
- sections=[{name:'Sketchbook',items:[]},{name:'Showreel',items:[studioReel]}];
- const reelButton='<span class="studio-reel" style="cursor:default">Showreel<span class="reel-time"> — Coming soon</span></span>';
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a>'+portfolioInfo.social+'</div></aside><div class="manifesto">'+portfolioInfo.bio+'</div></div></section><section class="paper"><div class="paperhead"><h2>Sketchbook</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
+ const bookName=fr?'Carnet d’essais':'Sketchbook';
+ sections=[{name:bookName,items:[]},{name:'Showreel',items:[studioReel]}];
+ const reelButton='<span class="studio-reel" style="cursor:default">Showreel<span class="reel-time"> — '+(fr?'Bientôt':'Coming soon')+'</span></span>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a>'+portfolioInfo.social+portfolioInfo.language(fr)+'</div></aside><div class="manifesto">'+portfolioInfo.bio(fr)+'</div></div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>'+(fr?'Mélanger':'Shuffle')+'</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
 
@@ -943,7 +956,7 @@ document.addEventListener('keydown',e=>{
   if(!entry?.controls||entry.controls.hidden)return;
   const rect=frame.getBoundingClientRect();
   if(rect.bottom>60&&rect.top<innerHeight){e.preventDefault();entry.skip(e.key==='ArrowLeft'?-10:10)}
- }else if(e.key==='Escape'&&(current||listMode||location.pathname==='/studio/'))restore()
+ }else if(e.key==='Escape'&&(current||listMode||location.pathname==='/studio/'||location.pathname==='/fr/studio/'))restore()
 });
 document.addEventListener('click',e=>{
  const home=e.target.closest('[data-home]');
@@ -980,7 +993,7 @@ new MutationObserver(lockReel).observe(stage,{subtree:true,attributes:true,attri
 function render(autoplay=false){
  settings.open=false;
  coverObserver?.disconnect();
- const was=document.body.dataset.view,old=current, {s,studio,reel,ok}=routeState();
+ const was=document.body.dataset.view,old=current, {s,studio,fr,reel,ok}=routeState();
  const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
  projection?.dispose();projection=null;
  railObservers.splice(0).forEach(o=>o.disconnect());
@@ -993,7 +1006,7 @@ function render(autoplay=false){
  tabs(studio);
  if(reel&&ok){history.replaceState({sy:0},'','/');render(false);return}
  if(!ok){show404()}
- else if(current)project(current,autoplay);else if(studio)about();else grid();
+ else if(current)project(current,autoplay);else if(studio)about(fr);else grid();
  if(stage.querySelector('.gallery,.index,.project,.studio'))audience.view(current?.url||(studio?'studio':listMode?'index':category==='all'?'home':category));
  if(current && s.get('section')){
    const sec=Number(s.get('section')),button=Array.from(document.querySelectorAll('button[data-sec]')).find(el=>+el.dataset.sec===sec);

@@ -536,3 +536,5 @@ footer{flex-wrap:wrap}#measure[disabled]{opacity:.64;cursor:default}.chapter{scr
  .portfolio-text{animation:portfolio-text-in .18s .35s backwards}
  @keyframes portfolio-text-in{from{opacity:0}to{opacity:1}}
 }
+.studio .connection .studio-language{margin-top:.6em;color:#cececc;font-size:.9em;text-decoration:underline;text-decoration-color:#aaa8;text-underline-offset:.22em}
+.studio .connection .studio-language:hover{color:white}

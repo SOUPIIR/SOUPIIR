@@ -21,6 +21,12 @@ for (const path of Object.keys(cards)) {
     assert(video.thumbnailUrl.startsWith('https://'));
     assert(video.embedUrl.startsWith('https://player.vimeo.com/video/'));
   }
+  if (path === '/fr/studio/' || path === '/studio/') {
+    const fr = path === '/fr/studio/';
+    assert.equal(page.inLanguage, fr ? 'fr' : 'en');
+    assert(body.includes(fr ? 'href="/studio/" lang="en"' : 'href="/fr/studio/" lang="fr"'));
+    assert(body.includes('Bertrand Touchard'));
+  }
   output[path] = {body,schema};
 }
 process.stdout.write(JSON.stringify(output));

@@ -38,7 +38,18 @@ function portfolioSearch(works, studio, cards) {
     const refs = references[p.url];
     return refs ? '<div class="project-sources">'+refs.map(outside).join('')+'</div>' : '';
   }
-  const bio = studio.map(line => {
+  const french = [
+    "SOUPIIR est un studio de création et de production audiovisuelle fondé en France en 2024 par le réalisateur Bertrand Touchard.",
+    "Nous réalisons des films publicitaires, des clips et des courts métrages. Selon les projets, nous mêlons prises de vues réelles, animation, images de synthèse et création générative.",
+    "Dans Something Wrong, le clip de DJ Snake et Don Toliver, un entrepôt se transforme en champ de bataille médiéval. Pour la campagne suisse de QoQa, nous avons conçu Otty, la loutre qui apparaît dans les films et sur les affiches.",
+    "Quelques rues suffisent à dessiner le royaume d’Idle Kings, une série de six courts métrages. Dans Bleu Mort, la mer se retire et laisse des danseurs sur le sable.",
+    "SOUPIIR se prononce « soupir ». Un souffle entre deux temps."
+  ];
+  const isStudio = path => path === '/studio/' || path === '/fr/studio/';
+  const language = fr => fr
+    ? '<a class="studio-language" href="/studio/" lang="en" hreflang="en" data-route>English</a>'
+    : '<a class="studio-language" href="/fr/studio/" lang="fr" hreflang="fr" data-route>Français</a>';
+  const bio = (fr = false) => (fr ? french : studio).map(line => {
     let content = escape(line);
     for (const [title,slug] of [['Something Wrong',snake],['Otty','qoqa'],['Idle Kings','idle-kings'],['Bleu Mort','bleu-mort']]) {
       const path = '/work/'+slug+'/';
@@ -80,8 +91,10 @@ function portfolioSearch(works, studio, cards) {
   function schema(path) {
     const [name,description,image] = cards[path];
     const work = byPath.get(path);
+    const fr = path === '/fr/studio/';
     const page = {
-      '@type':work ? 'WebPage' : path === '/studio/' ? 'AboutPage' : 'CollectionPage',
+      inLanguage:fr ? 'fr' : 'en',
+      '@type':work ? 'WebPage' : isStudio(path) ? 'AboutPage' : 'CollectionPage',
       '@id':root+path+'#page',url:root+path,name,description,image:absolute(image),
       isPartOf:{'@id':site['@id']},publisher:{'@id':org['@id']}
     };
@@ -89,7 +102,7 @@ function portfolioSearch(works, studio, cards) {
       const video = videoFor(work);
       if (video) page.mainEntity = video;
       if (references[work.url]) page.citation = references[work.url].map(pair=>pair[1]);
-    } else if (path === '/studio/') {
+    } else if (isStudio(path)) {
       page.mainEntity = {'@id':org['@id']};
     } else if (path !== '/showreel/') {
       page.mainEntity = {
@@ -98,7 +111,9 @@ function portfolioSearch(works, studio, cards) {
         }))
       };
     }
-    return {'@context':'https://schema.org','@graph':[org,site,page]};
+    const entity = fr ? {...org,description:french[0]+' '+french[1],
+      founder:{...org.founder,jobTitle:'Réalisateur'}} : org;
+    return {'@context':'https://schema.org','@graph':[entity,site,page]};
   }
   // The same titles, credits, links and text as the interactive view. This
   // document works before the player loads and when scripts are unavailable.
@@ -110,8 +125,9 @@ function portfolioSearch(works, studio, cards) {
       const player = video ? '<noscript><iframe title="'+escape(p.title)+'" src="'+escape(video.embedUrl)+'" allowfullscreen></iframe></noscript>' : '';
       content = '<h1>'+escape(p.title)+'</h1>'+player+'<p>'+escape(p.desc)+'</p>'+
         (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p);
-    } else if (path === '/studio/') {
-      content = '<h1>SOUPIIR</h1>'+bio+'<nav>'+social+'</nav>';
+    } else if (isStudio(path)) {
+      const fr = path === '/fr/studio/';
+      content = '<h1>SOUPIIR</h1>'+bio(fr)+'<nav>'+social+language(fr)+'<a href="mailto:hello@soupiir.com">hello@soupiir.com</a></nav>';
     } else if (path === '/showreel/') {
       content = '<h1>One More</h1><p>Showreel · Coming soon</p>';
     } else {
@@ -121,7 +137,7 @@ function portfolioSearch(works, studio, cards) {
     }
     return '<article class="portfolio-text"><nav aria-label="Portfolio">'+nav+'</nav>'+content+'</article>';
   }
-  return {bio,social,press,schema,body,videoFor};
+  return {bio,language,social,press,schema,body,videoFor};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = portfolioSearch;

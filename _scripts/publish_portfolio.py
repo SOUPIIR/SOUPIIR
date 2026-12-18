@@ -106,9 +106,11 @@ def record(path,title,desc,p=None):
         image=p['cover'] if p else '/share/soupiir.jpg'
         if not image.startswith(('https://','/')):image='/'+image
     alt=p['title']+' — SOUPIIR' if p else 'The SOUPIIR signature on a close-up of jewelled braces'
+    if path=='/fr/studio/':alt='Signature de SOUPIIR sur un gros plan de dents ornées de bijoux'
     cards[path]=[title,description(desc),image,alt]
 record('/','SOUPIIR — Creative & Production Studio','French creative and production studio founded by director Bertrand Touchard. Music videos, commercials and short films, including work for DJ Snake, Don Toliver and QoQa.')
 record('/studio/','Studio — SOUPIIR','Founded in France in 2024 by director Bertrand Touchard, SOUPIIR makes commercials, music videos and short films. Selected work, sketchbook and contact.')
+record('/fr/studio/','SOUPIIR — Studio de création et de production audiovisuelle','Fondé par le réalisateur Bertrand Touchard, SOUPIIR réalise des clips, films publicitaires et courts métrages. DJ Snake et Don Toliver, QoQa, Idle Kings et Bleu Mort.')
 cards['/showreel/']=['One More — SOUPIIR','Studio showreel · Coming soon.','/showreel/one-more.jpg','One More — SOUPIIR']
 record('/work/','Film and project index — SOUPIIR','Explore the films, music videos, campaigns and photography of SOUPIIR, a French creative and production studio.')
 for cat,label,desc in [('ads','Commercials','Campaign films and photography by SOUPIIR, including the character work for QoQa and the seasonal collections of L’Île Bleue.'),
@@ -139,6 +141,11 @@ def head(path):
     props={'description':desc,'og:site_name':'SOUPIIR','og:type':'website','og:locale':'en_US',
            'og:title':title,'og:description':desc,'og:url':canonical,'og:image':url,
            'og:image:secure_url':url,'og:image:alt':alt}
+    if path in ('/studio/','/fr/studio/'):
+        for lang,variant in [('en','/studio/'),('fr','/fr/studio/'),('x-default','/studio/')]:
+            lines.append('<link rel="alternate" hreflang="'+lang+'" href="'+origin+variant+'">')
+    if path=='/fr/studio/':
+        props['og:locale']='fr_FR'
     if image.startswith('/share/'):
         props.update({'og:image:width':'1200','og:image:height':'630','og:image:type':'image/jpeg'})
     props.update({'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':desc,
@@ -164,7 +171,10 @@ template=versioned(template)
 assert template.count('<!-- SHARE_HEAD -->')==1
 (dest/'404.html').write_text(versioned((src/'404.html').read_text()))
 def page_at(path):
-    return template.replace('<!-- SHARE_HEAD -->',head(path)).replace('<!-- PORTFOLIO_TEXT -->',rendered[path]['body'])
+    html_page=template.replace('<!-- SHARE_HEAD -->',head(path)).replace('<!-- PORTFOLIO_TEXT -->',rendered[path]['body'])
+    if path=='/fr/studio/':
+        html_page=html_page.replace('<html lang="en">','<html lang="fr">',1)
+    return html_page
 for path in cards:
     f=dest/path.strip('/')/'index.html'
     f.parent.mkdir(parents=True,exist_ok=True)
