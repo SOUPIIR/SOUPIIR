@@ -239,6 +239,10 @@ body[data-view=sheet] .frame img{transition:opacity .28s,transform .42s var(--so
  @keyframes projected-cell{from{opacity:0}to{opacity:1}}
 }
 html{overflow-x:clip}
+/* Keep the moving grid inside the viewport without breaking the sticky
+   header. Set the pan axis on the clipped links themselves, too. */
+body:is([data-view=home],[data-view=sheet]){overflow-x:clip}
+.gallery .tile,.gallery .tile a,.gallery .tile img,#categories a,.contact-sheet .frame img{touch-action:pan-y pinch-zoom}
 header,footer,.gallery,.morework,.filmfoot,.project,.endlinks,.studio,.randomset,.wall,.chapter h2,.subcopy,.railhead,.coverplay,.archive summary,.contact-sheet .frames{touch-action:pan-y pinch-zoom}
 .dragging-page #stage,.dragging-page header{-webkit-user-select:none;user-select:none;cursor:grabbing}
 header nav>a.toward:after{transform:scaleX(1)}

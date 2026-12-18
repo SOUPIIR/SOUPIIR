@@ -153,34 +153,52 @@ function bindPageSwipes(){
   $('#categories .toward')?.classList.remove('toward')
  }
  function cancel(){settle?.cancel();settle=null;reset()}
+ // For categories, use the whole stroke. A few pixels of recoil as the
+ // finger lifts can make the final velocity point the wrong way.
+ function pageDirection(g,e){
+  const dx=e.clientX-g.x,travel=Math.abs(dx),height=Math.abs(e.clientY-g.y);
+  if(travel<22||travel<height*1.08)return 0;
+  const peak=Math.max(travel,g.peak);
+  if(peak-travel>Math.max(28,peak*.32))return 0;
+  const threshold=Math.min(46,Math.max(36,innerWidth*.105));
+  const flick=travel/Math.max(1,e.timeStamp-g.start);
+  return travel>=threshold||flick>=.38?Math.sign(dx):0
+ }
  function down(e){
   if(!e.isPrimary){cancel();return}
+  // A new physical press is never the synthetic click from the last drag.
+  suppress=0;
   if(e.button!==0||viewer.open||e.target.closest(reserved)||window.visualViewport?.scale>1.01)return;
   const view=document.body.dataset.view;
   if(e.target.closest('.projector')&&!(view==='sheet'&&e.clientX<=52))return;
   const rail=e.target.closest('.rail');
   if(rail&&rail.scrollLeft>=2)return;
   if(!e.target.closest('header,#stage,footer'))return;
-  cancel();suppress=0;
-  grip={rail,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:e.timeStamp,start:e.timeStamp,velocity:0,dx:0,view:document.body.dataset.view,sheet:e.target.closest('.contact-sheet .frame')&&e.pointerType==='touch'}
+  cancel();
+  const page=e.pointerType==='touch'&&(view==='home'||view==='sheet')&&!rail;
+  const tab=page&&e.target.closest('#categories a[data-route]');
+  grip={rail,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:e.timeStamp,start:e.timeStamp,velocity:0,dx:0,view,page,tab,peak:0,sheet:e.target.closest('.contact-sheet .frame')&&e.pointerType==='touch'}
  }
  function move(e){
   const g=grip;
   if(!g||g.id!==e.pointerId)return;
   const dx=e.clientX-g.x,dy=e.clientY-g.y;
   if(!g.lock){
-   if((Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx))||(g.sheet&&e.timeStamp-g.start>=270)){grip=null;return}
-   if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.16)return;
+   const vertical=g.page?Math.abs(dy)>15&&Math.abs(dy)>Math.abs(dx)*1.3:Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx);
+   if(vertical||(g.sheet&&e.timeStamp-g.start>=270)){grip=null;return}
+   if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*(g.page?1.08:1.16))return;
    if(g.rail&&dx<0&&g.rail.scrollWidth>g.rail.clientWidth){
     g.track=true;g.rail.classList.add('tracking')
    }
    g.lock=true;document.body.classList.add('dragging-page');
+   if(g.page)soupiirMotion.cancel();
    try{document.body.setPointerCapture(e.pointerId)}catch{}
   }
   if(e.timeStamp>g.time+5){
    g.velocity=(e.clientX-g.last)/(e.timeStamp-g.time);g.time=e.timeStamp;g.last=e.clientX
   }
   if(g.track){g.rail.scrollLeft=Math.max(0,-dx);return}
+  if(g.page)g.peak=Math.sign(dx)===Math.sign(g.dx)?Math.max(g.peak,Math.abs(dx)):Math.abs(dx);
   const target=destination(dx,g.view);
   g.dx=Math.sign(dx)*Math.min(Math.abs(dx)*(target ? .47 : .09),innerWidth*.33);
   if(!blocked())stage.style.translate=g.dx+'px 0';
@@ -205,16 +223,28 @@ function bindPageSwipes(){
    return
   }
   reset();
-  if(!g.lock)return;
+  if(!g.lock){
+   // Mobile browsers may drop the click from a tap just after a flick.
+   if(g.tab&&e.type==='pointerup'&&e.timeStamp-g.start<400&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<10
+      &&g.tab.contains(document.elementFromPoint(e.clientX,e.clientY))){
+    suppress=performance.now()+350;
+    nav(g.tab.getAttribute('href'),false)
+   }
+   return
+  }
   suppress=performance.now()+350;
   const dx=e.clientX-g.x;
   const speed=e.timeStamp-g.time>110?0:g.velocity;
-  const dir=releaseDirection(dx,Math.abs(speed)<.1?dx/Math.max(1,e.timeStamp-g.start):speed,Math.min(innerWidth*.56,365),false);
+  const dir=g.page?pageDirection(g,e):releaseDirection(dx,Math.abs(speed)<.1?dx/Math.max(1,e.timeStamp-g.start):speed,Math.min(innerWidth*.56,365),false);
   const target=e.type==='pointerup'&&dir&&destination(dx,g.view);
   if(target==='back'){restore();return}
-  if(target)nav(target,false);
+  if(target){
+   nav(target,false);
+   // A swipe slides the whole page. Keep per-tile rearrangement for taps.
+   if(g.page)soupiirMotion.cancel()
+  }
   const from=target?-Math.sign(dx)*Math.min(75,innerWidth*.14):g.dx;
-  if(!blocked()&&stage.animate)settle=stage.animate([{translate:from+'px 0'},{translate:'0px 0'}],{duration:target?325:210,easing:'cubic-bezier(.19,.8,.23,1)'})
+  if(!blocked()&&stage.animate)settle=stage.animate([{translate:from+'px 0'},{translate:'0px 0'}],{duration:g.page?(target?220:160):(target?325:210),easing:'cubic-bezier(.19,.8,.23,1)'})
  }
  document.addEventListener('pointerdown',down,{passive:true});
  document.addEventListener('pointermove',move,{passive:true});
