@@ -117,8 +117,23 @@ for cat,label,desc in [('ads','Commercials','Campaign films and photography by S
                        ('short','Short films','Short films and visual experiments by SOUPIIR, including the six episodes of Idle Kings and the choreography of Bleu Mort.'),
                        ('music','Music videos','Music videos and visuals by SOUPIIR, including Something Wrong for DJ Snake and Don Toliver and Alba for Bekar.')]:
     record('/'+('shorts' if cat=='short' else cat)+'/',label+' — SOUPIIR',desc,next((x for x in works if x['cat']==cat),None))
+# Captions in the gallery stay intact. Identify the actual film and the
+# studio's role in the short descriptions used for search and sharing.
+film_descriptions={
+    '1115807096':'Something Wrong, a music video for DJ Snake and Don Toliver. SOUPIIR turns a warehouse into a medieval battlefield.',
+    '1205415698':'Idle Kings is a series of six short films by SOUPIIR. A parked car, a man waiting and a kingdom that spans a few streets. Watch the complete series.',
+    '1184535771':'Bleu Mort, a short dance film by SOUPIIR. The tide recedes, leaving a group of dancers on the shore.',
+    '1219541741':'Pour la collection été de L’Île Bleue, SOUPIIR mêle prises de vues réelles et images générées. Une série de films de mode entre jardin et piscine.',
+    '1140364649':'Le Jardin, a fashion film by SOUPIIR for L’Île Bleue. Watch the film, La Gloriette and the accompanying collection of images.',
+    '1141474299':'The autumn collection from L’Île Bleue. Short fashion films by SOUPIIR, set among the dunes in the changing light.',
+    '1146256025':'Léo’s Gift, a Christmas short film by SOUPIIR. In a city where every delivery arrives on time, a child is waiting for something no machine can bring.',
+    '1057626764':'Le Cran, a music video directed by SOUPIIR for Cambrure. A layer of gold splinters as the figures move.',
+    '1095161817':'L’Orchestre opens this collection of twelve visual pieces for Bekar’s album Alba, created by SOUPIIR with MINO for Panenka Music.'
+}
 for p in works:
-    record('/work/'+p['url']+'/',p['title']+' — SOUPIIR',p['desc'] or p['title']+' — SOUPIIR',p)
+    main_id=(p.get('main') or {}).get('id')
+    desc=film_descriptions.get(main_id) or p['desc'] or p['title']+' — SOUPIIR'
+    record('/work/'+p['url']+'/',p['title']+' — SOUPIIR',desc,p)
 
 # Use the same public data and templates before and after JS navigation.
 studio_line=next(line for line in rest.splitlines() if line.startswith('const STUDIO='))

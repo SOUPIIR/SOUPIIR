@@ -5,11 +5,14 @@ function portfolioSearch(works, studio, cards) {
   const profiles = {
     Instagram: 'https://www.instagram.com/_soupiir_/',
     LinkedIn: 'https://www.linkedin.com/company/soupiir/',
-    Vimeo: 'https://vimeo.com/soupiir'
+    Vimeo: 'https://vimeo.com/soupiir',
+    YouTube: 'https://www.youtube.com/@_SOUPIIR_'
   };
   const official = [...Object.values(profiles), 'https://www.tiktok.com/@soupiir', 'https://x.com/soupiir'];
   const snake = 'dj-snake-don-toliver-something-wrong';
+  const leoFilm = 'https://www.youtube.com/watch?v=pIwvxkCZusY';
   const references = {
+    'leos-gift': [['Full film on YouTube', leoFilm]],
     [snake]: [
       ['Berlin Music Video Awards 2026 · Nominee', 'https://www.berlinmva.com/news/best-ai-2025-nominees-2/'],
       ['Watch on YouTube', 'https://www.youtube.com/watch?v=ArCazzdOKRo']
@@ -25,7 +28,12 @@ function portfolioSearch(works, studio, cards) {
     '1253603211': '2026-12-08T13:54:52+00:00',
     '1205415698': '2026-06-29T10:19:06+00:00',
     '1184535771': '2026-04-19T12:17:47+00:00',
-    '1219541741': '2026-08-19T13:23:26+00:00'
+    '1219541741': '2026-08-19T13:23:26+00:00',
+    '1146256025': '2025-12-13T22:46:38+00:00',
+    '1140364649': '2025-11-25T10:42:30+00:00',
+    '1057626764': '2025-02-17T20:09:07+00:00',
+    '1095161817': '2025-06-20T23:53:51+00:00',
+    '1141474299': '2025-11-28T16:41:36+00:00'
   };
   const escape = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const pathFor = p => '/work/'+p.url+'/';
@@ -34,9 +42,15 @@ function portfolioSearch(works, studio, cards) {
   const link = (path, label) => '<a href="'+escape(path)+'" data-route>'+escape(label)+'</a>';
   const outside = ([label,url]) => '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
   const social = Object.entries(profiles).map(outside).join('');
+  const collection = works.filter(p=>['lile-bleue-ete','lile-bleue-automne','lile-bleue-le-jardin'].includes(p.url));
   function press(p) {
-    const refs = references[p.url];
-    return refs ? '<div class="project-sources">'+refs.map(outside).join('')+'</div>' : '';
+    const links = (references[p.url] || []).map(outside);
+    if (collection.some(item=>item.url===p.url)) {
+      for (const other of collection) {
+        if (p.url !== other.url) links.push(link(pathFor(other),other.title));
+      }
+    }
+    return links.length ? '<div class="project-sources">'+links.join('')+'</div>' : '';
   }
   const french = [
     "SOUPIIR est un studio de création et de production audiovisuelle fondé en France en 2024 par le réalisateur Bertrand Touchard.",
@@ -60,7 +74,9 @@ function portfolioSearch(works, studio, cards) {
   const org = {
     '@type':'Organization', '@id':root+'/#studio', name:'SOUPIIR', url:root+'/',
     description:studio[0]+' '+studio[1], foundingDate:'2024',
-    founder:{'@type':'Person',name:'Bertrand Touchard',jobTitle:'Film director'},
+    logo:root+'/web-app-manifest-512x512.png',
+    founder:{'@type':'Person','@id':root+'/#bertrand-touchard',name:'Bertrand Touchard',
+      jobTitle:'Film director',sameAs:['https://www.linkedin.com/in/bertrand-touchard-6b6049322/']},
     email:'hello@soupiir.com', sameAs:official
   };
   const site = {
@@ -80,13 +96,18 @@ function portfolioSearch(works, studio, cards) {
     if (!m || !Object.hasOwn(uploads,m.id) || m.locked || m.embedId || !m.s || !m.src) return null;
     if (!/^[a-z0-9]+$/i.test(m.h || '')) return null;
     const path = pathFor(p);
-    return {
+    const video = {
       '@type':'VideoObject','@id':root+path+'#film',name:p.title,
-      description:p.desc || cards[path][1],thumbnailUrl:absolute(m.src),
+      description:cards[path][1] || p.desc,thumbnailUrl:absolute(m.src),
       uploadDate:uploads[m.id],duration:'PT'+Math.round(m.s)+'S',
       embedUrl:'https://player.vimeo.com/video/'+m.id+'?h='+m.h+'&dnt=1',
-      url:root+path, publisher:{'@id':org['@id']}
+      url:root+path, mainEntityOfPage:{'@id':root+path+'#page'},publisher:{'@id':org['@id']}
     };
+    // The album page opens with one specific film. Keep its title distinct
+    // from the collection. Only match the full Christmas film on YouTube.
+    if (m.id==='1095161817') video.name='Bekar — L’Orchestre (Alba)';
+    if (m.id==='1146256025') video.sameAs=leoFilm;
+    return video;
   }
   function schema(path) {
     const [name,description,image] = cards[path];
