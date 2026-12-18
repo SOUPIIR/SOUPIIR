@@ -8,15 +8,24 @@
   <meta name="theme-color" content="#000000">
   <title>One More — SOUPIIR</title>
   <meta property="og:title" content="One More — SOUPIIR">
-  <meta property="og:image" content="https://soupiir.com/share/soupiir.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image" content="https://soupiir.com/showreel/one-more-cover.webp">
+  <meta property="og:image:alt" content="One More — SOUPIIR">
   <link rel="icon" href="/favicon.ico">
   <style>
     * { box-sizing: border-box }
     html,body { background:#000; color:#eee; margin:0 }
     main { height:100vh; height:100dvh; display:grid; place-items:center; overflow:hidden }
     iframe { display:block; border:0; width:min(100vw,177.77778vh); width:min(100vw,177.77778dvh); aspect-ratio:16/9; height:auto }
+    .screen { position:relative }
+    iframe { vertical-align:middle }
+    .reel-seek:not([hidden]) { position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); display:flex; gap:8px }
+    button { display:grid; place-items:center; background:transparent; color:#eee; border:0; border-radius:50%; cursor:pointer; padding:0; width:46px; height:46px; touch-action:manipulation }
+    button:active { opacity:.58 }
+    svg { pointer-events:none }
+    @media (min-aspect-ratio: 7/5) {
+      .reel-seek:not([hidden]) { top:max(0px,env(safe-area-inset-top)); gap:6px }
+      button { background:rgba(0,0,0,.54) }
+    }
     p { max-width:32em; margin:2em; font:16px/1.5 system-ui,sans-serif; text-align:center }
   </style>
 </head>
@@ -24,9 +33,13 @@
   <main>
     <noscript><p>Activez JavaScript pour lire le film.</p></noscript>
   </main>
+  <script defer src="/player.js"></script>
+  <script defer src="/seek.js?v=1"></script>
   <script>
     const screenArea = document.querySelector('main');
+    let current=null;
     function showFilm() {
+      if(current){ current.sdk.destroy().catch(()=>{}); current=null }
       const key = location.hash.slice(1);
       if (!/^[0-9a-f]{10}$/i.test(key)) {
         const message = document.createElement('p');
@@ -40,9 +53,31 @@
       film.allowFullscreen = true;
       film.src = 'https://player.vimeo.com/video/1256327091?h=' + key +
         '&title=0&byline=0&portrait=0&badge=0&vimeo_logo=0&dnt=1&playsinline=1&controls=1&color=ffffff';
-      screenArea.replaceChildren(film);
+      const box = document.createElement('div');
+      box.className='screen';
+      box.append(film);
+      screenArea.replaceChildren(box);
+      if(!window.Vimeo?.Player||typeof soupiirSeek!=='function')return;
+      const sdk=new Vimeo.Player(film);
+      const controls=document.createElement('div');
+      controls.className='reel-seek';
+      controls.hidden=true;
+      controls.setAttribute('role','group');
+      controls.setAttribute('aria-label','Navigation dans le film');
+      box.append(controls);
+      const skip=soupiirSeek(sdk,controls,()=>film.isConnected&&!controls.hidden,true);
+      current={sdk,controls,skip};
+      sdk.on('play',()=>{controls.hidden=false});
+      sdk.on('ended',()=>{controls.hidden=true});
     }
-    showFilm();
+    document.addEventListener('keydown',e=>{
+      if(!current||current.controls.hidden||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault();
+        current.skip(e.key==='ArrowLeft'?-10:10)
+      }
+    });
+    document.addEventListener('DOMContentLoaded',showFilm);
     window.addEventListener('hashchange', showFilm);
   </script>
 </body>

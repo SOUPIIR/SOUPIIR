@@ -240,36 +240,11 @@ function soundFor(host,cover=null){
   controls.hidden=true;
   const count=host===viewer?host.querySelector('#counter'):host.querySelector('.filmfoot .micro');
   if(count)count.before(controls);else btn.after(controls);
-  let length=isReel?studioReel.s:Infinity,queue=Promise.resolve();
-  const skip=delta=>{
-   if(waiting||entry.dead||controls.hidden)return;
-   queue=queue.then(async()=>{
-    if(entry.dead)return;
-    const at=await sdk.getCurrentTime();
-    if(entry.dead||!Number.isFinite(at))return;
-    const to=Math.max(0,Math.min(Math.max(0,length-.50),at+delta));
-    if(Math.abs(to-at)>.015){
-     // A buffered seek near the end can stay pending in the Vimeo SDK.
-     // Keep the next button press usable when no seeked event arrives.
-     await Promise.race([sdk.setCurrentTime(to),new Promise(resolve=>setTimeout(resolve,750))])
-    }
-   }).catch(()=>{})
-  };
-  entry.skip=skip;entry.controls=controls;
-  for(const delta of [-10,10]){
-   const b=document.createElement('button');
-   b.type='button';
-   b.title=delta<0?'Back 10 seconds':'Forward 10 seconds';
-   b.setAttribute('aria-label',b.title);
-   b.setAttribute('aria-keyshortcuts',delta<0?'ArrowLeft':'ArrowRight');
-   b.innerHTML='<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'+(delta>0?' transform="translate(28 0) scale(-1 1)"':'')+'><path d="M5 10a10.6 10.6 0 1 1-1 9M5 4v6h6"/></g><text x="14" y="18.2" fill="currentColor" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="10">10</text></svg>';
-   b.onclick=()=>skip(delta);
-   controls.append(b)
-  }
+  entry.controls=controls;
+  entry.skip=soupiirSeek(sdk,controls,()=>!waiting&&!entry.dead&&!controls.hidden);
   sdk.on('play',()=>{if(!entry.dead&&!waiting)controls.hidden=false});
   sdk.getDuration().then(seconds=>{
    if(entry.dead||!Number.isFinite(seconds)||seconds<=0)return;
-   length=seconds;
    if(!isReel)return;
    studioReel.s=Math.round(seconds);
    const count=host.querySelector('#counter')?.firstChild;
