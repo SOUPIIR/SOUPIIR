@@ -86,10 +86,32 @@ function portfolioSearch(works, studio, cards) {
   const categories = {'/ads/':'ads','/music/':'music','/shorts/':'short'};
   const nav = [['/','SOUPIIR'],['/work/','All work'],['/ads/','Commercials'],['/music/','Music videos'],
     ['/shorts/','Short films'],['/studio/','Studio']].map(([url,label])=>link(url,label)).join('');
+  // Apply small editorial moves to the live Showcase. Never restore an
+  // unpublished project or change the relative order of the other films.
+  const moves = {
+    all: [
+      ['say-it-with-your-chest-not-like-this', 'qoqa'],
+      ['balencaiga', 'lile-bleue-ete'],
+      ['toxic', 'lile-bleue-ete']
+    ],
+    ads: [['balencaiga', 'air-france-wemby'], ['beauty-interrupted', 'lile-bleue-le-jardin']],
+    short: [['toxic', 'bleu-mort']]
+  };
+  function orderedWorks(category) {
+    const list = works.filter(p => category === 'all' || p.cat === category);
+    for (const [slug, before] of moves[category] || []) {
+      const from = list.findIndex(p => p.url === slug);
+      const to = list.findIndex(p => p.url === before);
+      if (from < 0 || to < 0) continue;
+      const [item] = list.splice(from, 1);
+      list.splice(from < to ? to - 1 : to, 0, item);
+    }
+    return list;
+  }
   function selection(path) {
-    if (path === '/') return works.slice(0,11);
-    if (path === '/work/') return works;
-    return works.filter(p => p.cat === categories[path]);
+    if (path === '/') return orderedWorks('all').slice(0,11);
+    if (path === '/work/') return orderedWorks('all');
+    return orderedWorks(categories[path]);
   }
   function videoFor(p) {
     const m = p.main;
@@ -158,7 +180,7 @@ function portfolioSearch(works, studio, cards) {
     }
     return '<article class="portfolio-text"><nav aria-label="Portfolio">'+nav+'</nav>'+content+'</article>';
   }
-  return {bio,language,social,press,schema,body,videoFor};
+  return {bio,language,social,press,schema,body,videoFor,orderedWorks};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = portfolioSearch;

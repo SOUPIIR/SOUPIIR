@@ -138,8 +138,8 @@ function tile(p,i){
  // Reuse the strip as a placeholder for distant cards. Load the final poster
  // just ahead of scrolling at a resolution suited to this tile.
  const adaptive=p.n<1000&&'IntersectionObserver' in window;
- const url=adaptive?'/preview/2/strip/'+p.n+'.webp':p.cover;
- const img='<img draggable="false" alt="" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'"':'')+'>';
+ const url=adaptive?gridPreview(p.cover,'strip'):p.cover;
+ const img='<img draggable="false" alt="" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'" data-width="'+(p.coverWidth||(p.n<12?1280:p.n===24?1060:960))+'"':'')+'>';
  const meta='<span class="meta">'+(p.main?play:'')+count(p)+'</span>';
  return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat==='reel'?'short':p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
 }
@@ -151,14 +151,13 @@ function prepareCovers(){
    const image=entry.target;
    if(!entry.isIntersecting||!image.isConnected)continue;
    io.unobserve(image);
-   const n=image.closest('.tile').dataset.n;
    const pixels=entry.boundingClientRect.width*Math.min(3,devicePixelRatio||1);
    const full=image.dataset.cover;
-   const mid='/preview/2/card/'+n+'.webp';
+   const mid=gridPreview(full,'card');
    if('sizes' in image&&HTMLImageElement.prototype.hasOwnProperty('loading')){
     image.onerror=()=>{image.onerror=null;image.removeAttribute('srcset');image.src=full};
     image.sizes='auto, '+Math.ceil(entry.boundingClientRect.width)+'px';
-    image.srcset=image.src+' 320w, '+mid+' 736w, '+full+' '+(n<12?1280:n===24?1060:960)+'w'
+    image.srcset=image.src+' 320w, '+mid+' 736w, '+full+' '+image.dataset.width+'w'
    }else image.src=pixels<=736?mid:full
   }
  },{rootMargin:'210px 0px'});
@@ -976,7 +975,7 @@ function render(autoplay=false){
  stopPreview(true);unmount(stage);
  clearTimeout(scrollTimer);sections=[];
 
- works=WORK.filter(p=>category==='all'||p.cat===category);
+ works=portfolioInfo.orderedWorks(category);
  if(!current&&!studio&&(category==='short'||category==='all'))works.unshift(reelEntry);
  tabs(studio);
  if(reel&&ok){history.replaceState({sy:0},'','/');render(false);return}

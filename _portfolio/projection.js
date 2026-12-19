@@ -1,6 +1,11 @@
 'use strict';
 // A single screen drives the opening strip and the complete contact sheet.
 let projection=null;
+// All grid stills share a basename with their responsive variants. A
+// replacement cover uses its native width for the large projection too.
+function gridPreview(cover,size){
+ return cover.replace(/^grid\//,'/preview/2/'+size+'/')
+}
 const sheetsIcon='<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">'+Array.from({length:9},(_,i)=>'<rect x="'+(1+i%3*7.5)+'" y="'+(1+Math.floor(i/3)*7.5)+'" width="5" height="5"/>').join('')+'</svg>';
 const crossIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg>';
 const cinemaPlay='<svg viewBox="0 0 64 64" aria-hidden="true" class="cinema-play"><circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M26 21 44 32 26 43Z" fill="currentColor"/></svg>';
@@ -73,7 +78,7 @@ function mountProjection(items,full,startN){
   const picture=new Image();picture.alt='';picture.draggable=false;picture.fetchPriority='high';// Serve one still at the size of the selected frame. Never hydrate the entire strip in HD.
   const net=navigator.connection, width=screen.getBoundingClientRect().width;
   const pixels=width*Math.min(devicePixelRatio||1,2.5);
-  const wide=p.n>=0&&p.n<56&&width>=555&&pixels>(p.n<12?1280:p.n===24?1060:960)
+  const wide=!p.coverWidth&&p.n>=0&&p.n<56&&width>=555&&pixels>(p.n<12?1280:p.n===24?1060:960)
     &&!net?.saveData&&!['slow-2g','2g','3g'].includes(net?.effectiveType)&&!(net?.downlink>0&&net.downlink<4);
   if(wide)picture.onerror=()=>{picture.onerror=null;picture.src=p.cover};
   picture.src=wide?'/preview/2/wide/'+p.n+'.webp':p.cover;
@@ -101,7 +106,7 @@ function mountProjection(items,full,startN){
   clearTimeout(pending);clearTimeout(hot);stopPreview(true);
   data=subset;at=-1;box.replaceChildren();deck.hidden=!data.length;arrows.forEach(a=>a.disabled=data.length<2);
   if(!data.length){strip.replaceChildren();return}
-  strip.innerHTML=data.map((p,i)=>'<a draggable="false" class="frame" style="--i:'+i+'" href="'+esc(tileLink(p))+'" data-route data-i="'+i+'" data-n="'+p.n+'" aria-label="'+esc(p.title)+'"><img draggable="false" '+(i<12?'':'loading="lazy" ')+'alt="" decoding="async" src="'+(p.n<1000?'/preview/2/strip/'+p.n+'.webp':p.cover)+'"></a>').join('');
+  strip.innerHTML=data.map((p,i)=>'<a draggable="false" class="frame" style="--i:'+i+'" href="'+esc(tileLink(p))+'" data-route data-i="'+i+'" data-n="'+p.n+'" aria-label="'+esc(p.title)+'"><img draggable="false" '+(i<12?'':'loading="lazy" ')+'alt="" decoding="async" src="'+(p.n<1000?gridPreview(p.cover,'strip'):p.cover)+'"></a>').join('');
   const i=Math.max(0,data.findIndex(p=>p.n===chosen));setFrame(i);
   if(!full)revealCell(strip.children[i])
  }
