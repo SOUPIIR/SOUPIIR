@@ -12,6 +12,10 @@ function mountVimeo(){
  iframe.src=embed;iframe.onload=()=>{if(player===iframe)vimeo('ping')};
  playerReady=false;player=iframe;screenBox.replaceChildren(iframe)
 }
+function primeMovie(){
+ if(embed&&!player)mountVimeo();
+ else if(!embed&&player&&player.preload==='none')player.preload='auto'
+}
 function prepareMovie(){
  const src=FILM.src;
  $('#openFilm').href=src;
@@ -25,6 +29,7 @@ function prepareMovie(){
  }
  player=document.createElement('video');player.setAttribute('aria-label',FILM.title);player.setAttribute('playsinline','');
  player.preload='none';player.controls=true;player.playsInline=true;player.src=src;player.onended=finished;
+ player.onvolumechange=()=>{if(!movie.hidden&&!player.muted&&player.volume>0)soundHelp.hidden=true};
  player.onerror=()=>{if(!movie.hidden)showProblem()};
  screenBox.append(player)
 }
@@ -43,25 +48,44 @@ function playerLoaded(){
 }
 function showProblem(){
  if(movie.hidden)return;
+ clearTimeout(soundTimer);
  screenBox.removeAttribute('data-loading');soundHelp.hidden=true;$('#problem').hidden=false
 }
-let soundTimer=0,waitingToPlay=false;
+let soundTimer=0,waitingToPlay=false,quietStart=false,retryingMuted=false;
+function offerAudio(){
+ soundHelp.removeAttribute('data-play');
+ $('#unmute span').textContent='Enable sound';
+ soundHelp.hidden=false
+}
+function mutedFallback(){
+ if(movie.hidden||!waitingToPlay)return;
+ if(quietStart||retryingMuted){playPrompt();return}
+ retryingMuted=true;clearTimeout(soundTimer);
+ soundTimer=setTimeout(playPrompt,1750);
+ if(embed){vimeo('setMuted',true);vimeo('play')}
+ else{player.muted=true;player.play().then(playing).catch(playPrompt)}
+}
 function playPrompt(){
  clearTimeout(soundTimer);
  if(movie.hidden||!waitingToPlay||!$('#problem').hidden)return;
+ screenBox.removeAttribute('data-loading');
  soundHelp.setAttribute('data-play','');$('#unmute span').textContent='Play with sound';soundHelp.hidden=false
 }
 function playing(){
- if(!waitingToPlay)return;
+ if(movie.hidden||!waitingToPlay)return;
  clearTimeout(soundTimer);waitingToPlay=false;
  if($('#unmute span').textContent==='Play with sound')soundHelp.hidden=true;
- $('#unmute span').textContent='Enable sound'
+ $('#unmute span').textContent='Enable sound';
+ soundHelp.removeAttribute('data-play');
+ if(quietStart||retryingMuted)offerAudio()
 }
 function startWithSound(){
- playerLoaded();
+ clearTimeout(loadTimer);$('#problem').hidden=true;
+ screenBox.setAttribute('data-loading','');
+ loadTimer=setTimeout(showProblem,15000);
  // Some browsers require a tap after a mic-triggered transition.
  clearTimeout(soundTimer);waitingToPlay=true;soundTimer=setTimeout(playPrompt,2300);
- vimeo('setMuted',false);vimeo('play');vimeo('getVolume')
+ vimeo('setMuted',quietStart);vimeo('play');if(!quietStart)vimeo('getVolume')
 }
 function soundState(muted,volume){
  if(!checkAudio&&soundHelp.hidden)return;
@@ -69,8 +93,13 @@ function soundState(muted,volume){
  else if(muted===true||volume===0){soundHelp.hidden=false;$('#problem').hidden=true}
 }
 soundHelp.onclick=()=>{
- if(!embed){player.play().then(playing).catch(showProblem);return}
+ quietStart=retryingMuted=false;
+ if(!embed){
+  player.muted=false;soundHelp.hidden=true;
+  player.play().then(playing).catch(showProblem);return
+ }
  checkAudio=true;
+ soundHelp.hidden=true;
  vimeo('setMuted',false);vimeo('setVolume',1);vimeo('play');
  vimeo('getMuted');vimeo('getVolume')
 };
@@ -87,42 +116,49 @@ window.addEventListener('message',e=>{
  if(movie.hidden||!m)return;
  if(m.event==='playing'){
   playing();playerLoaded();
-  if(checkAudio)vimeo('getMuted')
+  if(checkAudio&&!retryingMuted)vimeo('getMuted')
  }
- if(m.method==='getVolume'&&checkAudio&&m.value===0){
+ if(m.method==='getVolume'&&checkAudio&&!retryingMuted&&m.value===0){
   checkAudio=false;soundHelp.hidden=false;vimeo('setVolume',1);vimeo('setMuted',false)
  }
  if(m.method==='getMuted'){
   if(m.value===true&&checkAudio)soundHelp.hidden=false;
-  if(m.value===false&&!checkAudio)soundHelp.hidden=true
+  if(m.value===false&&!quietStart&&!retryingMuted&&!waitingToPlay)soundHelp.hidden=true
  }
- if(m.event==='volumechange')soundState(m.data?.muted,m.data?.volume);
+ if(m.event==='volumechange'){
+  if(m.data?.muted===false&&m.data.volume>0&&!waitingToPlay){
+   quietStart=retryingMuted=false;soundHelp.hidden=true
+  }
+  if(!quietStart&&!retryingMuted)soundState(m.data?.muted,m.data?.volume)
+ }
  if(m.event==='timeupdate'&&m.data?.duration>1){
   const {duration,seconds}=m.data;
-  if(seconds>.01)playing();
+  if(seconds>.01&&waitingToPlay){playing();playerLoaded()}
   if((cutoff&&seconds<.6)||seconds>=duration-.07)return finished();
   if(seconds>1.5)checkAudio=false;
   cutoff=seconds>duration-.65
  }
  if(m.event==='ended')finished();
  if(m.event==='error'){
-  if(m.data?.name==='NotAllowedError'||m.data?.method==='play'&&m.data?.name==='AbortError')playPrompt();
+  if(m.data?.name==='NotAllowedError'&&m.data?.method==='play')mutedFallback();
+  else if(m.data?.method==='play'&&m.data?.name==='AbortError')playPrompt();
   else if(m.data?.method==='setMuted'||m.data?.method==='setVolume')soundHelp.hidden=false;
   else if(!['NotAllowedError','AbortError'].includes(m.data?.name))showProblem()
  }
 });
 function play(){
  if(!movie.hidden||!FILM.src)return;
+ quietStart=$('#sound').getAttribute('aria-pressed')==='false';retryingMuted=false;
  card.hidden=true;end.hidden=true;movie.hidden=false;release();cutoff=false;
  document.documentElement.classList.add('screening');theme.content='#000000';
  if(embed){
-  checkAudio=true;
+  checkAudio=!quietStart;
   if(!player)mountVimeo();
   if(playerReady)startWithSound();
   else{screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,12000)}
  }else{
-  player.currentTime=0;waitingToPlay=true;
-  player.play().then(playing).catch(e=>{if(e.name==='NotAllowedError')playPrompt();else if(e.name!=='AbortError')showProblem()})
+  player.muted=quietStart;player.currentTime=0;waitingToPlay=true;
+  player.play().then(playing).catch(e=>{if(e.name==='NotAllowedError')mutedFallback();else if(e.name!=='AbortError')showProblem()})
  }
  $('#stop').focus({preventScroll:true})
 }

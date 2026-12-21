@@ -52,10 +52,9 @@ function detector(){
    floor=Math.max(.00022,Math.min(.025,baseline[Math.floor(baseline.length*.23)]));
    return {level:0,ready:false,trigger:false}
   }
-  // Separate motion from commitment. Soft air has no way to accumulate
-  // enough time to change scenes, even in a very quiet room.
-  // Use the measured room level. A distant laptop mic can be very quiet.
-  const gate=Math.max(.0031*ease,2.26*floor,floor+.00165*ease);
+  // Quiet rooms can admit a soft first exhalation. Retain the noise
+  // margin on busy inputs, and the same duration, pitch and bandwidth tests.
+  const gate=Math.max(.0014*ease,2.26*floor,floor+Math.min(.00165,.00074+floor*.79)*ease);
   const energy=Math.max(0,rms-1.19*floor);
   const ratio=energy/Math.max(.001,gate-1.19*floor);
   const level=allowed&&spread>.04?clamp(.49*Math.log2(1+ratio)):0;
@@ -267,7 +266,7 @@ function score(){
   ticket++;spare.pause();
   if(channel){try{channel.stop()}catch{}channel.disconnect();channel=null}
  }
- function sound(which,power,actual=false){
+ function sound(which,power,actual=false,duration=4.1){
   hush();const token=ticket;
   if(muted)return;
   const i=next(which),audio=enable(),at=performance.now();
@@ -292,7 +291,13 @@ function score(){
     channel.connect(pan);pan.connect(mix)
    }else channel.connect(mix);
    mix.connect(gain);mix.gain.value=actual?.25:1;
-   if(actual)mix.gain.linearRampToValueAtTime(.47,now+.68);
+   // Tail off into the cut so the first frame of the reel has clean sound.
+   const remaining=duration-offset/speed;
+   if(remaining<=0){mix.disconnect();pan?.disconnect();return}
+   const fade=now+Math.max(0,remaining-.26);
+   if(actual)mix.gain.linearRampToValueAtTime(.47,Math.min(fade,now+.68));
+   mix.gain.setValueAtTime(actual?.47:1,fade);
+   mix.gain.linearRampToValueAtTime(0,now+remaining);
    channel.onended=()=>{mix.disconnect();pan?.disconnect()};
    channel.start(0,offset)
   }).catch(fallback)
