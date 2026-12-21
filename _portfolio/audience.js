@@ -6,15 +6,44 @@ window.soupiirCounts=(()=>{
  const disabled= !['soupiir.com','www.soupiir.com'].includes(location.hostname) ||
    navigator.globalPrivacyControl || navigator.doNotTrack==='1'||navigator.webdriver||
    new URLSearchParams(location.search).has('qa');
- const pref=document.getElementById('measure');
  let off=!!disabled, page='home',first=true,observer,seen,exposed;
  try{off=off||localStorage.getItem('soupiir-audience')==='off'}catch{}
- function status(){
-   pref.textContent=off?'Audience off':'Audience on';
-   pref.setAttribute('aria-pressed',String(!off));pref.disabled=!!disabled
+ // The privacy notice lives on this origin so a visitor can opt out on this device.
+ const notice=document.getElementById('privacy-link');
+ if(notice&&typeof HTMLDialogElement!=='undefined'){
+  notice.addEventListener('click',e=>{
+   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+   e.preventDefault();
+   const fr=document.documentElement.lang==='fr';
+   const dialog=document.createElement('dialog');
+   dialog.id='privacy';
+   dialog.setAttribute('aria-labelledby','privacy-heading');
+   const title=fr?'Confidentialité':'Privacy';
+   const copy=fr?'Nous regroupons les visites, les clics et les lectures par mois et par projet. Le compteur ne conserve aucun identifiant de visiteur. Les films sont hébergés sur Vimeo.':'We count visits, clicks and plays by month and project. The counter stores no visitor ID. Films are hosted on Vimeo.';
+   const label=fr?'Inclure mes visites dans les statistiques':'Include my visits in anonymous counts';
+   const info=fr?'En savoir plus':'How it works (FR)';
+   const close=fr?'Fermer':'Close';
+   dialog.innerHTML='<form method="dialog"><h2 id="privacy-heading">'+title+'</h2><button aria-label="'+close+'" autofocus>×</button></form>'+
+    '<p>'+copy+'</p><label><input type="checkbox">'+label+'</label>'+
+    '<a target="_blank" rel="noopener noreferrer">'+info+'</a>';
+   dialog.querySelector('a').href=notice.href;
+   const box=dialog.querySelector('input');
+   box.checked=!off;
+   box.disabled=!!disabled;
+   box.onchange=()=>{
+    off=!!disabled||!box.checked;
+    if(off){observer?.disconnect();observer=null}
+    try{localStorage.setItem('soupiir-audience',off?'off':'on')}catch{}
+   };
+   dialog.addEventListener('click',event=>{if(event.target===dialog){
+    const r=dialog.getBoundingClientRect();
+    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close()
+   }});
+   dialog.onclose=()=>dialog.remove();
+   document.body.append(dialog);
+   dialog.showModal()
+  })
  }
- pref.onclick=()=>{off=!off;status();if(off){observer?.disconnect();observer=null}try{localStorage.setItem('soupiir-audience',off?'off':'on')}catch{}};
- status();
  function hit(action,p=page){
    if(off||document.visibilityState==='prerender')return;
    const body=(allowed.has(p)?p:'other')+'|'+action;

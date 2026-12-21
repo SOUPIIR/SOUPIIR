@@ -440,7 +440,7 @@ function about(fr=false){
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
  const bookName=fr?'Carnet d’essais':'Sketchbook';
  sections=[{name:bookName,items:[]},{name:'Showreel',items:[studioReel]}];
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside>'+portfolioInfo.contact+'</aside><div class="manifesto">'+portfolioInfo.bio(fr,true)+'</div></div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>'+(fr?'Mélanger':'Shuffle')+'</button></div></div><div class="randomset"></div></section>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner">'+portfolioInfo.bio(fr,true)+'</div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>'+(fr?'Mélanger':'Shuffle')+'</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
 
@@ -928,6 +928,7 @@ function nextMedia(dir){
 }
 $('#prev').onclick=()=>nextMedia(-1);$('#next').onclick=()=>nextMedia(1);
 document.addEventListener('keydown',e=>{
+ if(e.target.closest?.('#privacy'))return;
  if(viewer.open){
   if(e.target.tagName==='VIDEO'&&document.activeElement===e.target)return;
   if(viewer.querySelector('#screen iframe')&&(lightItems.length===1||e.target.closest('.reel-seek'))){
@@ -963,7 +964,7 @@ document.addEventListener('click',e=>{
   const fr=a.hreflang==='fr';
   history.replaceState(history.state,'',a.pathname+location.search+location.hash);
   setShareMeta(a.pathname);
-  $('.manifesto').innerHTML=portfolioInfo.bio(fr,true);
+  $('.studioinner').innerHTML=portfolioInfo.bio(fr,true);
   sections[0].name=$('.paperhead h2').textContent=fr?'Carnet d’essais':'Sketchbook';
   $('#shuffle').lastChild.textContent=fr?'Mélanger':'Shuffle';
   a.outerHTML=portfolioInfo.language(fr);
@@ -994,7 +995,6 @@ function lockReel(){
 }
 new MutationObserver(lockReel).observe(stage,{subtree:true,attributes:true,attributeFilter:['data-n']});
 function render(autoplay=false){
- settings.open=false;
  coverObserver?.disconnect();
  const was=document.body.dataset.view,old=current, {s,studio,fr,reel,ok}=routeState();
  const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
@@ -1032,19 +1032,6 @@ noMotion.addEventListener('change',()=>{
 });
 window.addEventListener('scroll',onScroll,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview(true);pausePlayer();$('.backdrop video')?.pause()}else{previousFocus=null;onScroll()}});
-const settings=$('#settings');
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&settings.open){
-   e.stopImmediatePropagation();settings.open=false;settings.querySelector('summary').focus()
- }
-},true);
-for(const event of ['click','focusin'])document.addEventListener(event,e=>{
- if(settings.open&&!settings.contains(e.target))settings.open=false
-},true);
-const toggler=$('#previewmode');
-function previewMode(){toggler.textContent=previewOptOut?'Previews off':'Previews on';toggler.setAttribute('aria-pressed',String(!previewOptOut))}
-toggler.onclick=()=>{previewOptOut=!previewOptOut;try{localStorage.setItem('soupiir-previews',previewOptOut?'off':'on')}catch{};if(previewOptOut)stopPreview(true);else{previewVisit=new WeakMap();previousFocus=null;projection?.play();$$('[data-loop]').forEach(t=>delete t.dataset.previewed);onScroll()}previewMode()};
-previewMode();
 $('#top').onclick=()=>window.scrollTo({top:0,behavior:blocked()?'instant':'smooth'});
 render();
 

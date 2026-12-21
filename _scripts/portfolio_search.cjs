@@ -121,9 +121,13 @@ function portfolioSearch(works, studio, cards) {
   const language = fr => fr
     ? '<a class="studio-language" href="/studio/" lang="en" hreflang="en" data-route>English</a>'
     : '<a class="studio-language" href="/fr/studio/" lang="fr" hreflang="fr" data-route>Français</a>';
-  const bio = (fr = false, heading = false) => (fr ? french : studio).map((line,i) =>
-    heading && i === 0 ? '<h1>'+escape(line)+'</h1>' : '<p>'+escape(line)+'</p>'
-  ).join('');
+  const bio = (fr = false, layout = false) => {
+    const lines = fr ? french : studio;
+    const paragraphs = copy => copy.map(line => '<p>'+escape(line)+'</p>').join('');
+    if (!layout) return paragraphs(lines);
+    return '<div class="studio-lead"><h1>'+escape(lines[0])+'</h1>'+contact+'</div>'+
+      '<div class="manifesto">'+paragraphs(lines.slice(1))+'</div>';
+  };
   const org = {
     '@type':'Organization', '@id':root+'/#studio', name:'SOUPIIR', url:root+'/',
     description:studio[0],
