@@ -86,8 +86,12 @@ function company(cover,sheet,canvas){
  let skew=0,focus=null,stride=0,gust=0,lean=0,breath=0,live=0,take=-1;
  function exhale(v){live=clamp(v)}
  function setForce(amount){pressure=clamp(amount)}
- function startScene(next,x=.5,power=.52,clock=0){
-  if(next===0){seed(++take,x);breath=0;lastDark=false}
+ // In the game the cast can return to 2027 from either direction.
+ // Carry each body across the cut, including on an interrupted movement.
+ let rejoin=false,handoff=0;
+ function startScene(next,x=.5,power=.52,initial=0,returning=false){
+  rejoin=returning;handoff=initial;
+  if(next===0&&!rejoin){seed(++take,x);breath=0;lastDark=false}
   fromDark=lastDark;
   index=next;orbit=velocity=0;pressure=power;axis=x<.5?-1:1;
   for(let p of persons){
@@ -413,12 +417,12 @@ function company(cover,sheet,canvas){
  // The coat, Icarus and the iris share a continuous black background.
  const darkScene=[false,true,true,true,false,true,false,true,false];
  let lastDark=false,fromDark=false;
- const cuts=[0,1.23,1.41,1.30,1.14,1.54,1.27,1.32,1.01];
- function isDark(time){return time<cuts[index]?fromDark:darkScene[index]}
+ const cuts=[1.11,1.23,1.41,1.30,1.14,1.54,1.27,1.32,1.01];
+ function isDark(time){return time<cuts[index]&&(index!==0||rejoin)?fromDark:darkScene[index]}
  function stageSetup(w,h,clock,elapsed,dt,reduced,manualTime){
    const {upright,unit}=layout(w,h);
    const cx=w*.5,cy=h*(upright?.41:.391),scale=Math.min(w,h);
-   const flow=clamp(dt*7.9);
+   const flow=1-Math.exp(-dt*(focus?.active?24:11));
    if(focus&&clock>focus.expires)focus=null;
    const aim=focus&&clock<focus.expires;
 
@@ -568,7 +572,12 @@ function company(cover,sheet,canvas){
   const a=p.a,r=p.r,z=p.depth,prev=p.oldsize*scale;
   const strength=.76+pressure*.56+breath*.45;
   let dx,dy,rotate=0,sz=0 ;
-  if(index===1){
+  if(index===0){
+   // Circle through the same depth plane before settling on the date.
+   const phi=a+q*PI*(1.08+z)*axis,rise=.08+.51*r;
+   dx=scale*rise*Math.cos(phi)*strength;dy=scale*(rise*.64*Math.sin(phi)-.066)*strength;
+   rotate=phi*.73;sz=scale*(.016+.042*z*z)*p.s;tint=0
+  }else if(index===1){
    // Let the year peel off the page into the train.
    const b=p.x/864;
    q=smooth((time-.54*(1-b)-.21*p.delay)/2.31);mid=Math.sin(q*PI);
@@ -681,7 +690,7 @@ function company(cover,sheet,canvas){
  }
 
  function shot(g,w,h,clock,flight=-1,wind=null,dt=.016,reduced=false,manualTime){
-  activeBatch=batch&&(index>0||flight>=1.025)?batch:null;
+  activeBatch=batch&&(index>0||rejoin||flight>=1.025)?batch:null;
   lastDark=isDark(flight);
   if(activeBatch)activeBatch.start(w,h,lastDark);
   const result=draw(g,w,h,clock,flight,wind,dt,reduced,manualTime);
@@ -690,10 +699,10 @@ function company(cover,sheet,canvas){
  }
  function draw(g,w,h,clock,flight,wind,dt,reduced,manualTime){
   if(index>0)return playScene(g,w,h,clock,flight,wind,dt,reduced,manualTime);
-  const {upright,side,cy,cx,unit}=layout(w,h),t=flight,half=Math.min(h,w),now=reduced?0:clock;
-  if(!activeBatch){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=paper;g.fillRect(0,0,w,h)}
+  const {upright,side,cy,cx,unit}=layout(w,h),t=rejoin?7:flight,half=Math.min(h,w),now=reduced?0:clock;
+  if(!activeBatch){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=lastDark?'#101010':paper;g.fillRect(0,0,w,h)}
   if(t<1.025){
-   const breath=1+.026*Math.sin(now*1.48)+.018*Math.sin(Math.PI*smooth(t/.37))+.11*live*(1-clamp(t/.5));
+   const breath=1+.026*Math.sin(now*1.48)+.018*Math.sin(Math.PI*smooth(t/.37))+.095*Math.max(handoff,live)*(1-smooth(t/.35));
    const v=clamp(t/.99),z0=side/1080*breath;
    const layers=t>.47&&!reduced?4:1;
    let sum=0;
@@ -715,6 +724,7 @@ function company(cover,sheet,canvas){
   const scale=Math.min(w,h*1.25),ramp=smooth((time-.89)/.46),entry=.007+Math.pow(ramp,2)*.993;
   const castY=h*(upright?.414:.398);
   const breeze=wind&&time>2.65?wind:null;
+  const joining=rejoin&&flight<3.16&&!reduced?{cx,cy:castY,scale:Math.min(w,h)}:null;
   const bigger=unit*68,dt1=Math.min(2.4,dt*60);
 
 
@@ -750,6 +760,11 @@ function company(cover,sheet,canvas){
     Y=mix(fy,Y,finish)+arch*Math.cos(phase+time);
     angle+=alpha*((time-1)*p.omega+theta*.52);
     size=mix(fs,size,finish);light=mix((.27+.73*Math.sqrt(p.depth))*mult,.957,finish)
+   }
+   if(joining){
+    const pose=transition(p,{X,Y,size,angle,tint:0,opacity:light},w,h,flight,joining);
+    stamp(g,p,w,h,pose.X,pose.Y,pose.size,pose.angle,pose.opacity,pose.tint,now,flight);
+    continue
    }
    if(breeze||Math.abs(p.dx)+Math.abs(p.dy)>.025){
      const dx=X+p.dx-(breeze?.x??-1e4),dy=Y+p.dy-(breeze?.y??-1e4),len=Math.hypot(dx,dy)+.01;

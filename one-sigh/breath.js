@@ -12,13 +12,13 @@ function airFilter(rate,size){
  // A run of voiced or sibilant frames warrants the longer hold.
  let veto=0,previous=-1000;
  function reject(ms,hold){
-  veto=Math.max(veto,ms+(ms-previous<65?hold:34));previous=ms;return false
+  veto=Math.max(veto,ms+(ms-previous<65?hold+75:30));previous=ms;return false
  }
  return function allow(ms,samples,spectrum){
   const hzPerBin=rate/size;
   let bass=0,treble=0,low=0,top=0;
   for(let i=2;i<spectrum.length&&i*hzPerBin<9800;i++){
-   const db=spectrum[i];if(db < -92)continue;
+   const db=spectrum[i];if(db < -104)continue;
    const energy=10**(db*.1);
    if(i*hzPerBin<670)low+=energy;
    top=Math.max(top,energy);
@@ -51,25 +51,28 @@ function detector(){
  const baseline=[];
  function step(ms,rms,spread,allowed=true){
   const dt=last===null?16:Math.min(50,Math.max(1,ms-last));last=ms;age+=dt;
-  if(age<160){
+  // Bluetooth sources can stay digitally silent well past the warm-up.
+  // Wait for a few real samples before treating a level change as air.
+  if(age<128||baseline.length<3&&age<650){
    // Some inputs start with padded zeroes. They are not room tone.
    if(rms>.00001)baseline.push(rms);
    baseline.sort((a,b)=>a-b);
-   floor=Math.max(.00022,Math.min(.025,baseline[Math.floor(baseline.length*.5)]||.00022));
+   floor=Math.max(.000135,Math.min(.025,baseline[Math.floor(baseline.length*.5)]||.000135));
    return {level:0,ready:false,trigger:false}
   }
   // Quiet rooms can admit a soft first exhalation. Retain the noise
   // margin on busy inputs and check duration, pitch and bandwidth.
-  const gate=Math.max(.00078*ease,1.84*floor,floor+Math.min(.00115,.00029+floor*.43)*ease);
+  // Keep the gate close to room tone even where mic gain is low.
+  const gate=Math.max(.00027*ease,1.34*floor,floor+(.000081+.135*floor)*ease);
   const energy=Math.max(0,rms-1.12*floor);
-  const ratio=energy/Math.max(.00042,gate-1.12*floor);
-  const level=allowed&&spread>.04?clamp(.49*Math.log2(1+ratio)):0;
-  const high=allowed&&rms>=gate&&spread>(rms<.0022?.038:.062);
+  const ratio=energy/Math.max(.00017,gate-1.12*floor);
+  const level=allowed&&spread>.031?clamp(.49*Math.log2(1+ratio)):0;
+  const high=allowed&&rms>=gate&&spread>(rms<.0022?.031:.062);
   const air=level>.064;
-  const calm=rms<Math.max(.00116,1.56*floor)||spread<.039;
+  const calm=rms<Math.max(.000265,1.16*floor)||spread<.028;
   if(waiting){
    quiet=calm?quiet+dt:0;
-   if(quiet>=284){waiting=false;quiet=held=rest=total=peak=soft=0}
+   if(quiet>=240){waiting=false;quiet=held=rest=total=peak=soft=0}
    return {level,ready:true,trigger:false}
   }
   if(!allowed){
@@ -82,15 +85,16 @@ function detector(){
    held+=dt;peak=Math.max(peak,level);total+=level*dt;rest=0
   }else{
    rest+=dt;
-   if(rest>65){held=0;total=peak=0}
-   if(!held&&(!air||rms<floor*1.35))floor=Math.max(.00022,floor+(Math.min(rms,.036)-floor)*dt*(rms<floor?.003:.00085));
+   if(rest>52){held=0;total=peak=0}
+   if(!held&&(!air||rms<floor*1.35))floor=Math.max(.000135,floor+(Math.min(rms,.036)-floor)*dt*(rms<floor?.003:.00085));
    if(quiet>195&&soft){
-    if(soft>160){hint=true;ease=Math.max(.78,ease*.91)}
+    if(soft>90){hint=true;ease=Math.max(.78,ease*.91)}
     soft=0
    }
   }
   const power=clamp(.52*peak+.48*total/Math.max(1,held));
-  if(held>=132){waiting=true;ease=Math.min(1,ease+.07);soft=quiet=0}
+  // Give loud consonants an extra analysis frame to reveal voicing.
+  if(high&&held>=(rms>.008?128:104)){waiting=true;ease=Math.min(1,ease+.07);soft=quiet=0}
   return {level,ready:true,trigger:waiting,power,hint}
  }
  return step
@@ -195,9 +199,11 @@ function microphone({state,meter,fire,nudge,devices,signal}){
      const rms=Math.sqrt(Math.max(0,sum/level.length-(dc/level.length)**2));
      peak=Math.max(peak,rms);
      const freq=context.sampleRate/monitor.fftSize;
+     // Keep the spectrum usable on quiet inputs. Do not amplify the audio.
+     const lift=rms<.00085?Math.min(10,20*Math.log10(.00085/Math.max(.0001,rms))):0;
      for(let i=2;i<spectrum.length&&i*freq<4900;i++){
-      if(spectrum[i]>-93)count++;
-      if(i*freq<650){if(spectrum[i]>-77)lo++}else if(spectrum[i]>-89)hi++
+      if(spectrum[i]+lift>-93)count++;
+      if(i*freq<650){if(spectrum[i]+lift>-77)lo++}else if(spectrum[i]+lift>-89)hi++
      }
      const spread=Math.max(count/Math.floor(4900/freq),Math.min(1,(lo*2+hi)*freq/4700));
      let hit=null,hint=false;
@@ -214,16 +220,16 @@ function microphone({state,meter,fire,nudge,devices,signal}){
        for(let i=0;i<slice.length;i++){power+=slice[i]*slice[i];mean+=slice[i]}
        const r=Math.sqrt(Math.max(0,power/slice.length-(mean/slice.length)**2));
        const t=audioTime-ms;
-       const step=measure(t,r,spread,r<.00062||allow(t,slice,spectrum));
+       const step=measure(t,r,spread,r<.00023||allow(t,slice,spectrum));
        if(step.trigger)hit=step;hint=hint||step.hint
       }
      }
-     const v=measure(audioTime,rms,spread,rms<.00062||allow(audioTime,level,spectrum));
+     const v=measure(audioTime,rms,spread,rms<.00023||allow(audioTime,level,spectrum));
      if(v.trigger)hit=v;
      if(v.ready&&current==='prep')set('listening');
      // The level meter reports actual input even when the air filter rejects speech.
-     const raw=clamp(Math.log2(1+Math.max(0,rms-.00013)/.00066)*.24);
-     meter(v.ready?v.level:0,raw);
+     const raw=clamp(Math.log2(1+Math.max(0,rms-.00008)/.00058)*.24);
+     meter(v.ready?v.level:0,Math.max(raw,v.ready?v.level:0));
      if(rms>.00015){
       lastAudio=now;
       if(silent){silent=false;signal?.(true)}

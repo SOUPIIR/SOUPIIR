@@ -492,3 +492,163 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 @media(max-height:400px) and (max-width:680px){
  #card:not([data-game])[data-phase=ready] #more{position:absolute;bottom:39px;left:0;margin-left:0}
 }
+
+/* The counter carries the navigation when the nine scenes are open. */
+#clock{display:flex;align-items:center;justify-content:center}
+#clock button{display:none;pointer-events:auto;color:inherit;min-height:44px;width:clamp(41px,3.8vw,60px)}
+#clock svg{width:clamp(15px,1.31vw,23px);height:auto;fill:none;stroke:currentColor;stroke-width:1.75}
+#card[data-game] #clock button{display:flex}
+#card[data-game] #count{font-size:clamp(14px,min(3.88vw,2.4dvh),26px);white-space:nowrap;letter-spacing:-.043em}
+#card[data-game] header a{visibility:visible}
+#card[data-game] #actions{top:var(--position);animation:none;visibility:visible;opacity:1}
+#card[data-game] #actions #sigh{display:flex;gap:.45em;font-size:clamp(16px,min(1.48vw,3dvh),29px);letter-spacing:-.033em;min-height:44px}
+#card[data-game] #actions #sigh::after{display:none}
+#card[data-game] #actions #sigh svg{display:block;width:.94em;stroke-width:1.4}
+#card[data-game] #actions #mic{min-height:44px}
+#card[data-game]:not([data-mic=on]) #actions #mic::before{display:none}
+#card[data-game] #guidance{display:flex;visibility:visible;top:calc(var(--position) + max(40px,5.25dvh))}
+#card[data-game] #wish{letter-spacing:-.054em}
+#card[data-game] #out{animation:none}
+#card[data-game] #scene{pointer-events:all;touch-action:none;cursor:grab}
+#card[data-game] #scene:active{cursor:grabbing}
+#moveHint{pointer-events:none;position:absolute;left:0;right:0;top:calc(max(var(--my),env(safe-area-inset-top)) + 48px);text-align:center;margin:0;font:400 clamp(14px,1.23vw,21px)/1.22 Inter,sans-serif;letter-spacing:-.025em;opacity:0;transform:translateY(-3px);transition:opacity .16s,transform .28s cubic-bezier(.19,.75,.22,1)}
+#card[data-game] #moveHint.show{opacity:.79;transform:translateY(0)}
+#card:not([data-game]) #moveHint{display:none}
+#card[data-phase=ready]{touch-action:pinch-zoom}
+#card[data-phase=ready] #cue{letter-spacing:-.052em;line-height:1.12}
+#card[data-phase=ready] #actions #sigh{color:#383838;min-height:38px;letter-spacing:-.018em}
+#card[data-phase=ready] .digits{animation:none}
+#card[data-phase=ready] #actions #mic{font-weight:460;letter-spacing:-.03em}
+#card #actions #mic{transition:transform .19s cubic-bezier(.2,.8,.2,1)}
+#card #actions #mic:active{transform:scale(.953);transition-duration:.065s}
+#card:not([data-phase=flight]) #mic[aria-pressed=false]::before{animation:none}
+#card[data-mic-state=off][data-phase=ready] #mic::before{animation:micWave 3.85s .29s cubic-bezier(.22,.68,.28,1) 2}
+#card[data-mic-state=listening] #mic::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;border:1px solid var(--ink);opacity:0;animation:onAir .48s cubic-bezier(.18,.66,.28,1)}
+@keyframes onAir{from{transform:scale(.96);opacity:.66}to{transform:scale(1.105,1.38);opacity:0}}
+#card[data-mic-state=listening] #meter i{height:.93em;transition:transform 55ms linear;transform:scaleY(.21)}
+#card[data-mic-state=request] #actions #mic{cursor:pointer}
+#card[data-phase=ready] #mic:before{display:block}
+#card[data-phase=ready] #guidance{letter-spacing:-.018em}
+#card[data-phase=ready] #micLabel,#card[data-game] #micLabel{white-space:nowrap}
+#card[data-phase=ready] #actions #mic .cancel{width:.74em;height:.74em}
+#card footer{gap:clamp(20px,2.4vw,47px)}
+#card footer #more,#card footer #play{min-height:48px;display:inline-flex;position:relative;inset:auto;gap:.51em;letter-spacing:-.032em;font-size:clamp(17px,min(1.6vw,2.98dvh),32px);font-weight:450;margin:0}
+#card footer #more{order:-1}
+#card footer #play,#card footer #reset{margin-left:auto}
+#card footer #sound{opacity:.86;gap:.48em}
+#card footer #sound::before{content:"";height:1.12em;width:1px;background:currentColor;opacity:.27;margin-right:1.65vw}
+#card footer #more .mark{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;order:-1;width:1.57em;height:1.57em;background:currentColor;padding:.31em;border-radius:50%;flex:none;transition:transform .33s cubic-bezier(.23,.75,.26,1)}
+.mark i{background:var(--sheet);border-radius:50%;height:.15em;width:.15em;transition:transform .25s cubic-bezier(.18,.67,.33,1)}
+#card footer #more svg{display:none}
+#card[data-game] footer #more .mark{display:none}
+#card[data-game] footer #more svg{display:block;order:-1;width:1.17em;height:1.17em;transform:none;stroke-width:1.24}
+#card footer #play svg{width:1.57em;height:1.57em}
+#card footer #play span{font-weight:450}
+#card footer :is(#sound,#play,#more),#clock button,.close,#encore,#return,#replay,.brand,.link{transition:opacity .17s,transform .21s cubic-bezier(.17,.79,.24,1)}
+#card footer :is(#sound,#play,#more):active,#clock button:active,.close:active,#encore:active,#return:active,#replay:active,.brand:active,.link:active{transform:scale(.955);transition-duration:.06s}
+#clock button:active{transform:scale(.8)}
+#card #count{letter-spacing:-.047em}
+@media(hover:hover) and (pointer:fine){
+ #card footer #more:hover .mark{transform:rotate(90deg)}
+ #more:hover .mark i:is(:nth-child(1),:nth-child(3),:nth-child(7),:nth-child(9)){transform:scale(.55)}
+ #more:hover .mark i:nth-child(5){transform:scale(1.6)}
+ #card footer #play svg,#clock button svg,#card[data-game] #sigh svg{transition:transform .24s cubic-bezier(.21,.7,.25,1)}
+ #card footer #play:hover svg{transform:scale(1.12)}
+ #card footer #play:hover span,#card[data-game] #actions #sigh:hover{text-decoration:none}
+ #card[data-game] footer #more:hover svg,#prev:hover svg{transform:translateX(-3px)}
+ #next:hover svg,#card[data-game] #sigh:hover svg{transform:translateX(3px)}
+ #card #actions #mic:hover{transform:scale(1.036)}
+ #card #actions #mic:active{transform:scale(.958)}
+}
+@media(hover:none){
+ #card :is(#play,#sigh,#reset):hover,#card #actions #sigh:hover,#card #play:hover span:first-of-type{text-decoration:none}
+ #card .link:hover svg,.aside:hover svg{transform:none}
+}
+@media(max-aspect-ratio:1064/1000){
+ #card footer{gap:0;display:grid;grid-template-columns:1fr 44px 1fr}
+ #card footer #play,#card footer #more{font-size:clamp(14px,4.32vw,24px)}
+ #card footer #more{justify-self:start}
+ #card footer #sound{width:44px;min-height:46px;justify-content:center;gap:0;opacity:1}
+ #card footer #sound::before,#card footer #sound span{display:none}
+ #card footer #sound svg{width:clamp(19px,5vw,25px)}
+ #card[data-game] #actions #sigh,#card[data-game] #actions #mic{font-size:clamp(15px,4.55vw,24px)}
+ #card[data-game]:is([data-phase=after],[data-phase=flight]){--position:calc(var(--closing) + clamp(49px,8.35dvh,98px))}
+ #card[data-game] #guidance{top:calc(var(--position) + clamp(36px,5dvh,54px))}
+ #card[data-game] #moveHint{font-size:clamp(13px,3.77vw,19px)}
+ #card[data-phase=ready] #actions #sigh{font-size:clamp(14px,min(4.05vw,2.17dvh),22px)}
+}
+@media(max-width:365px){
+ #card[data-game] header .signature{width:18.5vw}
+ #card[data-game] #clock button{width:39px}
+ #card footer #more,#card footer #play{gap:.42em}
+ #card #clock #count{font-size:14px}
+}
+@media (min-aspect-ratio:1065/1000) and (max-width:980px){
+ #card footer #sound{width:44px;justify-content:center}
+ #card footer #sound span,#card footer #sound::before{display:none}
+ #card footer{gap:10px}
+ #card footer #play,#card footer #more{font-size:16px}
+}
+@media (max-height:550px) and (min-aspect-ratio:1065/1000){
+ #card[data-game] #guidance{top:15.5%;font-size:12px;width:52%}
+ #card[data-game] #moveHint{display:none}
+ #card[data-game][data-hint] #guidance{background:var(--sheet);padding:3px}
+ #card[data-game] #actions #sigh,#card[data-game] #actions #mic{min-height:36px;font-size:14px}
+ #card[data-game] #actions{gap:14px}
+ #card footer #play,#card footer #more{font-size:clamp(13px,2.1vw,16px)}
+ #card footer #sound{position:absolute;left:0;bottom:40px;justify-content:flex-start}
+ #card footer #sound span,#card footer #sound::before{display:none}
+ #card footer #play,#card footer #reset{margin-left:auto}
+ #card[data-game] #actions{top:84%}
+}
+@media (max-height:700px) and (max-aspect-ratio:1064/1000){
+ #card[data-game] :is(#moveHint){top:calc(max(var(--my),env(safe-area-inset-top)) + 41px)}
+ #card[data-game] #guidance{top:calc(var(--position) + 35px);font-size:12px}
+ #card[data-game] #actions #mic{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+ #card[data-phase=ready] #actions #mic:before{display:none}
+ #card[data-mic=on] #meter i{transform:scaleY(.5)!important}
+ #card :is(a,button):active,#card footer :is(#sound,#play,#more):active,#clock button:active{transform:none}
+}
+/* Compact browser chrome and horizontal phones. */
+#card[data-game][data-phase=flight] #actions #sigh{display:flex}
+#card[data-game][data-phase=flight] #actions #mic{font-size:clamp(16px,1.43vw,32px)}
+#card[data-phase=ready] #actions #sigh{min-height:clamp(26px,4.4dvh,38px)}
+#card[data-game] #moveHint{top:calc(max(var(--my),env(safe-area-inset-top)) + max(46px,4.3vw))}
+@media(max-aspect-ratio:1064/1000){
+ #card[data-game][data-phase=flight] #actions #mic{font-size:clamp(15px,4.55vw,24px)}
+ #card[data-game] #moveHint{top:calc(max(var(--my),env(safe-area-inset-top)) + max(46px,min(7.7vw,54px)))}
+}
+@media(max-aspect-ratio:1064/1000) and (max-height:740px){
+ #card[data-phase=ready]{--position:82%;--below:clamp(35px,5.72dvh,44px)}
+ #card[data-phase=ready] #actions #sigh{min-height:28px}
+ #card[data-phase=ready] #guidance #sources{min-height:28px}
+ #card[data-phase=ready] #guidance #settings{min-height:29px}
+ #card[data-phase=ready] #guidance{min-height:28px}
+ #card footer #play,#card footer #more,#card footer #sound{min-height:44px}
+}
+@media(max-aspect-ratio:1064/1000) and (max-height:610px){
+ #card[data-phase=ready]{--position:81.8%;--below:35px}
+ #card[data-phase=ready] #cue{top:73.55%}
+}
+@media(max-height:550px) and (min-aspect-ratio:1065/1000){
+ #card:not([data-game])[data-phase=ready] #more{position:relative;inset:auto}
+ #card footer #sound{position:fixed;top:max(var(--my),env(safe-area-inset-top));left:calc(max(var(--mx),env(safe-area-inset-left)) + clamp(84px,11vw,120px));height:44px;min-height:44px;bottom:auto;justify-content:center}
+ #card footer #sound svg{width:20px}
+ #card[data-phase=ready] #actions{gap:clamp(9px,1.8vw,22px)}
+ #card[data-phase=ready] #actions #sigh{position:static;translate:0;min-height:40px;font-size:clamp(12px,1.75vw,16px);padding:0}
+ #card[data-phase=ready] #actions #mic{min-height:39px;font-size:clamp(14px,4.06dvh,18px);padding:.5em .7em}
+ #card[data-phase=ready]{--position:88.5%}
+ #card[data-phase=ready][data-hint] #count{visibility:hidden}
+ #card[data-phase=ready][data-hint] #guidance{top:max(calc(env(safe-area-inset-top) + 22px),7%);max-width:49vw}
+ #card[data-game][data-phase=flight] #actions #mic{font-size:14px}
+ #card[data-game] #actions{top:86.7%}
+ #card[data-phase=ready] #cue{top:76.1%}
+}
+@media(max-height:550px) and (max-width:725px) and (min-aspect-ratio:1065/1000){
+ #card[data-phase=ready]:not([data-hint]) #actions #sigh{font-size:13px;min-width:42px}
+ #card[data-phase=ready] #actions #mic{min-height:36px}
+ #card[data-game] #actions #mic{min-height:37px}
+ #card footer #more,#card footer #play{min-height:44px}
+}
