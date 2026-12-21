@@ -432,11 +432,19 @@ footer nav>a:first-child{margin:0;color:inherit}
 
 /* Keep the pre-release reel unplayable. Align the poster and loop in every crop. */
 .projector[data-n="99991"] h1,.tile[data-n="99991"] .legend h2,.projector[data-n="99991"] .cinema-play{display:none!important}
-.cinema .projector[data-n="99991"] .burn{background:linear-gradient(0deg,#0007,transparent 28%),linear-gradient(218deg,#0005,transparent 20%)}
-.cinema .projector[data-n="99991"] .cine-info{left:3.4%;bottom:7.5%;color:#fff;text-shadow:0 1px 5px #0009}
-.cinema .projector[data-n="99991"] .cine-line{font-weight:550;letter-spacing:-.01em}
-.deck:has(.projector[data-n="99991"]) .frame-controls{color:white;filter:drop-shadow(0 1px 3px #0009)}
-.tile[data-n="99991"] .legend .meta{color:white;opacity:1;font-weight:550;text-shadow:0 1px 5px #0009}
 .cinema .projector[data-n="99991"]:has(video.playing) .cine-info{opacity:1}
-.cinema .projector[data-n="99991"] .negative :is(img,video){object-fit:cover;object-position:center}
 :is(.emulsion,.tile)[data-n="99991"] video{transition-duration:.1s}
+/* Final Cut v4b. Keep the handwritten signature and edit mark clear at every ratio. */
+.cinema .projector[data-n="99991"] .negative :is(img,video){object-fit:contain;object-position:center;background:#e71c01}
+.cinema .projector[data-n="99991"] .burn{background:none}
+.cinema .projector[data-n="99991"] .cine-info{left:auto;right:2.4%;bottom:4.7%;color:#fff7e8;text-shadow:none}
+.cinema .projector[data-n="99991"] .cine-line{font-weight:550;letter-spacing:-.01em}
+.feature .deck:has(.projector[data-n="99991"]) .frame-controls{left:1%;right:auto;top:1%;filter:none;color:#fff7e8}
+.tile[data-n="99991"] .legend{justify-content:flex-end;background:none}
+.tile[data-n="99991"] .legend .meta{color:#fff7e8;text-shadow:none}
+@media(min-width:821px) and (min-height:560px){.feature.cinema .projector[data-n="99991"] .negative :is(img,video){object-position:right center}}
+@media(max-width:1080px){
+ .cinema .projector[data-n="99991"] .cine-line{display:grid;justify-items:end;gap:2px;font-size:clamp(9px,2.4vw,12px)}
+ .cinema .projector[data-n="99991"] .cine-line i{display:none}
+ .feature .deck:has(.projector[data-n="99991"]) .frame-controls{top:clamp(-8px,calc(3.5vw - 21px),4px);left:0}
+}
