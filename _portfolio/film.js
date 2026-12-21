@@ -430,7 +430,7 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:null,h:null,s:154,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more-cover.webp?v=55'};
+const studioReel={id:null,h:null,s:154,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more-cover.webp?v=glasses1'};
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
 const reelEntry={n:99991,url:'showreel',title:'One More',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
@@ -492,7 +492,7 @@ const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
 // A single request for the size currently on screen. The contact strip
 // keeps its own small clips. Posters stay visible until the first decoded frame.
 function previewPaths(card){
- if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=55'];
+ if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=glasses1'];
  if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
  const n=Number(card.dataset.n);
  if(n>=1000){
@@ -606,7 +606,9 @@ function preview(card,fromTouch=false,side=false){
   card.dataset.previewed='1';el.classList.add('playing');
   if(card.matches('.emulsion'))mirrorProjection(t);
   if(fromTouch){
-   const duration=remote?3400:card.matches('.emulsion')?3900:card.matches('.frame')?1650:2250;
+   // The reel returns to its cover on the last beat. Let that shot finish before rotating.
+   const reelLoop=card.dataset.n==='99991'&&Number.isFinite(el.duration)&&el.duration>0;
+   const duration=reelLoop?Math.round(el.duration*1000):remote?3400:card.matches('.emulsion')?3900:card.matches('.frame')?1650:2250;
    const rotate=()=>{
     if(!owns(t))return;
     if(!allowed()||card.matches('.emulsion')){finish();return}
@@ -691,7 +693,7 @@ function preview(card,fromTouch=false,side=false){
   }
   el.src=pathToPlay;t.resume()
  }
- if(path.startsWith('/preview/')){start(path);return}
+ if(path.startsWith('/preview/')||card.dataset.n==='99991'){start(path);return}
  readClip(path).then(bytes=>{
   if(!owns(t)||!card.isConnected)return;
   if(bytes)t.url=URL.createObjectURL(bytes);
