@@ -312,7 +312,7 @@ $('#sound').onclick=()=>{
 };
 window.addEventListener('keydown',e=>{
  if(card.hidden||help.open)return;
- if(e.key==='Escape'){if(input.active){input.close();return}if(mode!=='ready')resetScene();return}
+ if(e.key==='Escape'){if(input.active)input.close();return}
  if((e.key===' '||e.key==='Enter')&&!e.target.closest?.(controls)&&!e.repeat){e.preventDefault();begin(.5,true)}
 });
 function resetScene(){
