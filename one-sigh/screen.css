@@ -389,7 +389,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card #sigh::after{display:none}
 #card #sigh:hover{text-decoration:underline;text-underline-offset:.2em}
 #card[data-phase=ready] #guidance{top:calc(var(--position) + var(--below));line-height:1.16;white-space:normal;width:max-content;max-width:62vw;padding:0}
-#card[data-hint] #actions #sigh{visibility:hidden}
+#card[data-phase=ready][data-hint] #actions #sigh{visibility:hidden}
 #card:not([data-mic-state=off]) #mic::before{display:none}
 #card[data-mic-state=listening] #meter{margin:0;gap:.09em}
 #card[data-mic-state=listening] #meter i{width:.095em;border-radius:20px}
