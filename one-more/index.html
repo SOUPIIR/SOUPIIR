@@ -8,8 +8,10 @@
   <meta name="theme-color" content="#000000">
   <title>One More — SOUPIIR</title>
   <meta property="og:title" content="One More — SOUPIIR">
-  <meta property="og:image" content="https://soupiir.com/showreel/one-more-cover.webp">
+  <meta property="og:image" content="https://soupiir.com/showreel/one-more.jpg?v=55">
   <meta property="og:image:alt" content="One More — SOUPIIR">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <link rel="icon" href="/favicon.ico">
   <style>
     * { box-sizing: border-box }
@@ -38,20 +40,33 @@
   <script>
     const screenArea = document.querySelector('main');
     let current=null;
-    function showFilm() {
+    // Keep existing invitations valid without publishing a Vimeo link.
+    async function invitationKey(fragment) {
+      if (!window.crypto?.subtle) return fragment;
+      const bytes = Uint8Array.from(atob('hHC4ho7H3Ydg/Yr+k0L4kXEw2Wz4DmSHBl3est9X9R8TAWSEsRw='), c => c.charCodeAt(0));
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fragment));
+      const key = await crypto.subtle.importKey('raw',digest,'AES-GCM',false,['decrypt']);
+      try {
+        const value = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+        return new TextDecoder().decode(value);
+      } catch { return fragment }
+    }
+    async function showFilm() {
       if(current){ current.sdk.destroy().catch(()=>{}); current=null }
-      const key = location.hash.slice(1);
-      if (!/^[0-9a-f]{10}$/i.test(key)) {
+      const fragment = location.hash.slice(1);
+      if (!/^[0-9a-f]{10}$/i.test(fragment)) {
         const message = document.createElement('p');
         message.textContent = 'Pour voir le film, ouvrez le lien complet reçu avec l’invitation.';
         screenArea.replaceChildren(message);
         return;
       }
+      const key = await invitationKey(fragment);
+      if (fragment !== location.hash.slice(1)) return;
       const film = document.createElement('iframe');
       film.title = 'One More — SOUPIIR · Version originale sous-titrée en français';
       film.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
       film.allowFullscreen = true;
-      film.src = 'https://player.vimeo.com/video/1256327091?h=' + key +
+      film.src = 'https://player.vimeo.com/video/1257054695?h=' + key +
         '&title=0&byline=0&portrait=0&badge=0&vimeo_logo=0&dnt=1&playsinline=1&controls=1&color=ffffff';
       const box = document.createElement('div');
       box.className='screen';
