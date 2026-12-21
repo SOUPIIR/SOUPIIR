@@ -137,7 +137,7 @@ function hideMovie(){
 function finished(){if(movie.hidden)return;hideMovie();end.hidden=false;$('#end a').focus({preventScroll:true})}
 function goBack(){
  hideMovie();end.hidden=true;card.hidden=false;document.documentElement.classList.remove('screening');theme.content=paperColor;
- restoreCard();$('#play').focus({preventScroll:true})
+ restoreCard();$(mode==='after'?'#studio':'#play').focus({preventScroll:true})
 }
 $('#play').onclick=$('#studio').onclick=play;$('#stop').onclick=goBack;$('#replay').onclick=play;$('#return').onclick=goBack;
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.hidden)goBack()});

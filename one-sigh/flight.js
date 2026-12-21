@@ -41,8 +41,8 @@ function setType(canvas){
  if(chosen.length!==2027)throw Error('Incomplete cast');return chosen
 }
 function layout(w,h){
- const upright=w/h<1.064, pad=Math.min(w*.045,h*.072), side=upright?Math.min(w*1.065,h*.612):Math.min(h*.798,w*.501);
- const cy=h*(upright?.452:.431);
+ const upright=w/h<=1.064, pad=Math.min(w*.045,h*.072), side=upright?Math.min(w*1.065,h*.612):Math.min(h*.734,w*.475);
+ const cy=h*(upright?.452:.408);
  const unit=upright?Math.min(w*.883/432,h*.49/600):Math.min(w*.87/864,h*.485/300);
  return {upright,side,pad,cy,cx:w/2,unit}
 }
