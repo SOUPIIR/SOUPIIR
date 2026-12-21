@@ -355,14 +355,14 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
  text-align:center;letter-spacing:-.07em;font-variant-numeric:tabular-nums
 }
 #card .short{display:none}
-#card[data-phase=ready] .digits{animation:miss 3.6s infinite}
+#card[data-phase=ready] .digits{animation:miss 5.2s infinite}
 @keyframes miss{
- 0%,19%,49%,100%{transform:translateY(0)}
- 26%{transform:translateY(-23%)}
- 28%{transform:translateY(-19.5%)}
- 31%,35%{transform:translateY(-22%)}
- 40%{transform:translateY(-.1%)}
- 43%{transform:translateY(-3%)}
+ 0%,24%,48%,100%{transform:translateY(0)}
+ 30%{transform:translateY(-23%)}
+ 32%{transform:translateY(-19.5%)}
+ 34%,38%{transform:translateY(-22%)}
+ 42%{transform:translateY(-.1%)}
+ 45%{transform:translateY(-3%)}
 }
 #card[data-phase=flight] #cue,#card[data-phase=flight] #actions{opacity:0;visibility:hidden}
 #card[data-phase=flight] #guidance{display:none}
@@ -441,4 +441,54 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 }
 @media(max-width:450px){
  #problem{bottom:calc(50% - 28.125vw - 56px);left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+/* A side invitation, with no additional step on the way to the reel. */
+#demo{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+.aside{display:inline-flex;align-items:center;gap:.44em;letter-spacing:-.034em;min-height:44px;white-space:nowrap;pointer-events:auto}
+.aside svg{width:.9em;height:.9em;fill:none;stroke:currentColor;stroke-width:1.55;transition:transform .2s}
+.aside:hover svg{transform:translateX(3px)}
+#more{margin-right:auto;margin-left:clamp(23px,2.4vw,47px);font-size:clamp(15px,1.26vw,25px)}
+#encore{display:flex;margin:1.25em auto 0;font-size:clamp(16px,1.45vw,24px)}
+#card[data-game] #more svg{order:-1;transform:rotate(180deg)}
+#card[data-game] :is(#year,#cue){display:none}
+#card[data-game] header{visibility:visible;opacity:1}
+#card[data-game] footer{visibility:visible;opacity:1}
+#card[data-game] #count{font-size:clamp(14px,1.45vw,23px)}
+#card[data-game] #wish{font-size:clamp(22px,min(3.9vw,6.1dvh),90px)}
+#card[data-game][data-phase=after] #guidance{display:flex}
+#card[data-game] #actions{top:var(--position)}
+#card[data-game] #sigh{font-size:clamp(16px,1.43vw,32px)}
+#card[data-game] #sigh::after{display:block}
+#card[data-game][data-mic=on][data-phase=flight] #actions{visibility:visible;opacity:1}
+#card[data-game] #mic{font-size:clamp(16px,1.43vw,32px)}
+#card[data-game][data-phase=flight] :is(#sound,#play,#more){text-shadow:none}
+#card[data-game][data-phase=flight]{--position:82.65%}
+@media(max-aspect-ratio:1064/1000){
+ #card[data-game] #wish{font-size:clamp(17px,6.15vw,45px)}
+ #card[data-game] #count{font-size:clamp(13px,3.8vw,22px)}
+ #card[data-game][data-phase=flight]{--position:calc(var(--closing) + clamp(46px,7.8dvh,95px))}
+ #card[data-game] #mic,#card[data-game] #actions #sigh{font-size:clamp(15px,4.55vw,24px)}
+ #card #more{font-size:clamp(14px,3.97vw,21px)}
+}
+@media(max-width:680px){
+ #card footer{gap:0}
+ #card #sound{width:44px;justify-content:flex-start;gap:0}
+ #card #sound svg{width:22px}
+ #card #sound span{display:none}
+ #card #more{margin-left:2vw;font-size:clamp(14px,4vw,21px)}
+ #card[data-game] #actions{gap:4.7vw}
+ #card #play{font-size:min(4.55vw,22px)}
+}
+@media(max-height:540px){
+ #card #more{font-size:14px;margin-left:1.4vw}
+ #card[data-game] #guidance{top:15.5%;font-size:12px}
+ #card[data-game] #wish{font-size:clamp(16px,5.15dvh,25px)}
+ #card[data-game] #mic,#card[data-game] #actions #sigh{font-size:14px}
+ #end h2{font-size:clamp(28px,min(13vw,14dvh),70px)}
+ #end #encore{margin-top:.15em}
+ #end .reset{font-size:18px}
+ #end .play{min-height:42px}
+}
+@media(max-height:400px) and (max-width:680px){
+ #card:not([data-game])[data-phase=ready] #more{position:absolute;bottom:39px;left:0;margin-left:0}
 }

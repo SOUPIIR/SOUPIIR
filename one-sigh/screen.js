@@ -8,7 +8,14 @@ let breathClock=0,cast=null,mode='ready',loop=0,then=0,start=0,last=false,freeze
 let msgTimer=0,loaded=true,requestedByKeyboard=false,hot=0;
 const track=score(),surface=$('#crowd');
 let accelerator=null,slow=0,quality=1;
-const sceneLength=()=>noMotion.matches?1.12:crossing;
+const sceneLength=()=>game?(scene===0?3.36:2.48):noMotion.matches?1.12:crossing;
+let game=false,scene=0,pendingAir=null,gameToken=0;
+const more=$('#more'),encore=$('#encore');
+const lines=['Here’s to more room to breathe.','More overdressing.','Less gravity.','More double takes.','Less small talk.','More night swimming.','More dancing on Tuesdays.','One more.','Happy 2027.'];
+const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','Two giant wings carry a small figure. Move up to lift it.','An eye follows your pointer. Drag to move it.','Two profiles exchange a red breath. Move a finger to steer it.','A jellyfish pulses in the dark. Slide to steer it.','The cast dances. Slide left or right to turn the dancer.','A small figure balances the moon on a sigh. Move up to lift it.','The figures form the SOUPIIR signature.'];
+const canListen=()=>mode==='ready'||(game&&mode==='after');
+const wantsGame=new URLSearchParams(location.search).get('more')==='1';
+
 function runOriginal(){
  accelerator=null;surface.hidden=true;cast?.useBatch(null);then=0;run()
 }
@@ -73,7 +80,7 @@ if('HTMLMicrophoneElement' in window&&'ontrack' in recovery){
   recovery.ontrack=()=>{
    const mic=recovery.track;
    if(!mic||mic.kind!=='audio'||mic.readyState==='ended'){mic?.stop();micHelp();return}
-   if(!blocked||card.hidden||document.hidden||help.open||input.active||mode!=='ready'){mic.stop();return}
+   if(!blocked||card.hidden||document.hidden||help.open||input.active||!canListen()){mic.stop();return}
    track.hush();input.listen(track.enable(),'',new MediaStream([mic]))
   };
   recovery.onerror=()=>{if(blocked&&!card.hidden&&!document.hidden)micHelp()};
@@ -81,7 +88,11 @@ if('HTMLMicrophoneElement' in window&&'ontrack' in recovery){
  }catch{canRecover=false}
 }
 function labels(){
- const ready=mode==='ready',final=mode==='after';
+ const ready=canListen(),final=!game&&mode==='after';
+ if(game)clock.textContent='0'+(scene+1)+' / 09';
+ more.firstElementChild.textContent=game?'Back to card':'More sighs';
+ more.setAttribute('aria-label',game?'Back to card':'More sighs. Play with nine scenes');
+ if(!input.active)$('#mic').setAttribute('aria-label',game?'Enable mic to play with your breath':'Enable mic for one sigh');
  card.toggleAttribute('data-finale',final);
  $('#sigh').hidden=final;$('#studio').hidden=!final;$('#reset').hidden=!final;
  const recover=blocked&&canRecover&&!input.active&&ready;
@@ -89,8 +100,8 @@ function labels(){
  settings.hidden=!blocked||!ready;guide();
  card.toggleAttribute('data-recover',recover);
  card.dataset.input=ready?(touchMode()?'touch':'mouse'):'';
- promptLine.textContent=!loaded?'Reload the card':queued?'One moment':'or '+action().toLowerCase()+' anywhere';
- $('#sigh').setAttribute('aria-label',loaded&&!queued?'Enter 2027 without a microphone':promptLine.textContent)
+ promptLine.textContent=!loaded?'Reload the card':queued?'One moment':game?action()+' again':'or '+action().toLowerCase()+' anywhere';
+ $('#sigh').setAttribute('aria-label',loaded&&!queued?(game?'Next scene':'Enter 2027 without a microphone'):promptLine.textContent)
 }
 function note(text,delay=0){
  clearTimeout(msgTimer);$('#notice').hidden=!text;$('#message').textContent=text;guide();
@@ -99,7 +110,7 @@ function note(text,delay=0){
 const sources=$('#sources'),choice=$('#inputChoice');
 let preferredMic='',meterLevel=0,lastMicHint='';
 let headset=false;
-function micPrompt(){return headset?'Headset mic on.':''}
+function micPrompt(){return headset?'Headset mic on.':game?'Sigh to change the scene.':''}
 function guide(){
  card.toggleAttribute('data-hint',!$('#notice').hidden||!sources.hidden||!settings.hidden)
 }
@@ -124,7 +135,8 @@ function micState(state,reason){
  const on=state!=='off',live=state==='listening';
  card.dataset.micState=state;
  blocked=!on&&['denied','blocked','unsupported'].includes(reason);
- if(!on){hot=0;cast?.exhale(0);meterLevel=0;$('#meter').style.removeProperty('--level');sources.hidden=true;headset=false;choice.replaceChildren();lastMicHint='';if(reason)preferredMic=''}
+ if(on)stopDemo();
+ if(!on){pendingAir=null;hot=0;cast?.exhale(0);meterLevel=0;$('#meter').style.removeProperty('--level');sources.hidden=true;headset=false;choice.replaceChildren();lastMicHint='';if(reason)preferredMic=''}
  card.dataset.mic=live?'on':'off';
  $('#mic').setAttribute('aria-pressed',String(live));
  $('#mic').setAttribute('aria-label',live?'Mic on. Turn microphone off':on?'Cancel mic activation':'Enable mic for one sigh');
@@ -192,7 +204,15 @@ const input=microphone({
   }
  },
  fire:value=>{
-  if(queued||mode!=='ready'||card.hidden||document.hidden||help.open)return false;
+  if(queued||card.hidden||document.hidden||help.open)return false;
+  if(game){
+   if(mode==='flight'){
+    if(performance.now()-start<sceneLength()*1000-490)return false;
+    pendingAir=value;return true
+   }
+   nextScene(.5,requestedByKeyboard,value);return true
+  }
+  if(mode!=='ready')return false;
   begin(.5,requestedByKeyboard,value);return true
  }
 });
@@ -214,6 +234,60 @@ function reveal(){
  $('#status').textContent='Happy 2027.';
  card.setAttribute('data-wish','')
 }
+function gameCaption(){
+ $('#wish').textContent=lines[scene];$('#status').textContent=alt[scene]
+}
+function landGame(){
+ clearTimeout(failsafe);clearInterval(safetyClock);
+ gameCaption();phase('after');
+ if(last)$('#sigh').focus({preventScroll:true});
+ if(pendingAir!==null){
+  const air=pendingAir,token=gameToken;pendingAir=null;
+  setTimeout(()=>{if(game&&token===gameToken&&mode==='after'&&input.active&&!card.hidden&&!document.hidden)nextScene(.5,false,air)},220)
+ }
+}
+function nextScene(x=.5,keyboard=false,force=null){
+ if(!game||card.hidden||document.hidden||queued||help.open)return;
+ if(mode==='flight'&&(force!==null||performance.now()-start<300))return;
+ if(input.requesting)input.close();
+ const target=(scene+1)%lines.length;
+ if((target===6||target===8)&&!moves.length){
+  const token=++gameToken;queued={x,keyboard,force};labels();
+  prepareMoves().then(()=>{
+   if(token!==gameToken||!game)return;
+   queued=null;nextScene(x,keyboard,force)
+  }).catch(()=>{
+   if(token!==gameToken||!game)return;
+   queued=null;scene=target;nextScene(x,keyboard,force)
+  });
+  return
+ }
+ gameToken++;pendingAir=null;last=keyboard;wind=null;note('');
+ scene=target;track.warm((scene+1)%lines.length);
+ const power=force===null?.55:Math.max(.13,force);
+ cast.startScene(scene,x,power);phase('flight');start=performance.now();then=0;guard();run();
+ try{if(input.active&&noMotion.matches)track.hush();else track.sound(scene,power,input.active,sceneLength())}catch{track.hush()}
+}
+function toggleGame(e){
+ if(!cast||!loaded)return;
+ stopDemo();release();clearTimeout(clockTimer);
+ game=!game;$('#return').textContent=game?'Back to game':'Back to the card';scene=0;wind=null;pendingAir=null;previewing=false;
+ card.classList.remove('dark');card.toggleAttribute('data-game',game);
+ card.removeAttribute('data-wish');lift.style.removeProperty('transform');
+ card.hidden=false;end.hidden=true;
+ document.documentElement.classList.remove('screening');theme.content=paperColor;
+ if(!game){resetScene();viewport();if(!e?.detail)more.focus({preventScroll:true});return}
+ // Enter at the completed year, so the first extra sigh gets a new scene.
+ track.warm(1);prepareMoves().catch(()=>{});
+ cast.startScene(0,.5,.5);start=performance.now()-6000;then=0;last=false;
+ gameCaption();phase('after');viewport();run();
+ if(!e?.detail)$('#mic').focus({preventScroll:true})
+}
+more.onclick=toggleGame;
+encore.onclick=e=>{
+ if(!game){toggleGame(e);return}
+ goBack();nextScene(.5,!e.detail)
+};
 function enterMovie(){
  if(mode!=='flight'||card.hidden||document.hidden)return;
  clearTimeout(failsafe);clearInterval(safetyClock);
@@ -243,7 +317,7 @@ function guard(){
  failsafe=setTimeout(()=>{
    if(mode!=='flight'||document.hidden||card.hidden)return;
    cancelAnimationFrame(loop);loop=0;then=0;
-   try{render(performance.now())}finally{if(mode==='flight')enterMovie()}
+   try{render(performance.now())}finally{if(mode==='flight'){if(game)landGame();else enterMovie()}}
  },Math.max(100,sceneLength()*1000+120-elapsed));
 }
 function run(){if(mode!=='ready'&&!loop&&!document.hidden&&!card.hidden&&cast)loop=requestAnimationFrame(render)}
@@ -256,15 +330,20 @@ function render(ms){
  then=ms;
  // Hold the final tableau just long enough to read the wish.
  const real=Math.max(0,elapsed);
- const time=noMotion.matches?10:real*1.22+Math.max(0,real-.81)*1.57;
+ const time=noMotion.matches?10:game&&scene!==0?real*1.29:real*1.22+Math.max(0,real-.81)*1.57;
+ if(game){
+  card.classList.toggle('dark',cast.isDark(time));
+  if(mode==='flight'&&(real>=sceneLength()||noMotion.matches))landGame()
+ }else{
  if(mode==='flight'&&real>.31&&clock.textContent!=='00:00:00'){
   clock.textContent='00:00:00';$('#year').setAttribute('aria-label','2027')
  }
  if(mode==='flight'&&(real>=resolveYear||noMotion.matches))reveal();
+  if(mode==='flight'&&real>=sceneLength()){enterMovie();return}
+ }
  if(!noMotion.matches&&mode==='flight'&&time>.38&&dt>.057&&dt<.20)slow++;
  else slow=Math.max(0,slow-.4);
  if(slow>=7&&quality>.68&&Math.max(w,h)>1024){quality*=.817;slow=0;viewport()}
- if(mode==='flight'&&real>=sceneLength()){enterMovie();return}
  if(wind&&ms>wind.until)wind=null;
  const gpu=cast.shot(view,w,h,(ms-breathClock)*.001,time,wind,Math.min(.075,dt),noMotion.matches);
  if(surface.hidden===gpu)surface.hidden=!gpu;
@@ -273,6 +352,8 @@ function render(ms){
 }
 function begin(x=.5,keyboard=false,force=null){
  if(card.hidden||document.hidden||queued||help.open)return;
+ if(game){nextScene(x,keyboard,force);return}
+ stopDemo();
  if(mode==='after'){play();return}
  if(mode==='flight')return;
  if(!loaded){location.reload();return}
@@ -300,7 +381,7 @@ function begin(x=.5,keyboard=false,force=null){
 }
 $('#mic').onclick=e=>{
  if(input.active){input.close();return}
- if(mode!=='ready'||queued)return;
+ if(!canListen()||queued)return;
  if(blocked){micHelp();return}
  requestedByKeyboard=e.detail===0;
  track.hush();input.listen(track.enable(),preferredMic)
@@ -341,22 +422,23 @@ $('#sound').onclick=()=>{
 };
 window.addEventListener('keydown',e=>{
  if(card.hidden||help.open)return;
- if(e.key==='Escape'){if(input.active)input.close();return}
+ if(e.key==='Escape'){if(input.active)input.close();else if(game)toggleGame();return}
  if((e.key===' '||e.key==='Enter')&&!e.target.closest?.(controls)&&!e.repeat){e.preventDefault();begin(.5,true)}
 });
 function resetScene(){
  if(input.active)input.close();
  note('');previewing=false;surface.hidden=true;clearTimeout(failsafe);clearInterval(safetyClock);
  queued=null;card.removeAttribute('data-wish');phase('ready');midnight();
- frame.style.visibility='hidden';still.hidden=false;breathClock=performance.now();wind=null;track.hush();$('#status').textContent=''
+ frame.style.visibility='hidden';still.hidden=false;breathClock=performance.now();wind=null;track.hush();$('#status').textContent='';startDemo()
 }
-function release(){if(help.open)help.close();clearTimeout(failsafe);clearInterval(safetyClock);input.close();cancelAnimationFrame(loop);loop=0;track.hush();queued=null;cast?.releasePoint();labels()}
+function release(){stopDemo();gameToken++;pendingAir=null;if(help.open)help.close();clearTimeout(failsafe);clearInterval(safetyClock);input.close();cancelAnimationFrame(loop);loop=0;track.hush();queued=null;cast?.releasePoint();labels()}
 function restoreCard(){
+ if(game){start=performance.now()-6000;then=0;last=false;landGame();viewport();run();return}
  if(mode==='ready')resetScene();
  else{finishFlight();then=0;start=performance.now()-6000;run()}
  viewport()
 }
-window.addEventListener('resize',viewport);
+window.addEventListener('resize',()=>{if(demoFrame)stopDemo();viewport()});
 window.addEventListener('pagehide',release);
 window.addEventListener('pageshow',()=>{run();guard()});
 window.addEventListener('blur',()=>{if(card.dataset.mic==='on'&&document.hidden)input.close()});
@@ -365,6 +447,70 @@ document.addEventListener('visibilitychange',()=>{
  else if(!card.hidden){if(freeze&&mode!=='ready')start+=performance.now()-freeze;freeze=0;viewport();guard()}
 });
 noMotion.addEventListener?.('change',viewport);
+// The mouth makes one silent attempt. No microphone request or sound on load.
+const demo=$('#demo');
+let demoSheet=null,demoFrame=0,demoMove=null;
+function stopDemo(){
+ cancelAnimationFrame(demoFrame);demoFrame=0;demo.hidden=true;
+ demoMove?.cancel();demoMove=null
+}
+function startDemo(){
+ if(!demoSheet||noMotion.matches||input.active||document.hidden||card.hidden||game||mode!=='ready')return;
+ stopDemo();
+ const ctx=demo.getContext('2d'),rate=Math.min(devicePixelRatio||1,2);
+ const W=card.clientWidth,H=card.clientHeight,side=still.offsetWidth;
+ const to=$('.reel').getBoundingClientRect();
+ const cx=W*.5,cy=H*(W/H<=1.064?.452:.408)-side*.026;
+ const tx=to.left+to.width*.47,ty=to.bottom-to.height*.035;
+ const portrait=W/H<=1.064;
+ demo.width=Math.round(W*rate);demo.height=Math.round(H*rate);
+ const rng=randomSource(7727);
+ const group=Array.from({length:34},(_,i)=>({
+   u:rng(),a:TWOPI*rng(),delay:i*.009+(.065*rng()),twist:rng()*1.75-1,
+   row:Math.floor(rng()*8),pose:Math.floor(rng()*18),z:rng()
+ })).sort((a,b)=>a.z-b.z);
+ const light=make(18*64,8*64),ink=light.getContext('2d');
+ ink.drawImage(demoSheet,0,0,light.width,light.height);
+ ink.globalCompositeOperation='source-in';ink.fillStyle=paper;ink.fillRect(0,0,light.width,light.height);
+ // A very small push in on the intake. The cast leaves the opening in depth.
+ const t0=performance.now();
+ const jam=slot.getAnimations?.()[0];if(jam)jam.currentTime=0;
+ demoMove=still.animate([
+  {transform:'perspective(840px) translateZ(0px)',offset:0},
+  {transform:'perspective(840px) translateZ(46px)',offset:.33,easing:'ease-in-out'},
+  {transform:'perspective(840px) translateZ(-23px)',offset:.62,easing:'ease-in-out'},
+  {transform:'perspective(840px) translateZ(0px)',offset:1}
+ ],{duration:2220,easing:'linear'});
+ let thenDemo=0;
+ function draw(ms){
+  const t=(ms-t0)*.001;
+  if(mode!=='ready'||game||input.active||document.hidden||card.hidden||noMotion.matches||t>2.25){stopDemo();return}
+  demoFrame=requestAnimationFrame(draw);
+  if(t<.68||ms-thenDemo<24)return;
+  thenDemo=ms;
+  demo.hidden=false;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,demo.width,demo.height);
+  for(const p of group){
+   const f=(t-.68-p.delay)/(.82+.21*p.u);
+   if(f<=0||f>=1)continue;
+   const arc=Math.sin(PI*f),depth=1/(1.42-.9*arc*p.z);
+   const phi=p.a+f*2.35;
+   const flow=arc*side*(.04+.033*depth)*Math.sin(phi);
+   const X=mix(cx+(p.u-.5)*side*.135,tx,f)+(portrait?.158:.062)*side*arc+flow;
+   const Y=mix(cy,ty,f)-(portrait?.004:.203)*side*arc+arc*side*.075*Math.cos(phi);
+   const scale=side*(.014+.039*p.z)*depth*(.51+arc*.77);
+   const a=p.a+f*4.2*p.twist,co=rate*Math.cos(a),si=rate*Math.sin(a);
+   ctx.setTransform(co,si,-si,co,rate*X,rate*Y);
+   const frame=(p.pose+Math.floor(f*15))%18;
+   const darkness=Math.hypot((X-cx)/side,(Y-cy)/side);
+   const white=darkness>(portrait?.052:.07)&&darkness<(portrait?.318:.34);
+   const atlas=white?light:demoSheet,n=atlas.width/18;
+   ctx.globalAlpha=smooth(f/.18)*smooth((1-f)/.24)*(.57+.43*p.z);
+   ctx.drawImage(atlas,frame*n,p.row*n,n,n,-scale*.5,-scale*.54,scale,scale)
+  }
+ }
+ demoFrame=requestAnimationFrame(draw)
+}
+
 async function prepare(){
  try{
   breathClock=performance.now();const sheet=new Image();sheet.src='media/air.webp';
@@ -373,6 +519,8 @@ async function prepare(){
   tryAccelerator(sheet);
   if(!accelerator)await created.cacheArt();
   viewport();
+  demoSheet=sheet;more.hidden=encore.hidden=false;
+  if(!queued&&!card.hidden){if(wantsGame)toggleGame({detail:1});else startDemo()}
   if(queued&&!card.hidden&&!document.hidden){const {x,keyboard,force}=queued;queued=null;begin(x,keyboard,force)}
  }catch(e){
   const committed=!!queued;
