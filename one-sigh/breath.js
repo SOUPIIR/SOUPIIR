@@ -167,11 +167,12 @@ function microphone({state,meter,fire,nudge}){
 }
 function score(){
  // Two edits for each image, alternating on repeat. Preload only the next cut.
- const files=Array.from({length:14},(_,i)=>'media/sigh'+(i||'')+'.mp3?v=10');
+ const files=Array.from({length:18},(_,i)=>'media/sigh'+(i||'')+'.mp3?v=10');
  let context=null,muted=false,channel=null,gain=null,ticket=0;
  const spare=document.querySelector('#air');
- const count=new Uint8Array(7),bytes=[],buffers=[];
- const next=i=>i+7*(count[i]%2);
+ const cues=[[0,7],[1,8],[2,9],[3,10],[14,15],[4,11],[5,12],[16,17],[6,13]];
+ const count=new Uint8Array(cues.length),bytes=[],buffers=[];
+ const next=i=>cues[i][count[i]%2];
  function load(i){
   if(muted)return;
   if(!bytes[i])bytes[i]=fetch(files[i],{credentials:'same-origin'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);

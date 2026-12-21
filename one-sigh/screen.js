@@ -2,8 +2,8 @@
 const frame=$('#scene'),view=frame.getContext('2d',{alpha:false,willReadFrequently:true}),still=$('#still'),promptLine=$('#prompt');
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)'),tapDevice=matchMedia('(pointer:coarse)');
 const make=(w,h)=>{const a=document.createElement('canvas');a.getContext('2d',{willReadFrequently:true});a.width=w;a.height=h;return a};
-const lines=['Here’s to more room to breathe.','More overdressing.','Less gravity.','More double takes.','More night swimming.','More dancing on Tuesdays.','Happy 2027.'];
-const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','Two giant wings carry a small figure. Move up to lift it.','An eye follows your pointer. Tap to blink.','A jellyfish pulses in the dark. Slide to steer it.','The cast dances. Slide left or right to turn the dancer.','The figures form the SOUPIIR signature.'];
+const lines=['Here’s to more room to breathe.','More overdressing.','Less gravity.','More double takes.','Less small talk.','More night swimming.','More dancing on Tuesdays.','One more.','Happy 2027.'];
+const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','Two giant wings carry a small figure. Move up to lift it.','An eye follows your pointer. Tap to blink.','Two profiles exchange a red breath. Move a finger to steer it.','A jellyfish pulses in the dark. Slide to steer it.','The cast dances. Slide left or right to turn the dancer.','A small figure balances the moon on a sigh. Move up to lift it.','The figures form the SOUPIIR signature.'];
 const finale=lines.length-1;
 let breathClock=0,cast=null,mode='ready',current=-1,loop=0,then=0,start=0,last=false,freeze=0,wind=null,dpr=1,w=0,h=0,queued=null;
 let msgTimer=0,loaded=true,requestedByKeyboard=false,hot=0;
@@ -125,7 +125,7 @@ function viewport(){
 let failsafe=0,safetyClock=0;
 function finishFlight(){
   clearTimeout(failsafe);clearInterval(safetyClock);
-  $('#wish').textContent=lines[current];phase('after');$('#status').textContent=current===5&&pass%2===0?'Two dancers turn in counterpoint. Slide to turn them.':alt[current];
+  $('#wish').textContent=lines[current];phase('after');$('#status').textContent=current===6&&pass%2===0?'Two dancers turn in counterpoint. Slide to turn them.':alt[current];
   if(input.active&&current===finale)note('Sigh again to start over.');
   if(pickup!==null)pickupTimer=setTimeout(()=>{
    if(input.active&&mode==='after'&&!card.hidden&&!document.hidden)begin(.5,false,pickup)
@@ -162,7 +162,7 @@ function render(ms){
  if(!noMotion.matches&&mode==='flight'&&time>.38&&dt>.057&&dt<.20)slow++;
  else slow=Math.max(0,slow-.4);
  if(slow>=7&&quality>.68&&Math.max(w,h)>1024){quality*=.817;slow=0;viewport()}
- if(mode==='flight')card.classList.toggle('dark',current===4||current===3&&time>1.3||current===5&&time<1.27);
+ if(mode==='flight')card.classList.toggle('dark',cast.isDark(time));
  if(time>sceneLength()&&mode==='flight')finishFlight();
  if(wind&&ms>wind.until)wind=null;
  const gpu=cast.shot(view,w,h,(ms-breathClock)*.001,time,wind,Math.min(.075,dt),noMotion.matches);
@@ -176,7 +176,7 @@ function begin(x=.5,keyboard=false,force=null){
  note('');
  if(!loaded){location.reload();return}
  if(!cast){track.enable();queued={x,keyboard,force};labels();return}
- if(current===4&&!moves.length){
+ if(current===5&&!moves.length){
   if(queued)return;
   const wait=++token;queued={x,keyboard,force};labels();
   prepareMoves().then(()=>{if(token===wait&&!card.hidden){queued=null;begin(x,keyboard,force)}})

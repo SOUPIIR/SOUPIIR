@@ -88,7 +88,7 @@ function company(cover,sheet,canvas){
  function setForce(amount){pressure=clamp(amount)}
  function startScene(next,x=.5,power=.52,clock=0){
   if(next===0){seed(++take,x);breath=0}
-  index=next;pressure=power;axis=x<.5?-1:1;
+  index=next;orbit=velocity=0;pressure=power;axis=x<.5?-1:1;
   for(let p of persons){
    p.oldx=p.displayX??.5;p.oldy=p.displayY??.45;p.oldsize=p.displaySize||.013;p.oldturn=p.displayAngle||0;
    p.oldtint=p.tint||0;p.oldalpha=p.opacity??1;p.dx=p.dy=p.vx=p.vy=0
@@ -240,6 +240,177 @@ function company(cover,sheet,canvas){
   }
   return {X:cx+s*(x*co-y*si+lean*.59),Y:cy+s*(x*si+y*co+lift-.013),angle,size:s*z*p.s,tint,opacity}
  }
+ // Faces in profile, in coordinates relative to the space between the mouths.
+ // Sample each curve once. The leading edge stays sharp while the crowd
+ // drifts away from the back of each head.
+ function pair(){
+  const points=[],rng=randomSource(260127);
+  function stroke(x,y,nodes){
+   for(const [x1,y1,x2,y2,x3,y3,n,depth] of nodes){
+    for(let i=0;i<n;i++){
+     const v=(i+rng())/n,u=1-v;
+     const at=(a,b,c,d)=>u*u*u*a+3*u*u*v*b+3*u*v*v*c+v*v*v*d;
+     points.push({x:at(x,x1,x2,x3),y:at(y,y1,y2,y3),d:depth})
+    }
+    x=x3;y=y3
+   }
+  }
+  // temple, brow, bridge, tip, philtrum, two lips, chin, throat
+  stroke(-.429,-.311,[
+   [-.314,-.33,-.225,-.295,-.212,-.202,70,.30],
+   [-.205,-.161,-.193,-.156,-.202,-.132,26,.27],
+   [-.215,-.097,-.167,-.066,-.141,-.032,34,.286],
+   [-.129,-.014,-.15,-.007,-.172,-.005,16,.22],
+   [-.192,.001,-.17,.029,-.152,.038,16,.16],
+   [-.139,.046,-.137,.057,-.175,.062,17,.08],
+   [-.137,.068,-.142,.091,-.173,.096,17,.08],
+   [-.205,.102,-.146,.146,-.194,.171,31,.24],
+   [-.214,.182,-.256,.169,-.296,.15,28,.19],
+   [-.335,.129,-.362,.247,-.322,.328,53,.13]
+  ]);
+  const face=points.length;
+  for(let i=face;i<800;i++){
+   const j=points[Math.floor((i-face)/(800-face)*face)];
+   const y=j.y,bow=Math.sqrt(Math.max(0,1-((y+.073)/.277)**2));
+   const width=y<.147?j.x+.405+.176*bow:.142+.072*(y-.147);
+   const max=Math.min(.403,Math.max(.048,width));
+   const near=(i%3===0);
+   const d=near?.02+rng()*.042:(.07+.87*rng()**1.25)*max;
+   points.push({x:j.x-d,y:j.y+(rng()-.5)*d*.26,d})
+  }
+  for(let i=0;i<87;i++){
+   const theta=(i+.5)/87*Math.PI;
+   points.push({x:-.391-.14*Math.sin(theta)+.057*Math.cos(theta),y:-.078+.2*Math.cos(theta),d:.22+rng()*.079})
+  }
+  return {face,points}
+ }
+ let profiles=null;
+ function duetModel(w,h,dt,reduced,aim){
+  profiles??=pair();
+  if(!reduced)stride+=dt*(.94+.28*pressure+.8*breath);
+  const a=stride*1.77;
+  const s=Math.min(w*1.104,h*.755);
+  const pull=aim?clamp(focus.x*1.52-.26):.5+.47*Math.sin(a);
+  lean=mix(lean,pull,clamp(dt*7));
+  gust=mix(gust,aim?(.43-focus.y)*.37:0,clamp(dt*9));
+  const pulse=reduced?.6:Math.cos(a);
+  return {a,s,pulse,x:reduced?.5:lean,tilt:.034*Math.cos(a*.81),gust}
+ }
+ function exchange(p,model,cx,cy,now){
+  const k=p.i,{a,s,pulse,x,tilt,gust}=model;
+  let u,v,angle=p.phase+.12*Math.cos(p.phase+now),size,opacity=1,tint=0;
+  if(k<1774){
+   const side=k%2?-1:1,idx=k>>1,pt=profiles.points[idx];
+   const edge=idx<profiles.face;
+   const head=side===1?1:.91;
+   const puff=(side*pulse*.5+.5)+breath;
+   const lips=Math.exp(-((pt.y-.064)**2)/.0011);
+   const shift=side*tilt;
+   u=pt.x+shift*(pt.y-.064)+.017*puff*lips+.005*Math.cos(a+.6*side);
+   v=(pt.y-.064)*head+.009*side+.008*Math.sin(a*.84)*side;
+   if(!edge){
+    const t=pt.d;
+    u+=.12*t*Math.sin(1.82*a+p.phase);
+    v+=t*(.068*Math.sin(3*a+p.a)+p.omega*.14);
+    size=.028+Math.min(.115,t*.86)+.012*p.delay;opacity=1-.29*t
+   }else{
+    size=.017+.006*p.delay;
+    u-=.002*p.delay;
+    v+=.0014*p.omega
+   }
+   u*=side
+  }else{
+   // A narrow current changes direction between the two mouths.
+   const i=k-1774, strand=i%5;
+   const j=((i/253)+.34*Math.sin(a)+.11*strand+1)%1;
+   const wave=Math.sin(j*PI),core=.021+.055*Math.exp(-((j-x)**2)/.034);
+   const path=TWOPI*(j*1.1-.29*strand)+a*1.6;
+   u=(j-.5)*.303;
+   v=(2*j-1)*(.009+.008*Math.sin(.84*a))+
+    wave*(gust+.012*Math.sin(3.3*a+j*5.7)+core*(.7*Math.sin(path)+.3*p.omega));
+   size=.022+wave*(.014+.018*core*10);
+   angle=PI*.5+.81*Math.cos(path)+.33*p.omega;
+   tint=p.depth>.68?8:p.depth>.21?5:6;
+   opacity=.72+.27*p.delay
+  }
+  return {X:cx+u*s,Y:cy+(v+.056)*s,angle,size:s*size*p.s,opacity,tint}
+ }
+ // The moon sits on an elastic column of air. The plume reaches the lower
+ // tangent of the moving sphere and the acrobat counterbalances it.
+ let orbit=0,velocity=0;
+ function rigMoon(w,h,dt,reduced,aim){
+  const s=Math.min(.966*w,.511*h);
+  let dy=aim?clamp(1.04-1.6*focus.y):0;
+  if(!reduced){
+   stride+=dt*(.93+.26*pressure+.77*breath);
+   const target=.023*Math.sin(stride*2.7)+.045*dy+.133*breath;
+   const step=Math.min(.052,dt);
+   velocity+=((target-orbit)*91-10*velocity)*step;
+   orbit+=velocity*step;
+   lean=mix(lean,aim?.38*(focus.x-.5):.032*Math.sin(stride*1.68),clamp(dt*5));
+  }
+  const mx=lean+orbit*.07,my=-.146-orbit,rad=.295+.008*Math.cos(2.7*stride);
+  const a=stride*.218+(take%2?PI:0);
+  return {s,mx,my,rad,a}
+ }
+ function balance(p,model,cx,cy,now){
+  const {s,mx,my,rad,a}=model,k=p.i;
+  let x,y,size,tint=1,opacity=1,angle=p.phase+.23*Math.cos(p.phase+now);
+  if(k<1590){
+   // Fibonacci sampling avoids bunching at either pole. The visible limb
+   // holds still against a slow internal rotation, even on a small screen.
+   const h=2*(k+.5)/1590-1;
+   const m=Math.sqrt(1-h*h),phi=2.39996323*k+a;
+   const u=m*Math.cos(phi),z=m*Math.sin(phi);
+   x=mx+rad*(u*.947-h*.321);
+   y=my+rad*(h*.947+u*.321);
+   const light=(-u*.63-h*.36+z*.68);
+   const ridge=.5+.24*Math.cos(9*u+4*z)*Math.sin(11*h+6*u)+.21*Math.sin(12*z+u);
+   const front=smooth((z+.23)/.33);
+   const value=clamp(.65+.38*light+.44*(ridge-.6));
+   opacity=.04+.93*front*value+.55*(1-smooth(Math.abs(z)/.28));
+   size=.029+.049*value+.014*p.delay;angle+=a;
+  }else if(k<1740){
+   const j=(k-1590+p.delay)/150;
+   x=mx+rad*Math.cos(j*TWOPI);y=my+rad*Math.sin(j*TWOPI);
+   size=.016+.012*p.delay;angle=j*TWOPI;opacity=.54+.42*p.depth
+  }else if(k<1827){
+   const t=((k-1740+p.delay)/87+now*.99)%1;
+   const wave=Math.sin(PI*t);
+   x=mix(.003,mx*.8,t)+wave*(.006*Math.sin(14*t-now*5)+.009*p.omega)+p.omega*t**4*.027;
+   y=mix(.262,my+rad,t);
+   size=.009+.005*p.delay+.008*t;opacity=.29+.5*p.depth;angle=.2*p.omega
+  }else if(k<1990){
+   // A tiny figure in vermilion, leaning back on two planted feet.
+   const j=k-1827,side=j%2?1:-1;
+   const off=mx*.26;
+   if(j<26){
+    const r=Math.sqrt(p.depth);
+    x=-.003+.015*r*Math.cos(p.a);y=.284+.017*r*Math.sin(p.a);
+    size=.022
+   }else if(j<78){
+    const t=(j-26)/51;
+    x=off*t-.011*Math.sin(PI*t)+(.016-.006*t)*p.omega;
+    y=.297+t*.075;size=.027;angle=p.omega*.55
+   }else if(j<114){
+    const t=(j-78)/35;
+    x=off*.57*t+side*(.018+.016*Math.sin(PI*t)+.014*t);
+    y=.305+t*.054;size=.018;angle=side*.51
+   }else{
+    const t=(j-114)/48;
+    x=off*(1-t)+side*(.005+t*.024)+.011*Math.sin(t*PI)+.007*t**8;
+    y=.364+t*.096;size=.021-.007*t+.006*t**9;angle=-side*.3
+   }
+   tint=p.depth<.26?5:8;
+  }else{
+   x=.104*p.omega;y=.465+.004*p.omega*p.delay;
+   size=.012+p.depth*.005;opacity=.56*(1-Math.abs(p.omega));angle=1.57
+  }
+  return {X:cx+s*x,Y:cy+s*y,angle,size:size*s*p.s,tint,opacity:clamp(opacity)}
+ }
+ // Cut to the inverse stock once per scene, on its own sound accent.
+ const cuts=[0,1.23,1.41,1.30,1.14,1.54,1.27,1.32,1.01];
+ function isDark(time){return index>0&&!!((index&1)^(time<cuts[index]))}
  function stageSetup(w,h,clock,elapsed,dt,reduced,manualTime){
    const {upright,unit}=layout(w,h);
    const cx=w*.5,cy=h*(upright?.41:.391),scale=Math.min(w,h);
@@ -248,7 +419,7 @@ function company(cover,sheet,canvas){
    const aim=focus&&clock<focus.expires;
 
    breath=reduced?0:mix(breath,live,clamp(dt*(live>breath?11:3.6)));
-   const model=index===2?rigWing(w,h,dt,reduced,aim):index===4?rigMedusa(w,h,dt,reduced,aim):index===1?runway(upright,w,h,dt,reduced,aim):null;
+   const model=index===4?duetModel(w,h,dt,reduced,aim):index===7?rigMoon(w,h,dt,reduced,aim):index===2?rigWing(w,h,dt,reduced,aim):index===5?rigMedusa(w,h,dt,reduced,aim):index===1?runway(upright,w,h,dt,reduced,aim):null;
    const radius=Math.min(w*.417,h*(upright?.244:.243)), span=Math.min(.457*w,.52*h);
    if(index===3){
     const shift=(clock*1.03)%5.1,travel=smooth((shift-.53)/.115)-smooth((shift-1.42)/.168);
@@ -259,7 +430,7 @@ function company(cover,sheet,canvas){
    const auto=(elapsed+3.82)%5.07;
    const close=Math.min(Math.abs(auto-2.6),Math.abs(clock-lastBlink-.12),Math.abs((elapsed%10.14)-4.343)*1.55);
    const blink=reduced?1:.035+.965*smooth(close/.175);
-   if(index===5){
+   if(index===6){
      if(!reduced){rotor+=dt*(1.84+pressure*.81+breath*3.4);
       if(aim){turn=mix(turn,clamp(focus.x)*24,clamp(dt*19));skew=turn}
       else{turn=mix(turn,12-11.94*Math.cos(rotor),clamp(dt*7));skew=turn}
@@ -271,8 +442,10 @@ function company(cover,sheet,canvas){
   const {upright,cx,cy,scale,radius,span,blink,unit}=ctx;
   let X=cx,Y=cy,angle=p.tilt+.41*Math.cos(p.phase+now*.76),size=radius*.067*p.s,opacity=1,tint=0;
   let k=p.i,norm=k/2027,f=p.phase,scatter=0
+  if(index===4)return exchange(p,ctx.model,cx,cy,now);
+  if(index===7)return balance(p,ctx.model,cx,cy,now);
   if(index===2)return aerial(p,ctx.model,cx,cy);
-  if(index===4)return medusa(p,ctx.model,cx,cy);
+  if(index===5)return medusa(p,ctx.model,cx,cy);
   if(index===1){
    // COUTURE. The cloth travels backwards from the shoulder in waves.
    // The front edge of the train clips the torso, never the moving feet.
@@ -330,6 +503,7 @@ function company(cover,sheet,canvas){
     tint=v<.12||v>.89?6:v<.25&&layer===3?7:v<.48&&layer<2?8:5;
     if(u<.11&&v>.34)tint=0;
    }
+   tint=tint===0?1:tint===7?6:tint===6?5:tint;
    X=cx+length*(x+(upright?.095:.16));Y=cy+length*y;size=length*z*p.s;
    scatter=.0012*length
   }else if(index===3){
@@ -357,7 +531,7 @@ function company(cover,sheet,canvas){
      opacity*=smooth((v-top+.025)/.056)*smooth((btm-v+.018)/.05)*smooth((blink-.09)/.3)
    }
    X=cx+span*(u-v*tilt);Y=cy+span*(v+u*tilt);scatter=.005*span;
-  }else if(index===5){
+  }else if(index===6){
    // Preserve the silhouette and original chromatic accents throughout a turn.
    const duet=(take%2===1),mirror=duet&&k%2;
    let phase=mirror?24-skew:skew;
@@ -399,13 +573,27 @@ function company(cover,sheet,canvas){
    dy=scale*(.24*Math.cos(phi)*strength+(.5-z)*(.58-.4*q)-.08);
    rotate=phi;sz=scale*.048*p.s*(.4+1.65*z*z);
    if(p.i>=862&&q>.31&&q<.5)tint=5
+  }else if(index===4){
+   // The eyelids split. The red filament escapes between them.
+   const side=p.i%2?-1:1;
+   const path=(p.i%19)*.158;
+   dx=scale*side*(.04+(.018+.48*z)*Math.cos(PI*q+path*.17));
+   dy=scale*(.29*Math.sin(a)*Math.cos(q*PI)+.086*axis*Math.sin(path-5*q));
+   rotate=side*(1.68*PI*q+z);sz=scale*(.019+.056*z*z)*p.s
+  }else if(index===7){
+   // A narrow updraft opens into a disc.
+   const column=.027+.36*smooth((q-.38)/.4);
+   const phi=a+q*(2.3+3*z);
+   dx=scale*column*Math.cos(phi)*p.r;
+   dy=scale*((.63-1.42*q)*strength+.24*(z-.5)+column*Math.sin(phi)*p.r);
+   rotate=phi;sz=scale*.041*p.s*(.44+z)
   }else if(index===3){
    // Iris passes the lens. The entire silhouette vanishes behind the lid.
    let phi=Math.atan2(sy-cy,sx-cx)-2.4*q;
    let depth=1/(.064+Math.abs(q-.4-z*.18)*3.11);
    dx=span*.38*depth*r*Math.cos(phi)*strength;dy=span*.38*depth*r*Math.sin(phi)*strength;
    rotate=phi+.88;sz=scale*.025*p.s*depth;
-  }else if(index===5){
+  }else if(index===6){
    // Bring the bell edge-on, then spin it down into the dancing silhouette.
    let phi=7.8*q*strength+a+z*.86,b=(.49-z)*scale,c=Math.cos(phi);
    dx=scale*c*(.08+r*.54);dy=b+scale*.081*Math.sin(phi*2);rotate=phi;sz=scale*.047*p.s*(1+.69*Math.sin(phi))
@@ -418,13 +606,13 @@ function company(cover,sheet,canvas){
    dx=side*span*(.033+.476*j)*Math.sin(q*2.12+r*.74);
    dy=span*((.135-.39*arc)*j+.106*Math.sin(12*q+p.a*.84)*j+(.5-z)*.176);
    rotate=side*PI*(.45+q)+p.omega;sz=span*(.024+.046*z*z)*p.s;
-  }else if(index===4){
+  }else if(index===5){
    // The pupil turns into a bell. Thread each orbit through the next.
    const phi=a+.69*Math.cos(4*a+q*3)+q*4.6;
    const ring=.081+.33*r;
    dx=scale*ring*Math.cos(phi)*strength;
    dy=scale*(ring*Math.sin(phi)*(.28+.58*z)+.27*Math.cos(q*PI*2.25+z*2.34)+.046*Math.sin(8*r));
-   rotate=phi;sz=scale*(.016+.039*z)*p.s;tint=z>.37?1:10;
+   rotate=phi;sz=scale*(.016+.039*z)*p.s;tint=p.i<1037?1:tint;
   }else{
    // Ink drawn from left to right with a long loose overshoot.
    const x=moves[25][p.i*3]/255;
@@ -439,17 +627,15 @@ function company(cover,sheet,canvas){
   angle=p.oldturn+q*speed+mid*rotate;
   size=mix(mix(prev,size,q),sz,v);
   opacity=mix(p.oldalpha,opacity,q);opacity=mix(opacity,.45+.55*z,mid);
-  if(q<.5)tint=p.oldtint;
-  if(index===3)tint=time>1.3?1:0;
-  if(index===5)tint=time<1.27?1:tint===1?0:tint;
-  if(index===6&&q>.31)tint=0;
+  if(time<cuts[index])tint=p.oldtint;
+  else if(index===8)tint=0;
   return {X,Y,size,angle,tint,opacity}
  }
  function stamp(g,p,w,h,X,Y,size,angle,light,tint,now,time){
   // A soft exhale unpins the fine edge first. All 2,027 figures return
   // to their own trajectories as the spring relaxes.
   if(breath>.007&&time>(index===0?3.7:2.66)){
-   const loose=breath*(.18+p.depth*p.depth*.93),spread=Math.min(w,h)*loose;
+   const loose=breath*(index===7?.18:index===4?.36:1)*(.18+p.depth*p.depth*.93),spread=Math.min(w,h)*loose;
    const phi=p.a+.69*Math.cos(p.phase+now*1.8)+breath*1.4;
    X+=(X-w*.5)*loose*.165+spread*.102*Math.sin(phi);
    Y+=(Y-h*.41)*loose*.124+spread*(.074*Math.cos(phi)-.084);
@@ -468,14 +654,14 @@ function company(cover,sheet,canvas){
  }
  function playScene(g,w,h,clock,time,wind,dt,reduced,manualTime){
    const now=reduced?0:clock;
-   const black=index===4||index===3&&time>1.30||index===5&&time<1.27;
+   const black=isDark(time);
    if(!activeBatch){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=black?'#101010':paper;g.fillRect(0,0,w,h)}
    const ctx=stageSetup(w,h,clock,time,dt,reduced,manualTime),scale=ctx.scale;
    for(let p of persons){
     let d=tableau(p,w,h,ctx,time,now,dt);
     if(time<3.16)d=transition(p,d,w,h,time,ctx);
     let {X,Y,size,angle,tint,opacity}=d;
-    if(index===6&&time>2.65){
+    if(index===8&&time>2.65){
      const step=Math.min(2,60*dt);
      if(wind||Math.abs(p.dx)+Math.abs(p.dy)>.025){
       let dx=X+p.dx-(wind?.x??-1e4),dy=Y+p.dy-(wind?.y??-1e4),r=Math.hypot(dx,dy)+.01;
@@ -492,7 +678,7 @@ function company(cover,sheet,canvas){
 
  function shot(g,w,h,clock,flight=-1,wind=null,dt=.016,reduced=false,manualTime){
   activeBatch=batch&&(index>0||flight>=1.025)?batch:null;
-  if(activeBatch)activeBatch.start(w,h,index===4||(index===3&&flight>1.3)||(index===5&&flight<1.27));
+  if(activeBatch)activeBatch.start(w,h,isDark(flight));
   const result=draw(g,w,h,clock,flight,wind,dt,reduced,manualTime);
   if(activeBatch)activeBatch.flush();
   return !!activeBatch
@@ -599,5 +785,5 @@ function company(cover,sheet,canvas){
   }
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1
  }
- return {prelude,cacheArt,useBatch,seed,shot,count:targets.length,startScene,setForce,exhale,touch,releasePoint}
+ return {prelude,cacheArt,useBatch,isDark,seed,shot,count:targets.length,startScene,setForce,exhale,touch,releasePoint}
 }
