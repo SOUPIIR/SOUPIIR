@@ -19,13 +19,23 @@ h1{font-size:clamp(1.38rem,2.25vw,3rem);line-height:1.04;font-weight:400;letter-
 .time{font:400 .78em/1.1 Frame,monospace;letter-spacing:-.06em;opacity:.67;margin-left:.1em}
 .play:focus-visible{outline-color:var(--acid)}
 #freeze,.close{width:44px;height:44px;margin-right:-11px}#freeze svg{width:21px;height:21px}
-#cinema{display:grid;place-items:center;background:black}
+html.screening,html.screening body{background:#000;color-scheme:dark;overscroll-behavior:none}
+#cinema{display:grid;place-items:center;background:#000;isolation:isolate}
 #screen{width:min(100%,calc((100dvh - 130px)*2.3745));aspect-ratio:1344/566;display:grid;place-items:center;background:#000}
 #screen video,#screen iframe{display:block;background:#000;width:100%;height:100%;border:0;object-fit:contain;outline:0}
-#screen.embedded{aspect-ratio:16/9;width:min(100%,calc((100dvh - 130px)*16/9))}
+#screen.embedded{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:16/9;width:min(100%,calc((100dvh - 130px)*16/9))}
+/* Keep the iframe seam outside the visible rectangle, even at fractional device scales. */
+#screen.embedded iframe{position:absolute;left:-3px;top:-3px;width:calc(100% + 6px);height:calc(100% + 6px);color-scheme:dark}
+#screen.embedded iframe:fullscreen{inset:0;width:100%;height:100%}
+#screen[data-loading]::after{content:"";position:absolute;pointer-events:none;width:24px;height:24px;border:2px solid #fff3;border-top-color:#fff;border-radius:50%;animation:waiting .9s linear infinite}
+@keyframes waiting{to{transform:rotate(360deg)}}
+#unmute{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:max(var(--mx),env(safe-area-inset-left));min-height:44px;background:black;color:var(--paper);font-size:clamp(14px,1.3vw,20px);letter-spacing:-.03em;gap:.32em}
+#unmute svg{width:1.26em;height:1.26em}
+@media(max-width:365px){#unmute,.filmfoot a.link{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#screen[data-loading]::after{animation:none}}
 .filmhead{top:max(10px,env(safe-area-inset-top))}.filmhead>span{font-size:1.2rem;letter-spacing:-.035em}.filmfoot{bottom:max(14px,env(safe-area-inset-bottom));justify-content:flex-end}
 #problem{position:absolute;left:max(var(--mx),env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}
-#problem a{background:#0b0b0c}
+#problem a{background:#000}
 @media(max-width:520px){#problem a,.filmfoot a{font-size:14px}}
 .close{position:relative}.close:before,.close:after{content:'';position:absolute;width:27px;height:1.5px;background:currentColor;transform:rotate(45deg)}.close:after{transform:rotate(-45deg)}
 #end{display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 140%,#262626 0,transparent 65%)}
