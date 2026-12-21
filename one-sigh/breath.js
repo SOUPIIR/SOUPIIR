@@ -8,7 +8,12 @@ function airFilter(rate,size){
  const stride=Math.max(1,Math.round(rate/8000)),hz=rate/stride;
  const data=new Float32Array(Math.floor(size/stride)),n=data.length;
  const lo=Math.ceil(hz/420),hi=Math.min(Math.floor(hz/68),Math.floor(n/2));
- let veto=0;
+ // A single irregular attack is common at the start of a short breath.
+ // A run of voiced or sibilant frames warrants the longer hold.
+ let veto=0,previous=-1000;
+ function reject(ms,hold){
+  veto=Math.max(veto,ms+(ms-previous<65?hold:34));previous=ms;return false
+ }
  return function allow(ms,samples,spectrum){
   const hzPerBin=rate/size;
   let bass=0,treble=0,low=0,top=0;
@@ -21,7 +26,7 @@ function airFilter(rate,size){
   }
   const concentrated=low>.68*(bass+treble);
   const periodicity=concentrated ? .385 : .51;
-  if(treble>4*bass||top>(concentrated ? .29 : .46)*(bass+treble)){veto=ms+172;return false}
+  if(treble>4*bass||top>(concentrated ? .29 : .46)*(bass+treble))return reject(ms,172);
   let prev=0,total=0;
   for(let i=0,k=0;i<n;i++){
    let x=0;
@@ -35,7 +40,7 @@ function airFilter(rate,size){
    if(lag<lo)continue;
    let dot=0;
    for(let i=lag;i<n;i++)dot+=data[i]*data[i-lag];
-   if(2*dot>periodicity*energy){veto=ms+184;return false}
+   if(2*dot>periodicity*energy)return reject(ms,184);
   }
   return ms>=veto
  }
@@ -47,13 +52,14 @@ function detector(){
  function step(ms,rms,spread,allowed=true){
   const dt=last===null?16:Math.min(50,Math.max(1,ms-last));last=ms;age+=dt;
   if(age<160){
-   baseline.push(rms);
+   // Some inputs start with padded zeroes. They are not room tone.
+   if(rms>.00001)baseline.push(rms);
    baseline.sort((a,b)=>a-b);
-   floor=Math.max(.00022,Math.min(.025,baseline[Math.floor(baseline.length*.23)]));
+   floor=Math.max(.00022,Math.min(.025,baseline[Math.floor(baseline.length*.5)]||.00022));
    return {level:0,ready:false,trigger:false}
   }
   // Quiet rooms can admit a soft first exhalation. Retain the noise
-  // margin on busy inputs, and the same duration, pitch and bandwidth tests.
+  // margin on busy inputs and check duration, pitch and bandwidth.
   const gate=Math.max(.00078*ease,1.84*floor,floor+Math.min(.00115,.00029+floor*.43)*ease);
   const energy=Math.max(0,rms-1.12*floor);
   const ratio=energy/Math.max(.00042,gate-1.12*floor);
