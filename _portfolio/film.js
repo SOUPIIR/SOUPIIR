@@ -430,7 +430,7 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:null,h:null,s:156,r:16/9,title:'Any Notes? — SOUPIIR',src:'/showreel/one-more-cover.webp?v=notes61'};
+const studioReel={id:null,h:null,s:156,r:16/9,title:'Any Notes? — SOUPIIR',src:'/showreel/one-more-cover.webp?v=notes1'};
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
 const reelEntry={n:99991,url:'showreel',title:'Any Notes?',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
@@ -492,7 +492,7 @@ const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
 // A single request for the size currently on screen. The contact strip
 // keeps its own small clips. Posters stay visible until the first decoded frame.
 function previewPaths(card){
- if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=notes61'];
+ if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=notes1'];
  if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
  const n=Number(card.dataset.n);
  if(n>=1000){

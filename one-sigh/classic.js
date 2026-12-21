@@ -31,7 +31,7 @@ function prepareMovie(){
 reviewReady.then(()=>{
  // Only a private invitation can unlock the full film before release.
  if(!FILM.src){
-  FILM.src='/showreel/one-more-preview.mp4?v=notes61';
+  FILM.src='/showreel/one-more-preview.mp4?v=notes1';
   $('#play span').textContent=$('#studio span').textContent='Watch teaser';
   $('#openFilm').textContent='Open teaser ↗';
   movie.setAttribute('aria-label','Teaser')
