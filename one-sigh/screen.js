@@ -23,13 +23,17 @@ function tryAccelerator(sheet){
 const touchMode=()=>tapDevice.matches||navigator.maxTouchPoints&&innerWidth<960;
 const action=()=>touchMode()?'Tap':'Click';
 const now=()=>performance.now()*.001;
+const openingLeft=$('#inhale span:first-child').textContent,openingRight=$('#inhale span:last-child').textContent;
 function labels(){
  const listening=card.dataset.mic==='on';
  const final=mode==='after'&&current===finale;
  $('#sigh').hidden=final;$('#studio').hidden=!final;$('#reset').hidden=!final||listening;$('#mic').hidden=final&&!listening;
  $('#count').textContent=mode==='ready'?'2027':'0'+(current+1)+' / 0'+lines.length;
 
- promptLine.textContent=!loaded?'Reload the card':queued?'One moment':mode==='ready'?(listening?action()+' instead':action()+' as you sigh.'):'Sigh again';
+ const ready=loaded&&!queued&&mode==='ready';
+ card.dataset.input=ready?(touchMode()?'touch':'mouse'):'';
+ promptLine.textContent=!loaded?'Reload the card':queued?'One moment':mode==='ready'?action():'Sigh again';
+ $('#sigh').setAttribute('aria-label',ready?action()+' to start manually':promptLine.textContent);
 }
 function note(text,delay=0){
  clearTimeout(msgTimer);$('#notice').hidden=!text;$('#message').textContent=text;
@@ -43,7 +47,7 @@ function micState(state,reason){
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  $('#micLabel').textContent=!on?'Use mic':state==='request'?'Cancel':'Mic on';
  if(on){
-  note(state==='request'?'Use the mic for each sigh. Nothing recorded.':state==='prep'?'Getting ready…':'Breathe to move it. Sigh to go on.',state==='listening'?4200:0);
+  note(state==='request'?'Use the mic for each sigh. Nothing recorded.':state==='prep'?'Getting ready…':'Just air. No words.',state==='listening'?4200:0);
   if(state==='listening'){
    $('#inhale span:first-child').textContent='Sigh';$('#inhale span:last-child').textContent='now.'
   }
@@ -61,7 +65,7 @@ function micState(state,reason){
     unavailable:'Couldn’t start the mic. '+action()+' to continue.'
   };
   note(reason?hints[reason]||hints.unavailable:'',reason?7200:0);
-  $('#inhale span:first-child').textContent='Take a';$('#inhale span:last-child').textContent='breath.';
+  $('#inhale span:first-child').textContent=openingLeft;$('#inhale span:last-child').textContent=openingRight;
   if(mode==='after')$('#wish').textContent=lines[current]
  }
  labels()

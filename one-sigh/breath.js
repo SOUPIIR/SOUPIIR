@@ -1,11 +1,50 @@
 'use strict';
-// Breath detection uses only short-lived energy estimates. No recording, speech
+// Brief local measurements of spectrum and periodicity. No recording, speech
 // recognition, outbound data or microphone connection to the audio output.
+// Voiced syllables repeat with the pitch of the voice. Look for that pattern
+// in the current window only. Decimate to about 8 kHz, reducing low-frequency bias.
+// Exhaled air is irregular. Reject sustained high sibilants separately.
+function airFilter(rate,size){
+ const stride=Math.max(1,Math.round(rate/8000)),hz=rate/stride;
+ const data=new Float32Array(Math.floor(size/stride)),n=data.length;
+ const lo=Math.ceil(hz/420),hi=Math.min(Math.floor(hz/68),Math.floor(n/2));
+ let veto=0;
+ return function allow(ms,samples,spectrum){
+  const hzPerBin=rate/size;
+  let bass=0,treble=0,low=0,top=0;
+  for(let i=2;i<spectrum.length&&i*hzPerBin<9800;i++){
+   const db=spectrum[i];if(db < -92)continue;
+   const energy=10**(db*.1);
+   if(i*hzPerBin<670)low+=energy;
+   top=Math.max(top,energy);
+   if(i*hzPerBin<3000)bass+=energy;else treble+=energy
+  }
+  const concentrated=low>.68*(bass+treble);
+  const periodicity=concentrated ? .385 : .51;
+  if(treble>4*bass||top>(concentrated ? .29 : .46)*(bass+treble)){veto=ms+172;return false}
+  let prev=0,total=0;
+  for(let i=0,k=0;i<n;i++){
+   let x=0;
+   for(let j=0;j<stride;j++)x+=samples[k++];
+   const y=i?x-.94*prev:0;
+   data[i]=y;prev=x;total+=y*y
+  }
+  let energy=2*total;
+  for(let lag=1;lag<=hi&&total>1e-10;lag++){
+   energy-=data[lag-1]**2+data[n-lag]**2;
+   if(lag<lo)continue;
+   let dot=0;
+   for(let i=lag;i<n;i++)dot+=data[i]*data[i-lag];
+   if(2*dot>periodicity*energy){veto=ms+184;return false}
+  }
+  return ms>=veto
+ }
+}
 function detector(){
  let floor=.0012,last=null,age=0,held=0,rest=0,quiet=0,peak=0,total=0;
  let waiting=false,soft=0,ease=1;
  const baseline=[];
- function step(ms,rms,spread){
+ function step(ms,rms,spread,allowed=true){
   const dt=last===null?16:Math.min(50,Math.max(1,ms-last));last=ms;age+=dt;
   if(age<260){
    baseline.push(rms);
@@ -18,14 +57,18 @@ function detector(){
   const gate=Math.max(.0062*ease,2.38*floor,floor+.0033);
   const energy=Math.max(0,rms-1.19*floor);
   const ratio=energy/Math.max(.001,gate-1.19*floor);
-  const level=spread>.04?clamp(.49*Math.log2(1+ratio)):0;
-  const high=rms>=gate&&spread>.069;
+  const level=allowed&&spread>.04?clamp(.49*Math.log2(1+ratio)):0;
+  const high=allowed&&rms>=gate&&spread>.069;
   const air=level>.064;
   const calm=rms<Math.max(.00116,1.56*floor)||spread<.039;
   if(waiting){
    quiet=calm?quiet+dt:0;
    if(quiet>=284){waiting=false;quiet=held=rest=total=peak=soft=0}
    return {level,ready:true,trigger:false}
+  }
+  if(!allowed){
+   peak=total=held=rest=soft=0;
+   return {level:0,ready:true,trigger:false}
   }
   if(air){soft+=dt;quiet=0}else quiet+=dt;
   let hint=false;
@@ -87,11 +130,12 @@ function microphone({state,meter,fire,nudge}){
    if(context.state!=='running')await context.resume();
    if(id!==session)return;
    source=context.createMediaStreamSource(stream);monitor=context.createAnalyser();
-   monitor.fftSize=1024;monitor.smoothingTimeConstant=.18;
+   monitor.fftSize=2**Math.round(Math.log2(context.sampleRate*.043));monitor.smoothingTimeConstant=.18;
    source.connect(monitor);
    // A silent sink keeps WebKit's analysis graph running. No sidetone.
    if(context.createGain){output=context.createGain();output.gain.value=0;monitor.connect(output);output.connect(context.destination)}
    const level=new Float32Array(monitor.fftSize),spectrum=new Float32Array(monitor.frequencyBinCount),measure=detector();
+   const allow=airFilter(context.sampleRate,monitor.fftSize);
    set('prep');
    function poll(now){
     if(id!==session)return;
@@ -106,8 +150,8 @@ function microphone({state,meter,fire,nudge}){
       if(spectrum[i]>-88)count++;
       if(i*freq<650){if(spectrum[i]>-77)lo++}else if(spectrum[i]>-85)hi++
      }
-     const spread=Math.max(count/Math.floor(4900/freq),Math.min(1,(lo*2+hi)/100));
-     const v=measure(now,rms,spread);
+     const spread=Math.max(count/Math.floor(4900/freq),Math.min(1,(lo*2+hi)*freq/4700));
+     const v=measure(now,rms,spread,rms<.0009||allow(now,level,spectrum));
      if(v.ready&&current==='prep')set('listening');
      meter(v.ready?v.level:0);
      if(v.hint)nudge?.();
