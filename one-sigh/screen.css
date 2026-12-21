@@ -355,14 +355,33 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
  text-align:center;letter-spacing:-.07em;font-variant-numeric:tabular-nums
 }
 #card .short{display:none}
-#card[data-phase=ready] .digits{animation:miss 5.2s infinite}
+/* The last drum keeps catching short of 7 as long as we're waiting.
+   A full turn is -50%. Only a breath or a completed gesture gets there. */
+@media(prefers-reduced-motion:no-preference){
+ #card[data-phase=ready]:not([data-pull]) .digits{
+  animation:miss 3.2s .92s cubic-bezier(.26,.65,.29,1) infinite
+ }
+}
 @keyframes miss{
- 0%,24%,48%,100%{transform:translateY(0)}
- 30%{transform:translateY(-23%)}
- 32%{transform:translateY(-19.5%)}
- 34%,38%{transform:translateY(-22%)}
- 42%{transform:translateY(-.1%)}
- 45%{transform:translateY(-3%)}
+ 0%,100%{transform:translateY(0)}
+ 8%{transform:translateY(-32%)}
+ 11%{transform:translateY(-28%)}
+ 17%{transform:translateY(-38%)}
+ 20%{transform:translateY(-35%)}
+ 25%{transform:translateY(-37%);animation-timing-function:cubic-bezier(.6,0,.92,.6)}
+ 33%{transform:translateY(-12%)}
+ 36%{transform:translateY(-16%)}
+ 40%{transform:translateY(-13%)}
+ 49%{transform:translateY(-36%)}
+ 52%{transform:translateY(-33%)}
+ 58%{transform:translateY(-38%)}
+ 63%{transform:translateY(-35%)}
+ 69%{transform:translateY(-38%)}
+ 72%{transform:translateY(-36%);animation-timing-function:cubic-bezier(.66,.02,.9,.42)}
+ 82%{transform:translateY(0)}
+ 86%{transform:translateY(-5%)}
+ 91%{transform:translateY(0)}
+ 95%{transform:translateY(-1.5%)}
 }
 #card[data-phase=flight] #cue,#card[data-phase=flight] #actions{opacity:0;visibility:hidden}
 #card[data-phase=flight] #guidance{display:none}
@@ -517,7 +536,6 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card[data-phase=ready]{touch-action:pinch-zoom}
 #card[data-phase=ready] #cue{letter-spacing:-.052em;line-height:1.12}
 #card[data-phase=ready] #actions #sigh{color:#383838;min-height:38px;letter-spacing:-.018em}
-#card[data-phase=ready] .digits{animation:none}
 #card[data-phase=ready] #actions #mic{font-weight:460;letter-spacing:-.03em}
 #card #actions #mic{transition:transform .19s cubic-bezier(.2,.8,.2,1)}
 #card #actions #mic:active{transform:scale(.953);transition-duration:.065s}

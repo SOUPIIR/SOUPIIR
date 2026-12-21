@@ -17,7 +17,7 @@ const canListen=()=>mode==='ready'||game;
 const moveHint=$('#moveHint'),cue=$('#cue'),micButton=$('#mic');
 const motions=['scatter the figures','lift the train','raise the wings','guide the eye','bend the breath','steer the jellyfish','turn the dancer','lift the moon','scatter the letters'];
 let hintTimer=0,sceneDirection=1,sceneChanged=false;
-let pressureTrail=[0,0,0,0],roll=null,cueAction=null,countAction=null;
+let pressureTrail=[0,0,0,0],cueAction=null,countAction=null;
 const bars=[...document.querySelectorAll('#meter i')];
 function say(line){
  if(cue.textContent===line)return;
@@ -205,7 +205,7 @@ function puff(amount){
  const ms=performance.now();
  if(ms-puffAt<15)return;
  puffAt=ms;
- lift.style.transform='translateY('+(-Math.min(.33,amount*.45)*100)+'%)';
+ lift.style.transform='translateY('+(-Math.min(.135,amount*.22)*100)+'%)';
  cast.prelude(view,w,h,(ms-breathClock)*.001,amount);
  frame.style.visibility='visible';still.hidden=true;previewing=true
 }
@@ -458,15 +458,15 @@ function snapBack(rebound=true){
   if(!demoFrame)demo.hidden=true;
   return
  }
- const from=performance.now(),level=saved.level;
+ const from=performance.now(),level=saved.level,offset=mix(saved.caught,1,level);
  say(input.active?'Breathe out gently.':'One sigh to go.');
  demo.hidden=true;
  function settle(t){
   if(pull||mode!=='ready'||card.hidden||game||input.active||t-from>=212){
    still.style.removeProperty('scale');lift.style.removeProperty('transform');returnFrame=0;return
   }
-  const q=level*(1-smooth((t-from)/210));
-  lift.style.transform='translateY('+(-100*q)+'%)';still.style.scale=1+.09*q;
+  const q=1-smooth((t-from)/210);
+  lift.style.transform='translateY('+(-100*offset*q)+'%)';still.style.scale=1+.09*level*q;
   returnFrame=requestAnimationFrame(settle)
  }
  returnFrame=requestAnimationFrame(settle)
@@ -477,7 +477,10 @@ function steer(e,dx,dy,dist){
   if(previewing){frame.style.visibility='hidden';still.hidden=false;previewing=false}
   const W=card.clientWidth,H=card.clientHeight,side=still.offsetWidth;
   const rate=Math.min(2,devicePixelRatio||1);
-  pull={W,H,side,rate,cx:W*.5,cy:H*(W/H<=1.064?.452:.408)-side*.026,
+  // Pick up the drum exactly where the finger caught it.
+  const box=$('.reel').getBoundingClientRect();
+  const caught=box.height?clamp((box.top-slot.getBoundingClientRect().top)/box.height):0;
+  pull={W,H,side,rate,caught,cx:W*.5,cy:H*(W/H<=1.064?.452:.408)-side*.026,
    level:0,len:0,t:gesture.t,velocity:0,ready:false,limit:Math.min(128,side*.26)};
   card.setAttribute('data-pull','');
   if(!noMotion.matches){
@@ -493,7 +496,7 @@ function steer(e,dx,dy,dist){
  const enough=dist>=p.limit*.76||(dist>p.limit*.39&&p.velocity>.58);
  if(p.ready!==enough){p.ready=enough;say(enough?'Release for 2027.':input.active?'Breathe out gently.':'One sigh to go.')}
  if(noMotion.matches)return;
- lift.style.transform='translateY('+(-100*p.level)+'%)';
+ lift.style.transform='translateY('+(-100*mix(p.caught,1,p.level))+'%)';
  still.style.scale=1+.09*p.level;
  if(!demoSheet)return;
  const ctx=demo.getContext('2d'),rate=p.rate,amount=p.level;
@@ -602,7 +605,7 @@ const demo=$('#demo');
 let demoSheet=null,demoFrame=0,demoMove=null,paperFlock=null;
 function stopDemo(){
  cancelAnimationFrame(demoFrame);demoFrame=0;demo.hidden=true;
- demoMove?.cancel();demoMove=null;roll?.cancel();roll=null
+ demoMove?.cancel();demoMove=null
 }
 function startDemo(){
  if(!demoSheet||noMotion.matches||input.active||document.hidden||card.hidden||game||mode!=='ready')return;
@@ -624,20 +627,6 @@ function startDemo(){
  ink.globalCompositeOperation='source-in';ink.fillStyle=paper;ink.fillRect(0,0,light.width,light.height);paperFlock=light;
  // A very small push in on the intake. The cast leaves the opening in depth.
  const t0=performance.now();
- // The airborne cast reaches the digit, lifts it and loses its grip once.
- if(slot.animate){
-  roll?.cancel();
-  roll=slot.animate([
-   {transform:'translateY(0)',offset:0},
-   {transform:'translateY(0)',offset:.51,easing:'cubic-bezier(.24,.23,.42,1)'},
-   {transform:'translateY(-31%)',offset:.725,easing:'ease-out'},
-   {transform:'translateY(-27%)',offset:.76},
-   {transform:'translateY(-29%)',offset:.79,easing:'cubic-bezier(.61,.04,.89,.54)'},
-   {transform:'translateY(0)',offset:.89,easing:'ease-out'},
-   {transform:'translateY(-3%)',offset:.934,easing:'ease-in'},
-   {transform:'translateY(0)',offset:1}
-  ],{duration:2240})
- }
  demoMove=still.animate([
   {transform:'perspective(840px) translateZ(0px)',offset:0},
   {transform:'perspective(840px) translateZ(46px)',offset:.33,easing:'ease-in-out'},
