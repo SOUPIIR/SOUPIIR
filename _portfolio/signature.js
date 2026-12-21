@@ -36,6 +36,20 @@ function mountSignature(video){
  video.addEventListener('playing',()=>{if(!request)paint()});
  document.addEventListener('visibilitychange',update);
  noMotion.addEventListener('change',update);
- video.parentElement.addEventListener('pointerenter',update);
+ // Let the smoke in the original footage rise faster on approach.
+ const link=video.parentElement;
+ let settle=0;
+ function reset(){clearTimeout(settle);video.playbackRate=1}
+ function lift(e){
+  if(e.pointerType==='touch'||blocked()||document.hidden)return;
+  update();
+  clearTimeout(settle);
+  video.playbackRate=1.95;
+  settle=setTimeout(reset,630)
+ }
+ link.addEventListener('pointerenter',lift);
+ link.addEventListener('pointerleave',reset);
+ link.addEventListener('focus',e=>{if(link.matches(':focus-visible'))lift(e)});
+ link.addEventListener('blur',reset);
  update()
 }

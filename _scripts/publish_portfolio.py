@@ -108,9 +108,9 @@ def record(path,title,desc,p=None):
     alt=p['title']+' — SOUPIIR' if p else 'The SOUPIIR signature on a close-up of jewelled braces'
     if path=='/fr/studio/':alt='Signature de SOUPIIR sur un gros plan de dents ornées de bijoux'
     cards[path]=[title,description(desc),image,alt]
-record('/','SOUPIIR — Creative & Production Studio','French creative and production studio founded by director Bertrand Touchard. Music videos, commercials and short films, including work for DJ Snake, Don Toliver and QoQa.')
-record('/studio/','Studio — SOUPIIR','Founded in France in 2024 by director Bertrand Touchard, SOUPIIR makes commercials, music videos and short films. Selected work, sketchbook and contact.')
-record('/fr/studio/','SOUPIIR — Studio de création et de production audiovisuelle','Fondé par le réalisateur Bertrand Touchard, SOUPIIR réalise des clips, films publicitaires et courts métrages. DJ Snake et Don Toliver, QoQa, Idle Kings et Bleu Mort.')
+record('/','SOUPIIR — Creative & Production Studio','SOUPIIR is a French creative and production studio. Commercials, music videos and short films, including work for DJ Snake, Don Toliver, Bekar and QoQa.')
+record('/studio/','Studio — SOUPIIR','SOUPIIR is a French creative studio somewhere between a lab, a mirage, and a film set. It blends the real and the unreal, poetry and code, chaos and precision.')
+record('/fr/studio/','SOUPIIR — Studio de création et de production audiovisuelle','SOUPIIR est un studio créatif français, quelque part entre un laboratoire, un mirage et un plateau de tournage. Films publicitaires, clips et courts métrages.')
 cards['/showreel/']=['One More — SOUPIIR','Studio showreel · Coming soon.','/showreel/one-more.jpg','One More — SOUPIIR']
 record('/work/','Film and project index — SOUPIIR','Explore the films, music videos, campaigns and photography of SOUPIIR, a French creative and production studio.')
 for cat,label,desc in [('ads','Commercials','Campaign films and photography by SOUPIIR, including the character work for QoQa and the seasonal collections of L’Île Bleue.'),
@@ -130,19 +130,45 @@ film_descriptions={
     '1057626764':'Le Cran, a music video directed by SOUPIIR for Cambrure. A layer of gold splinters as the figures move.',
     '1095161817':'L’Orchestre opens this collection of twelve visual pieces for Bekar’s album Alba, created by SOUPIIR with MINO for Panenka Music.'
 }
+# These describe the work on each page. Vimeo categories stay untouched.
+formats={
+    'qoqa':'Campaign films','idle-kings':'Six short films','air-france-wemby':'Concept film',
+    'dj-snake-don-toliver-something-wrong':'Music video','bleu-mort':'Dance film',
+    'lile-bleue-ete':'Film de mode','lile-bleue-le-jardin':'Fashion film','lile-bleue-automne':'Fashion film',
+    'drake-lost-tapes':'Deep Pockets at Le Grand Rex','bekar-alba':'Album visuals',
+    'say-it-with-your-chest-not-like-this':'Personal film','mugler':'Concept film',
+    'leos-gift':'Christmas short film','a-ghost-tribute':'Sigh of Love',
+    'balencaiga':'Fashion film and photography','contours-of-silence':'Photography series',
+    'cambrure-le-cran':'Music video','cambrure-eaux-pales':'Music video',
+    'la-ruse-skinny-bitch':'Music video','everything-liquid-no-signal':'Music video',
+    'kilem-baskets-de-coureur':'Music video','alain-feat-gengar-pixel':'Music video',
+    'we-fuck-then-fade':'Court métrage','enfants-des-lendemains':'Court métrage',
+    'beauty-interrupted':'Moving beauty editorials','sushi-iro':'Six short films',
+    'eau-de-toilette':'Perfume concept film','supermarket':'Supermarket'
+}
+film_descriptions.update({
+    '1206078561':'Air France — Wemby, a concept film by SOUPIIR. An unusually long shadow falls across the sand.',
+    '1085327947':'Mugler, a concept film by SOUPIIR. A flash of orange hair against a cloud of black smoke.',
+    '1085410388':'Drake — Deep Pockets. Visuals by SOUPIIR for the fifth anniversary of Dark Lane Demo Tapes at Le Grand Rex, Paris, presented by MINO and Views.',
+    '1072766882':'Amy — Sigh of Love opens A Ghost Tribute, a monochrome series by SOUPIIR exploring music and memory through generative imagery.',
+    '1049418804':'Sushi.iro by SOUPIIR. Watch the trailer and six miniature adventures, including a shrimp on the high seas and a grain of rice with an epic of its own.'
+})
 for p in works:
     main_id=(p.get('main') or {}).get('id')
     desc=film_descriptions.get(main_id) or p['desc'] or p['title']+' — SOUPIIR'
-    record('/work/'+p['url']+'/',p['title']+' — SOUPIIR',desc,p)
+    kind=formats.get(p['url'],'Short film' if p['cat']=='short' else '')
+    title=p['title']+(' · '+kind if kind else '')+' — SOUPIIR'
+    record('/work/'+p['url']+'/',title,desc,p)
 
 # Use the same public data and templates before and after JS navigation.
 studio_line=next(line for line in rest.splitlines() if line.startswith('const STUDIO='))
 studio=json.loads(studio_line.partition('=')[2].strip().rstrip(';'))
 search_source=(base/'_scripts/portfolio_search.cjs').read_text()
-rendered=json.loads(subprocess.run(
+render_result=json.loads(subprocess.run(
     ['node',str(base/'_scripts/render_search.cjs')],
     input=json.dumps(dict(works=works,studio=studio,cards=cards)),text=True,
     check=True,stdout=subprocess.PIPE).stdout)
+rendered=render_result['pages']
 assert set(rendered)==set(cards)
 assert template.count('<!-- PORTFOLIO_TEXT -->')==1
 
@@ -178,6 +204,7 @@ bundle.write_text(script)
 subprocess.run(['node','--check',str(bundle)],check=True)
 import hashlib
 def versioned(page):
+    page=page.replace('<!-- SOCIAL_ICONS -->',render_result['social'])
     for asset in ('film.js','work.js','audience.js','player.js','projection.js','motion.js','gestures.js','signature.js','film.css','motion.css','cinema.css'):
         h=hashlib.sha256((dest/asset).read_bytes()).hexdigest()[:12]
         page=page.replace('/'+asset+'?v=share','/'+asset+'?v='+h)
@@ -216,12 +243,22 @@ def landing(path,params,p=None):
 from xml.etree import ElementTree as ET
 video_ns='http://www.google.com/schemas/sitemap-video/1.1'
 ET.register_namespace('video',video_ns)
+image_ns='http://www.google.com/schemas/sitemap-image/1.1'
+ET.register_namespace('image',image_ns)
+public_art={ '/work/'+p['url']+'/':p for p in works }
 urlset=ET.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
 video_count=0
 for path in cards:
     if path=='/showreel/' and 'Coming soon' in cards[path][1]:continue
     entry=ET.SubElement(urlset,'url')
     ET.SubElement(entry,'loc').text=origin+path
+    project=public_art.get(path)
+    if project:
+        # Only the public cover and main poster. Never scan galleries or private routes.
+        for image in dict.fromkeys([project['cover'],(project.get('main') or {}).get('src')]):
+            if not image or image.startswith('https:'):continue
+            img=ET.SubElement(entry,'{'+image_ns+'}image')
+            ET.SubElement(img,'{'+image_ns+'}loc').text=origin+'/'+image.lstrip('/')
     main=rendered[path]['schema']['@graph'][-1].get('mainEntity') or {}
     if main.get('@type')!='VideoObject':continue
     video_count+=1

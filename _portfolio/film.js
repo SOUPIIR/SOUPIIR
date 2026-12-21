@@ -9,6 +9,16 @@ const noMotion=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia(
 const blocked=()=>noMotion.matches||navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
 /* SHARE_ROUTES */
 const portfolioInfo=portfolioSearch(WORK,STUDIO,SHARE_ROUTES);
+// Keep explicit language URLs intact. Choose only the destination of the Studio link.
+function studioLanguage(){
+ try {
+  const saved=localStorage.getItem('soupiir-language');
+  if(saved==='en'||saved==='fr')return saved
+ } catch {}
+ const languages=navigator.languages?.length?navigator.languages:[navigator.language];
+ return languages.map(lang=>lang?.split('-')[0].toLowerCase()).find(lang=>lang==='fr'||lang==='en')||'en'
+}
+const studioPath=()=>studioLanguage()==='fr'?'/fr/studio/':'/studio/';
 const categoryPaths={all:'/',ads:'/ads/',short:'/shorts/',music:'/music/'};
 const urlFor=(p,cat='all',list=false)=>{
  if(p)return '/work/'+p.url+'/';
@@ -52,7 +62,7 @@ function routeState(){
  const path=location.pathname.replace(/\/index\.html$/,'/'),legacy=path==='/';
  const film=path.match(/^\/work\/([a-z0-9-]+)\/$/)?.[1]||(legacy?s.get('film'):null);
  const reel=path==='/showreel/';
- const fr=path==='/fr/studio/';
+ const fr=path==='/fr/studio/'||(legacy&&s.has('studio')&&studioLanguage()==='fr');
  const studio=reel||fr||path==='/studio/'||legacy&&s.has('studio');
  const index=path==='/work/'||legacy&&s.get('view')==='index';
  const cat=Object.keys(categoryPaths).find(k=>k!=='all'&&categoryPaths[k]===path);
@@ -68,7 +78,7 @@ function routeState(){
  current=WORK.find(p=>p.url===film);
  const canonical=reel?'/showreel/':fr?'/fr/studio/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
  if(ok&&legacy&&(film||studio||index||cat||s.has('category'))){
-   const url=new URL(studio?'/studio/':urlFor(current,category,listMode),location.origin);
+   const url=new URL(studio?canonical:urlFor(current,category,listMode),location.origin);
    for(const [k,v] of s)if(!['film','category','studio','q','view'].includes(k))url.searchParams.append(k,v);
    history.replaceState({...history.state,context:{category,listMode}},'',url.pathname+url.search+location.hash)
  }
@@ -106,7 +116,10 @@ function restore(){
    history.replaceState({sy:0},'','/');render()
  }
 }
-function tabs(studio){
+function tabs(studio,fr){
+ $('#studio').href=studioPath();
+ $('header .studio-language')?.remove();
+ if(studio)$('header .contact').insertAdjacentHTML('beforebegin',portfolioInfo.language(fr));
  const index=listMode&&!current&&!studio;
  const view=current?'film':studio?'studio':index?'sheet':'home';
  document.body.dataset.view=view;
@@ -139,7 +152,7 @@ function tile(p,i){
  // just ahead of scrolling at a resolution suited to this tile.
  const adaptive=p.n<1000&&'IntersectionObserver' in window;
  const url=adaptive?gridPreview(p.cover,'strip'):p.cover;
- const img='<img draggable="false" alt="" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'" data-width="'+(p.coverWidth||(p.n<12?1280:p.n===24?1060:960))+'"':'')+'>';
+ const img='<img draggable="false" alt="'+name+'" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'" data-width="'+(p.coverWidth||(p.n<12?1280:p.n===24?1060:960))+'"':'')+'>';
  const meta='<span class="meta">'+(p.main?play:'')+count(p)+'</span>';
  return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat==='reel'?'short':p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
 }
@@ -176,7 +189,7 @@ function grid(){
  if(home)projection=mountProjection(works.slice(0,12),false,chosen);
 }
 function player(m,go){
- const fallback=go?'':'<img src="'+m.src+'" alt="">';
+ const fallback=go?'':'<img src="'+esc(m.src)+'" alt="'+esc(m.title)+'">';
  return '<div class="film" style="--r:'+m.r+'">'+fallback+(go?'<iframe allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen title="'+esc(m.title)+'" src="'+esc(vurl(m))+'"></iframe>':'<button class="coverplay" aria-label="Play '+esc(m.title)+'"><span>'+play+'</span></button>')+'</div>'
 }
 const players=new Map();
@@ -427,8 +440,7 @@ function about(fr=false){
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
  const bookName=fr?'Carnet d’essais':'Sketchbook';
  sections=[{name:bookName,items:[]},{name:'Showreel',items:[studioReel]}];
- const reelButton='<span class="studio-reel" style="cursor:default">Showreel<span class="reel-time"> — '+(fr?'Bientôt':'Coming soon')+'</span></span>';
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside><div><h1>Studio</h1>'+reelButton+'</div><div class="connection"><a href="mailto:hello@soupiir.com">hello@soupiir.com</a><a href="tel:+33682128022">+33 6 82 12 80 22</a>'+portfolioInfo.social+portfolioInfo.language(fr)+'</div></aside><div class="manifesto">'+portfolioInfo.bio(fr)+'</div></div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>'+(fr?'Mélanger':'Shuffle')+'</button></div></div><div class="randomset"></div></section>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner"><aside>'+portfolioInfo.contact+'</aside><div class="manifesto">'+portfolioInfo.bio(fr,true)+'</div></div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>'+(fr?'Mélanger':'Shuffle')+'</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
 
@@ -735,7 +747,11 @@ function scheduleVisible(){
  if(sheet&&changed&&focus&&window.scrollY>5)projection.follow(+focus.dataset.i);
  const plane=lead?.querySelector('.emulsion:last-child');
  const now=performance.now();
- if(plane&&headVisible&&!activePreview&&!visit(plane).order&&visit(plane).retry<=now)preview(plane,true);
+ if(plane&&headVisible&&!activePreview&&!visit(plane).order&&visit(plane).retry<=now){
+  const wait=posterWait(plane);
+  if(wait>0){queuePreview(wait);return}
+  preview(plane,true)
+ }
  if(!focus)return;
  if(changed&&focus.matches('.media')&&!running().some(t=>t.card===focus))visit(focus).order=0;
  if(changed&&!sheet&&activePreview?.fromTouch&&!activePreview.card.matches('.emulsion')&&!running().some(t=>t.card===focus)){
@@ -794,7 +810,7 @@ function onScroll(){
    if(!visiblePart(t.card.getBoundingClientRect(),ceiling)){previewVisit.delete(t.card);retire(t)}
   }
  });
- queuePreview(105)
+ queuePreview(touch.matches&&$('.gallery')?760:105)
 }
 function watch(){
  previousFocus=null;
@@ -804,7 +820,7 @@ function watch(){
   const enter=e=>{
    if(e.pointerType==='touch'||!allowed())return;
    clearTimeout(hoverTimer);
-   hoverTimer=setTimeout(()=>preview(card),card.dataset.vimeo?155:80)
+   hoverTimer=setTimeout(()=>preview(card),card.matches('.tile')?340:card.dataset.vimeo?155:80)
   };
   const leave=e=>{
    if(e.pointerType==='touch')return;
@@ -941,6 +957,19 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-route]');
  if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
  e.preventDefault();
+ if(a.matches('.studio-language')){
+  try{localStorage.setItem('soupiir-language',a.hreflang)}catch{}
+  $('#studio').href=a.pathname;
+  const fr=a.hreflang==='fr';
+  history.replaceState(history.state,'',a.pathname+location.search+location.hash);
+  setShareMeta(a.pathname);
+  $('.manifesto').innerHTML=portfolioInfo.bio(fr,true);
+  sections[0].name=$('.paperhead h2').textContent=fr?'Carnet d’essais':'Sketchbook';
+  $('#shuffle').lastChild.textContent=fr?'Mélanger':'Shuffle';
+  a.outerHTML=portfolioInfo.language(fr);
+  if(!e.detail)$('header .studio-language').focus({preventScroll:true});
+  return
+ }
  if(a.matches('.tile a,.projector,.frame')){
   const cell=a.closest('[data-n]');
   window.lastOpenedSlot=a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile';
@@ -977,7 +1006,7 @@ function render(autoplay=false){
 
  works=portfolioInfo.orderedWorks(category);
  if(!current&&!studio&&(category==='short'||category==='all'))works.unshift(reelEntry);
- tabs(studio);
+ tabs(studio,fr);
  if(reel&&ok){history.replaceState({sy:0},'','/');render(false);return}
  if(!ok){show404()}
  else if(current)project(current,autoplay);else if(studio)about(fr);else grid();

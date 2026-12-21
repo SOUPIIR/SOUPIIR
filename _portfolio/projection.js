@@ -1,6 +1,12 @@
 'use strict';
 // A single screen drives the opening strip and the complete contact sheet.
 let projection=null;
+// Share the same minimum viewing time across hover, touch and automatic playback.
+// Don't let a missing or slow poster block the animation indefinitely.
+const stillUntil=new WeakMap();
+function posterWait(plane){
+ return Math.max(0,Math.ceil((stillUntil.get(plane)||0)-performance.now()))
+}
 // All grid stills share a basename with their responsive variants. A
 // replacement cover uses its native width for the large projection too.
 function gridPreview(cover,size){
@@ -25,9 +31,14 @@ function mountProjection(items,full,startN){
   clearTimeout(pending);
   const c=box.lastElementChild;
   if(!c||!visible()||!allowHover()||blocked()||document.hidden||viewer.open)return;
-  pending=setTimeout(()=>{
-   if(!destroyed&&c.isConnected&&c===box.lastElementChild&&visible()&&!activePreview)preview(c,once||touch.matches)
-  },delay)
+  function start(){
+   pending=0;
+   if(destroyed||!c.isConnected||c!==box.lastElementChild||!visible()||activePreview)return;
+   const wait=posterWait(c);
+   if(wait>0){pending=setTimeout(start,wait);return}
+   preview(c,once||touch.matches)
+  }
+  pending=setTimeout(start,Math.max(delay,posterWait(c)))
  }
  function revealCell(cell,smooth=false){
   if(!cell)return;
@@ -75,11 +86,18 @@ function mountProjection(items,full,startN){
   line.innerHTML='<span>'+esc(names[p.cat])+'</span>'+(count(p)?'<i></i><span>'+esc(count(p))+'</span>':'');
   tally.textContent=pad(i+1)+' / '+pad(data.length);
   const plane=document.createElement('div');plane.className='emulsion';plane.dataset.n=p.n;
-  const picture=new Image();picture.alt='';picture.draggable=false;picture.fetchPriority='high';// Serve one still at the size of the selected frame. Never hydrate the entire strip in HD.
+  const picture=new Image();picture.alt=p.title;picture.draggable=false;picture.fetchPriority='high';// Serve one still at the size of the selected frame. Never hydrate the entire strip in HD.
   const net=navigator.connection, width=screen.getBoundingClientRect().width;
   const pixels=width*Math.min(devicePixelRatio||1,2.5);
   const wide=!p.coverWidth&&p.n>=0&&p.n<56&&width>=555&&pixels>(p.n<12?1280:p.n===24?1060:960)
     &&!net?.saveData&&!['slow-2g','2g','3g'].includes(net?.effectiveType)&&!(net?.downlink>0&&net.downlink<4);
+  const hold=first?1500:700,limit=performance.now()+hold+1000;
+  stillUntil.set(plane,limit);
+  const loaded=()=>{
+   stillUntil.set(plane,Math.min(limit,performance.now()+hold));
+   if(!destroyed&&seq===selection&&pending)resume(0,first||!!options.once)
+  };
+  picture.addEventListener('load',loaded,{once:true});
   if(wide)picture.onerror=()=>{picture.onerror=null;picture.src=p.cover};
   picture.src=wide?'/preview/2/wide/'+p.n+'.webp':p.cover;
   plane.append(picture);
@@ -106,7 +124,7 @@ function mountProjection(items,full,startN){
   clearTimeout(pending);clearTimeout(hot);stopPreview(true);
   data=subset;at=-1;box.replaceChildren();deck.hidden=!data.length;arrows.forEach(a=>a.disabled=data.length<2);
   if(!data.length){strip.replaceChildren();return}
-  strip.innerHTML=data.map((p,i)=>'<a draggable="false" class="frame" style="--i:'+i+'" href="'+esc(tileLink(p))+'" data-route data-i="'+i+'" data-n="'+p.n+'" aria-label="'+esc(p.title)+'"><img draggable="false" '+(i<12?'':'loading="lazy" ')+'alt="" decoding="async" src="'+(p.n<1000?gridPreview(p.cover,'strip'):p.cover)+'"></a>').join('');
+  strip.innerHTML=data.map((p,i)=>'<a draggable="false" class="frame" style="--i:'+i+'" href="'+esc(tileLink(p))+'" data-route data-i="'+i+'" data-n="'+p.n+'" aria-label="'+esc(p.title)+'"><img draggable="false" '+(i<12?'':'loading="lazy" ')+'alt="'+esc(p.title)+'" decoding="async" src="'+(p.n<1000?gridPreview(p.cover,'strip'):p.cover)+'"></a>').join('');
   const i=Math.max(0,data.findIndex(p=>p.n===chosen));setFrame(i);
   if(!full)revealCell(strip.children[i])
  }
@@ -134,7 +152,7 @@ function mountProjection(items,full,startN){
  screen.addEventListener('pointerleave',()=>{screen.style.setProperty('--cx','0px');screen.style.setProperty('--cy','0px')});
  shell.addEventListener('pointerleave',e=>{
   if(e.pointerType==='touch'||touch.matches)return;
-  clearTimeout(pending);clearTimeout(hot);if(box.contains(activePreview?.card||null))stopPreview()
+  clearTimeout(pending);pending=0;clearTimeout(hot);if(box.contains(activePreview?.card||null))stopPreview()
  });
  function press(e){
   if(!e.isPrimary||e.button!==0||data.length<2){swipe=null;return}

@@ -7,8 +7,17 @@ header .signature{isolation:auto;overflow:visible;mix-blend-mode:normal;display:
 header .signature #sign{position:absolute;width:1px;height:1px;left:50%;top:50%;pointer-events:none;opacity:0;filter:none;mix-blend-mode:normal}
 #ink{width:min(94%,calc(var(--head) * 1.75));height:auto;opacity:0;transition:opacity .2s,transform .4s var(--soft);background:transparent;display:block;pointer-events:none}
 #ink.ink-ready{opacity:1}
-@media(hover:hover){.signature:hover #ink{transform:scale(1.05) rotate(-1.75deg)}}
-.signature:active #ink{transform:scale(.94)}
+@media(prefers-reduced-motion:no-preference){
+ @media(hover:hover){
+  .signature:is(:hover,:focus-visible) #ink{transform:scale(1.095) rotate(-2deg);animation:ink-lift .64s cubic-bezier(.2,.72,.24,1)}
+  @keyframes ink-lift{
+   0%{transform:none}
+   32%{transform:translateY(-1px) scale(1.14) rotate(-3deg);filter:drop-shadow(0 -3px 4px #fff5)}
+   100%{transform:scale(1.095) rotate(-2deg);filter:drop-shadow(0 0 0 transparent)}
+  }
+ }
+ .signature:active #ink{transform:scale(.94)}
+}
 .right{gap:clamp(24px,2.4vw,48px)}
 #layout{height:44px;min-width:40px;margin-right:-8px;display:grid;place-items:center}
 #layout svg{height:21px;width:21px}
@@ -21,7 +30,7 @@ header .signature #sign{position:absolute;width:1px;height:1px;left:50%;top:50%;
 #back:active,#share:active{scale:.95}
 #share{min-height:44px}
 body:is([data-view=film],[data-view=studio]) header{display:flex;flex-direction:row;align-items:center}
-body:is([data-view=film],[data-view=studio]) :is(#categories,#studio,header .insta),body[data-view=film] header .contact{display:none}
+body:is([data-view=film],[data-view=studio]) :is(#categories,#studio,header .insta),body:is([data-view=film],[data-view=studio]) header .contact{display:none}
 body:is([data-view=film],[data-view=studio]) header .right{width:auto;align-self:center;gap:26px;margin-left:auto}
 body:is([data-view=film],[data-view=studio]) header .signature{top:calc(50% + var(--safe)/2);transform:translate(-50%,-50%)}
 .filmfoot .steplink{margin:0 0 0 auto}
@@ -121,7 +130,7 @@ body[data-view=sheet] #stage{min-height:77svh}
  :root{--head:104px;--edge:clamp(14px,4vw,22px)}
  header{padding:var(--safe) var(--edge) 0}
  header .right{height:59px;gap:clamp(18px,5.6vw,32px)!important}
- header .right :is(.contact,#studio){font-size:14px;letter-spacing:-.022em}
+ header .right :is(.contact,#studio,.studio-language){font-size:14px;letter-spacing:-.022em}
  #layout{margin-left:-4px;min-width:36px;margin-right:-6px}
  #layout svg{width:20px;height:20px}
  header .signature{top:var(--safe);width:clamp(92px,27vw,122px);height:59px}
@@ -151,7 +160,7 @@ body[data-view=sheet] #stage{min-height:77svh}
 }
 @media(max-width:365px){
  header .right{gap:16px!important}
- header .right :is(.contact,#studio){font-size:12px}
+ header .right :is(.contact,#studio,.studio-language){font-size:12px}
  header .signature{width:82px}
  #back{gap:4px;font-size:13px}
  #layout{min-width:32px}
@@ -312,7 +321,7 @@ header sup,.cine-line,.frame-tally,.meta,.num,.stamp,.micro,.label,.viewnav,#cou
 .endlinks .label{font-size:12px;letter-spacing:.025em}
 .chapter h2,.archive>summary,.record h3{font-weight:510;letter-spacing:-.033em}
 .project .credit{letter-spacing:-.015em}
-.studio .manifesto p:first-child{letter-spacing:-.026em;line-height:1.32}
+.studio .manifesto h1{letter-spacing:-.026em;line-height:1.32}
 .gallery .tile .legend h2{
  font:540 clamp(16px,1.22vw,23px)/1.14 var(--text);letter-spacing:-.03em;text-shadow:0 1px 9px #0004;text-wrap:pretty
 }
@@ -392,6 +401,9 @@ footer nav>a:first-child{margin:0;color:inherit}
  .endlinks a.label{font-size:11px}
  footer{padding:34px var(--edge) max(22px,env(safe-area-inset-bottom))}
  footer nav{font-size:14px;gap:8px}
+ body[data-view=studio] header .right{gap:14px}
+ footer nav .social-icons a{width:38px}
+ footer nav .social-icons{margin-inline:-9px}
 }
 @media(max-height:500px) and (orientation:landscape){
  .feature.cinema{width:min(calc(100% - 2 * var(--pad)),150svh)}
