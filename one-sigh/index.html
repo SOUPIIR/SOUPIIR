@@ -9,21 +9,20 @@
 <link rel="icon" href="media/sign.webp">
 <link rel="preload" as="image" href="media/breath.webp">
 <link rel="preload" as="image" href="media/air.webp">
-<link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="screen.css?v=9">
 <script defer src="film.js"></script>
 <script defer src="movement.js"></script>
-<script defer src="breath.js"></script>
-<script defer src="swarm.js"></script>
-<script defer src="flight.js"></script>
+<script defer src="breath.js?v=9"></script>
+<script defer src="swarm.js?v=9"></script>
+<script defer src="flight.js?v=9"></script>
 <script defer src="classic.js"></script>
-<script defer src="screen.js"></script>
+<script defer src="screen.js?v=9"></script>
 </head>
 <body>
 <main id="card" data-phase="ready">
  <img id="still" alt="" src="media/breath.webp" fetchpriority="high">
  <canvas id="scene" aria-hidden="true"></canvas>
  <canvas id="crowd" hidden aria-hidden="true"></canvas>
- <div id="rest" hidden><span>A beat of silence.</span><span>In French, a <em>soupir</em>.</span></div>
  <header>
   <a href="https://soupiir.com/" class="brand"><img class="signature" src="media/sign.webp" alt="SOUPIIR"><span id="count">2027</span></a>
   <a class="link" href="https://soupiir.com/">Visit the new site</a>
@@ -34,14 +33,14 @@
   <button id="sigh"><span id="prompt">Click as you sigh</span></button>
   <a hidden id="studio" href="https://soupiir.com/">Explore SOUPIIR</a>
   <i aria-hidden="true"></i>
-  <button id="mic" aria-label="Use microphone for this sigh" aria-pressed="false">
+  <button id="mic" aria-label="Use microphone for repeated sighs" aria-pressed="false">
    <svg class="micicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.6 10v1.5a7.4 7.4 0 0 0 14.8 0V10M12 19v3M8 22h8"/></svg>
-   <span id="micLabel">Use mic</span>
+   <span id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="micLabel">Use mic</span>
    <svg class="cancel" hidden viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M3 17 17 3"/></svg>
   </button>
   <button id="reset" hidden>Start over</button>
  </div>
- <div id="notice" hidden><span id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="message" role="status"></span></div>
+ <div id="notice" hidden><span id="message" role="status"></span></div>
  <footer>
   <button id="sound" aria-label="Sound" aria-pressed="true"><svg width="25" height="21" viewBox="0 0 25 21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8v5M7 4v13M12 1v19M17 6v9M22 4v13"/></svg><span>Sound on</span></button>
   <button id="play" class="play"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1v16l14-8z" fill="currentColor"/></svg><span>Watch showreel</span><span class="time"></span></button>

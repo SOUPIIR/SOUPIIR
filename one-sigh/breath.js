@@ -2,7 +2,7 @@
 // Breath detection uses only short-lived energy estimates. No recording, speech
 // recognition, outbound data or microphone connection to the audio output.
 function detector(){
- let floor=.002,held=0,peak=0,total=0,low=0,last=null,baseline=[],age=0;
+ let floor=.002,held=0,peak=0,total=0,low=0,last=null,baseline=[],age=0,latched=false,quiet=0;
  function step(ms,rms,spread){
   const dt=last===null?16:Math.min(48,Math.max(1,ms-last));last=ms;age+=dt;
   if(age<260){
@@ -15,6 +15,13 @@ function detector(){
   const energy=Math.max(0,rms-floor);
   const level=clamp(Math.log1p(energy/Math.max(.0028,floor*1.25))/2.85);
   const high=rms>threshold&&spread>.045;
+  // A continuous exhale has a single leading edge. Wait for a real pause
+  // below a lower threshold before another sound can turn the page.
+  if(latched){
+   quiet=rms<Math.max(.00112,1.66*floor)||spread<.04?quiet+dt:0;
+   if(quiet>=300){latched=false;quiet=held=peak=total=low=0}
+   return {level,ready:true,trigger:false,power:level}
+  }
   if(high){
    held+=dt;peak=Math.max(peak,level);total+=level*dt;low=0
   }else{
@@ -23,7 +30,8 @@ function detector(){
    if(!held)floor=Math.max(.00038,floor+(Math.min(rms,.035)-floor)*dt*.00068)
   }
   const power=clamp(.65*peak+.35*total/Math.max(1,held));
-  return {level,ready:true,trigger:held>=185,power}
+  if(held>=185)latched=true;
+  return {level,ready:true,trigger:latched,power}
  }
  return step
 }
@@ -51,7 +59,7 @@ function microphone({state,meter,fire}){
   try{
    let next;
    try{
-    next=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:{ideal:false},autoGainControl:{ideal:false},noiseSuppression:{ideal:false},channelCount:{ideal:1}}})
+    next=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:{ideal:true},autoGainControl:{ideal:false},noiseSuppression:{ideal:false},channelCount:{ideal:1}}})
    }catch(e){
     if(id!==session||document.hidden||!['TypeError','OverconstrainedError'].includes(e.name))throw e;
     next=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
@@ -60,7 +68,11 @@ function microphone({state,meter,fire}){
    stream=next;
    for(const tr of stream.getAudioTracks())tr.onended=()=>end('busy');
    clearTimeout(timer);
-   timer=setTimeout(()=>end(peak>.000015?'timeout':'silent'),8000);
+   function keepOpen(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>end(peak>.000015?'idle':'silent'),120000)
+   }
+   keepOpen();
    if(context.state!=='running')await context.resume();
    if(id!==session)return;
    source=context.createMediaStreamSource(stream);monitor=context.createAnalyser();
@@ -87,9 +99,7 @@ function microphone({state,meter,fire}){
      const v=measure(now,rms,spread);
      if(v.ready&&current==='prep')set('listening');
      meter(v.ready?Math.max(v.level,Math.min(.25, rms*12)):0);
-     if(v.trigger){
-      close();fire(v.power);return
-     }
+     if(v.trigger&&fire(v.power)!==false)keepOpen()
 
     }catch{end('unavailable')}
    }
@@ -97,10 +107,10 @@ function microphone({state,meter,fire}){
    sampling=setInterval(()=>poll(performance.now()),20)
   }catch(e){end(({NotAllowedError:'denied',SecurityError:'blocked',NotFoundError:'missing',NotReadableError:'busy',AbortError:'busy'})[e.name]||'unavailable')}
  }
- return {listen,close,get active(){return current!=='off'}}
+ return {listen,close,get active(){return current!=='off'},get requesting(){return current==='request'}}
 }
 function score(){
- const files=['','1','2','3','4'].map(id=>'media/sigh'+id+'.mp3');
+ const files=['','1','2','3','4'].map(id=>'media/sigh'+id+'.mp3?v=9');
  let context=null,muted=false,buffers=[],channel=null,gain=null,ticket=0,startedAt=0;
  const spare=document.querySelector('#air');
  // Load local playback assets separately from the input path.
@@ -132,7 +142,7 @@ function score(){
   if(muted)return;const audio=enable();startedAt=performance.now();warm(which);
   function fallback(){
    if(token!==ticket||muted)return;
-   spare.src=files[which];spare.volume=actual?.76:1;spare.play().catch(()=>{})
+   spare.src=files[which];spare.volume=actual?.38:1;spare.play().catch(()=>{})
   }
   if(!audio){fallback();return}
   buffers[which].then(buffer=>{
@@ -143,8 +153,9 @@ function score(){
    channel=audio.createBufferSource();channel.buffer=buffer;
    channel.playbackRate.value=which===4?1:.965+power*.07;
    const mix=audio.createGain();mix.connect(gain);channel.connect(mix);
-   mix.gain.value=actual?.34:1;
-   if(actual)mix.gain.linearRampToValueAtTime(.96,audio.currentTime+.85);
+   mix.gain.value=actual?.24:1;
+   if(actual)mix.gain.linearRampToValueAtTime(.48,audio.currentTime+.72);
+   channel.onended=()=>mix.disconnect();
    channel.start(0,offset)
   }).catch(fallback)
  }

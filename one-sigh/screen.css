@@ -92,7 +92,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card{--pressure:1;--level:0;--position:85.7%;--closing:72.4%}
 #actions,#out,#notice{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;z-index:2}
 #actions{display:flex;align-items:center;justify-content:center;top:var(--position);gap:clamp(16px,1.52vw,36px)}
-#actions i{width:1px;height:1.55em;background:currentColor;opacity:.38;display:block}
+#actions>i{width:1px;height:1.55em;background:currentColor;opacity:.38;display:block}
 #actions svg{stroke:currentColor;fill:none;stroke-width:1.65;width:1em;height:1em}
 #sigh,#studio,#mic,#reset{gap:.44em;position:relative;min-height:48px;line-height:1.2}
 #sigh,#studio{font-size:clamp(21px,2.1vw,43px);letter-spacing:-.052em}
@@ -103,7 +103,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #notice{font-size:clamp(14px,1.09vw,21px);line-height:1.18;top:calc(var(--position) + max(40px,5.6dvh));text-align:center}
 
 #card[data-phase=after] #notice{top:calc(var(--position) + max(39px,5.45dvh))}
-#card[data-mic=on] #still,#card[data-mic=on] #scene{scale:var(--pressure);transform-origin:center}
+#card[data-mic=on] #still{scale:var(--pressure);transform-origin:center}
 #card[data-mic=on] #still{transform-origin:100% 100%}
 #out{pointer-events:none;top:var(--closing);animation:open .52s both}
 #wish{font-size:min(3.9vw,6.12dvh);line-height:1.12;letter-spacing:-.065em;margin:0;text-align:center}
@@ -123,7 +123,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
  #wish{font-size:clamp(19px,6.08vw,47px)}
  #notice,#card[data-phase=after] #notice{font-size:clamp(13px,3.54vw,19px);white-space:normal;width:95%;top:calc(var(--position) + clamp(34px,4.95dvh,63px))}
  #card[data-phase=after] #actions{gap:4.7vw}
- #actions i{height:1.29em}
+ #actions>i{height:1.29em}
 }
 @media(max-height:650px) and (min-aspect-ratio:1065/1000){
  #card{--position:85.4%;--closing:71.4%}
@@ -140,7 +140,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
  .brand span{font-size:12px}
  #card #sigh,#card[data-phase=after] #sigh,#card #studio{font-size:clamp(14px,3.05vw,19px)}
  #mic,#reset{font-size:clamp(14px,2.4vw,16px)}
- #actions i{height:1em}
+ #actions>i{height:1em}
  #play{font-size:14px}#sound{font-size:0}#sound svg{width:22px}
  #card[data-phase=after] #actions{top:85%}
 }
@@ -151,17 +151,14 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 }
 
 #crowd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#card[data-mic=on] #crowd{scale:var(--pressure)}
+
 #card[data-phase=flight]{cursor:pointer}
 #card[data-phase=flight] :is(header,footer) :is(a,button){text-shadow:0 0 12px #f2f2f2,0 0 5px #f2f2f2}
 #card.dark[data-phase=flight] :is(header,footer) :is(a,button){text-shadow:0 0 12px #101010}
 #card[data-phase=flight] header{visibility:hidden}
-#rest{position:absolute;z-index:2;pointer-events:none;text-align:center;top:75%;left:0;right:0;transform:translateY(-50%);line-height:1.04;font-size:min(3.12vw,4.9dvh);letter-spacing:-.061em;animation:open .24s both}
-#rest span{display:block}
-#rest em{font-family:Georgia,serif;font-size:1.025em}
 #notice{pointer-events:none}
 #meter{display:none}
-#card[data-mic=on] #meter{display:inline-flex;align-items:center;vertical-align:middle;justify-content:center;gap:2px;height:1.25em;margin-right:.65em}
+#card[data-mic=on] #meter{display:inline-flex;align-items:center;vertical-align:middle;justify-content:center;gap:2px;height:1.25em;margin-right:.1em}
 #meter i{width:2px;height:1em;background:currentColor;transform:scaleY(calc(.17 + .64 * var(--level,0)));transform-origin:center}
 #meter i:nth-child(2n){transform:scaleY(calc(.31 + .99 * var(--level,0)))}
 #meter i:nth-child(4){transform:scaleY(calc(.53 + 1.45 * var(--level,0)))}
@@ -170,9 +167,21 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card[data-phase=after] #actions{animation:open .18s both}
 #out{animation-duration:.25s}
 #card[data-mic=on] #still{transform-origin:50% 50%}
-@media(max-aspect-ratio:1064/1000){#rest{top:calc(var(--closing) + 5dvh);font-size:min(7.5vw,4dvh)}}
-@media(max-height:500px){#rest{font-size:min(5.2dvh,5vw);top:77%}}
 @media(prefers-reduced-motion:reduce){#card :is(#mic,#reset,#sigh,#play,#sound,#studio):active{transform:none}#card #still,#card #scene,#card #crowd{scale:1}}
 
 @media (max-aspect-ratio:1064/1000) and (max-height:710px){#card #notice,#card[data-phase=after] #notice {font-size:13px;top:calc(var(--position) + 32px)}}
-#card #rest{background:transparent}
+
+/* One stop control remains reachable in every part of the performance. */
+#card[data-phase=flight][data-mic=on] #actions{opacity:1;visibility:visible;animation:none}
+#card[data-phase=flight][data-mic=on] #actions>:not(#mic){display:none}
+#card[data-phase=flight] #mic{background:#f2f2f2;padding:0 12px;border-radius:26px;min-height:44px}
+#card.dark[data-phase=flight] #mic{background:#101010}
+#card[data-phase=flight] #notice{visibility:hidden}
+#mic[aria-pressed=true]{gap:.5em}
+#meter{width:26px}
+#mic .cancel{width:.81em;height:.81em}
+#card[data-phase=after][data-mic=on] #sigh{font-size:clamp(19px,1.8vw,33px)}
+@media(max-height:500px){
+ #card[data-phase=flight] #actions{top:83%}
+ #card[data-phase=after][data-mic=on] #sigh{font-size:16px}
+}

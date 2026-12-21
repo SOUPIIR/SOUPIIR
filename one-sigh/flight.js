@@ -75,100 +75,142 @@ function company(cover,sheet,canvas){
  seed(0,.5);
  // Each successive breath starts from the actual position of the same ensemble.
  let palette=[small];
- for(const color of ['#f4f3ef','#3f1e53','#713998','#ab70c8','#e73521']){
+ for(const color of ['#f4f3ef','#3f1e53','#713998','#ab70c8','#e73521','#b4100a','#700f0d','#fb4626']){
    let layer=canvas(576,256),ink=layer.getContext('2d');
    ink.drawImage(sg.canvas,0,0);ink.globalCompositeOperation='source-in';ink.fillStyle=color;ink.fillRect(0,0,576,256);
    palette.push(canvas.freeze?canvas.freeze(layer):layer)
  }
- let batch=null,activeBatch=null,restUntil=.10+4*60/72;
+ let batch=null,activeBatch=null,restUntil=1.99;
  function useBatch(value){batch=value}
  let index=0,pressure=.52,lookX=0,lookY=0,lastBlink=-20,rotor=0,turn=0;
- let tickTime=0,skew=0,offset=0,focus=null,dragAt=null;
+ let skew=0,focus=null,stride=0,gust=0,lean=0,breath=0,live=0,take=-1;
+ function exhale(v){live=clamp(v)}
  function setForce(amount){pressure=clamp(amount)}
  function startScene(next,x=.5,power=.52,clock=0){
-  if(next===0)seed(0,x);
+  if(next===0)seed(++take,x);
   index=next;pressure=power;axis=x<.5?-1:1;
   for(let p of persons){
    p.oldx=p.displayX??.5;p.oldy=p.displayY??.45;p.oldsize=p.displaySize||.013;p.oldturn=p.displayAngle||0;
    p.oldtint=p.tint||0;p.oldalpha=p.opacity??1;p.dx=p.dy=p.vx=p.vy=0
   }
-  lookX=lookY=rotor=turn=skew=offset=0;lastBlink=-20;focus=null;dragAt=null
+  lookX=lookY=rotor=turn=skew=lean=gust=0;stride=.19;lastBlink=-20;focus=null
  }
- function localTime(){
-   let d=new Date();return (d.getHours()%12)*3600+d.getMinutes()*60+d.getSeconds()+d.getMilliseconds()/1000
- }
- function touch(x,y,active,clock,kind,ratio=1){
-  const down=kind==='down';
-  if(index===1&&active){
-    let a=Math.atan2(y-.41,(x-.5)*ratio);
-    if(!dragAt)dragAt={a};
-    else{
-     let delta=a-dragAt.a;
-     if(delta>PI)delta-=TWOPI;if(delta<-PI)delta+=TWOPI;
-     offset+=delta*3600/TWOPI;dragAt.a=a
-    }
-  }else if(!active)dragAt=null;
-  if(index===2&&down)lastBlink=clock;
+ function touch(x,y,active,clock,kind){
+  if(index===2&&kind==='down')lastBlink=clock;
   focus={x,y,active,expires:clock+(active?1.18:.57)};
  }
- function releasePoint(){dragAt=null;if(focus)focus.active=false}
- const easeOut=x=>1-Math.pow(1-clamp(x),3);
+ function releasePoint(){if(focus)focus.active=false}
+ // Two strides per cycle. The ankle follows the ground, the knee is solved
+ // from the thigh and shin lengths rather than interpolated across poses.
+ function walk(phase,hipX,hipY){
+  const u=phase%1,t=(u-.56)/.44,bend=Math.sin(PI*clamp(t));
+  let x=hipX+(u<=.56?.192-u*.384/.56:-.192+.384*smooth(t)-.05*bend),
+      y=.435-bend*(.092+.048*(1-t));
+  let dx=x-hipX,dy=y-hipY,len=Math.hypot(dx,dy),a=(.236*.236-.25*.25+len*len)/(2*len);
+  let b=Math.sqrt(Math.max(0,.236*.236-a*a));
+  return {x,y,hx:hipX,hy:hipY,kx:hipX+(dx*a+dy*b)/len,ky:hipY+(dy*a-dx*b)/len,bend}
+ }
+ function runway(upright,w,h,dt,reduced,aim){
+  const fan=aim?clamp(.15+(1-focus.y)*1.14):0;
+  if(!reduced)stride+=dt*(.73+.18*pressure+.38*breath+.55*fan);
+  const a=TWOPI*stride,impact=Math.cos(2*a);
+  gust=mix(gust,reduced?.49:clamp(.38-.28*Math.cos(.58*a)+.14*Math.sin(a)+.77*breath+.78*fan),clamp(dt*5));
+  lean=mix(lean,aim?.1*(focus.x-.5):0,clamp(dt*5));
+  const hipX=.108+.013*Math.sin(a),hipY=-.029+.023*impact;
+  const neckX=.163+lean+.026*gust,neckY=hipY-.309-.005*impact;
+  const length=Math.min(w*.836,h*(upright?.50:.521));
+  return {a,hipX,hipY,neckX,neckY,length,legs:[walk(stride,hipX,hipY),walk(stride+.5,hipX,hipY)]}
+ }
  function stageSetup(w,h,clock,elapsed,dt,reduced,manualTime){
    const {upright,unit}=layout(w,h);
    const cx=w*.5,cy=h*(upright?.41:.391),scale=Math.min(w,h);
    const flow=clamp(dt*7.9);
-   if(focus&&clock>focus.expires&&!dragAt)focus=null;
+   if(focus&&clock>focus.expires)focus=null;
    const aim=focus&&clock<focus.expires;
 
-   if(index===1){
-    if(!dragAt)offset*=Math.exp(-dt*2.35);
-    const acceleration=reduced?0:Math.pow(1-clamp((elapsed-.56)/2.88),3)*(pressure+1)*-12600;
-    tickTime=(manualTime??localTime())+offset+acceleration
-   }
+   breath=reduced?0:mix(breath,live,clamp(dt*(live>breath?11:3.6)));
+   const model=index===1?runway(upright,w,h,dt,reduced,aim):null;
    const radius=Math.min(w*.417,h*(upright?.244:.243)), span=Math.min(.457*w,.52*h);
    if(index===2){
-    const x=aim?clamp(focus.x*1.35-.175)*2-1:.41*Math.sin(clock*.84)*Math.cos(.5*clock);
-    const y=aim?clamp(focus.y*1.6-.166)*2-1:.26*Math.cos(clock*.96);
+    const shift=(clock*1.03)%5.1,travel=smooth((shift-.53)/.115)-smooth((shift-1.42)/.168);
+    const x=aim?clamp(focus.x*1.35-.175)*2-1:.26*Math.sin(clock*.84)-.73*travel+.63*(smooth((shift-2.31)/.089)-smooth((shift-3.78)/.18));
+    const y=aim?clamp(focus.y*1.6-.166)*2-1:.19*Math.cos(clock*.96)+.25*travel;
     lookX=mix(lookX,x,flow);lookY=mix(lookY,y,flow);
    }
-   const auto=(elapsed+3.45)%4.95;
-   const close=Math.min(Math.abs(auto-2.6),Math.abs(clock-lastBlink-.12));
+   const auto=(elapsed+3.82)%5.07;
+   const close=Math.min(Math.abs(auto-2.6),Math.abs(clock-lastBlink-.12),Math.abs((elapsed%10.14)-4.343)*1.55);
    const blink=reduced?1:.035+.965*smooth(close/.175);
    if(index===3){
-     if(!reduced){rotor+=dt*(1.72+pressure*.75);
+     if(!reduced){rotor+=dt*(1.84+pressure*.81+breath*3.4);
       if(aim){turn=mix(turn,clamp(focus.x)*24,clamp(dt*19));skew=turn}
       else{turn=mix(turn,12-11.94*Math.cos(rotor),clamp(dt*7));skew=turn}
      }else skew=13;
    }
-   return {upright,cx,cy,scale,radius,span,blink,unit}
+   return {upright,cx,cy,scale,radius,span,blink,unit,model}
  }
  function tableau(p,w,h,ctx,time,now,dt){
   const {upright,cx,cy,scale,radius,span,blink,unit}=ctx;
   let X=cx,Y=cy,angle=p.tilt+.41*Math.cos(p.phase+now*.76),size=radius*.067*p.s,opacity=1,tint=0;
   let k=p.i,norm=k/2027,f=p.phase,scatter=0
   if(index===1){
-   // A mechanical face. The minute and hour hands are crowds moving at different speeds.
-   let a=0,r=0,d=0;
-   if(k<1080){
-    let mark=Math.floor(k/18),major=mark%5===0;
-    a=TWOPI*mark/60;
-    d=(p.depth-.5)*(major?.057:.022);
-    r=.993-p.delay*(major?.193:.069);
-    angle=a+p.omega*.43;size=radius*(major?.096:.056)*p.s
-   }else if(k<1590){
-    a=tickTime*TWOPI/3600;r=(k-1080)/510*.773-.029;
-    d=(p.delay-.5)*(.051-.013*r);angle=a+f;
-    size=radius*.077*p.s;
-   }else if(k<1917){
-    a=tickTime*TWOPI/43200;r=(k-1590)/327*.57-.032;
-    d=(p.delay-.5)*.084;angle=a+f;size=radius*.082*p.s;
+   // COUTURE. The cloth travels backwards from the shoulder in waves.
+   // The front edge of the train clips the torso, never the moving feet.
+   const {a,hipX,hipY,neckX,neckY,length,legs}=ctx.model;
+   let x=0,y=0,z=.036;
+   if(k<416){
+    const L=legs[k%2],i=k>>1;
+    const top=i<91,shoe=i>=179;
+    if(shoe){
+     const u=(i-179)/28;
+     x=L.x-.016+u*.104;y=L.y+.012+.034*smooth(u*1.65)+.04*u*L.bend;
+     if(i<185){x=L.x-.014;y=L.y+.01+(i-179)*.0076}
+     z=.042-.016*u;angle=1.36+p.omega*.54
+    }else{
+     const u=top?i/90:(i-91)/87;
+     const thickness=top?.045-.024*u:.013+.017*Math.exp(-((u-.29)**2)/.054);
+     const v=(p.delay-.5)*thickness;
+     x=mix(top?L.hx:L.kx,top?L.kx:L.x,u)+v;
+     y=mix(top?L.hy:L.ky,top?L.ky:L.y,u);
+     z=.026+thickness*.42;angle=Math.atan2(top?L.hx-L.kx:L.kx-L.x,top?L.ky-L.hy:L.y-L.ky)+p.omega*.43
+    }
+   }else if(k<580){
+    const i=k-416;
+    if(i<126){
+     const r=Math.sqrt(p.depth);
+     x=neckX+.018+.045*r*Math.cos(f);y=neckY-.078+.061*r*Math.sin(f);
+     if(i<9){x=neckX+.067+.005*p.omega;y=neckY-.076+.012*p.delay}
+     if(i>=108){x=neckX-.031+.026*r*Math.cos(f);y=neckY-.104+.026*r*Math.sin(f)}
+     z=.043;angle=f
+    }else{
+     const u=(i-126)/37;
+     x=neckX+u*.009+(p.delay-.5)*.032;y=neckY+.014-u*.067;z=.029;angle=.23*p.omega
+    }
+   }else if(k<862){
+    const u=(k-580)/281;
+    const width=.075+.044*Math.exp(-((u-.18)**2)/.036)+.076*u**3;
+    x=mix(neckX,hipX,u)+(p.delay-.5)*width+.027*Math.sin(PI*u*2);
+    y=mix(neckY-.012,hipY+.048,u);
+    z=.049;angle=.35+p.omega*.94
    }else{
-    a=tickTime*TWOPI/60;r=(k-1917)/110*1.11-.192;
-    angle=a+p.omega*.27;size=radius*.048*p.s;
-    tint=5;d=(p.delay-.5)*.012
+    // Five folds with different velocities, a darker lining and a torn hem.
+    const u=(k-862)/1164, v=p.delay,layer=p.base%5;
+    const wave=a*1.27-u*8+layer*.34, flut=Math.sin(wave);
+    const swell=Math.sin(Math.pow(u,.74)*PI);
+    const reach=(upright?.451:.64)+.247*gust+.044*Math.sin(a*.67+layer*.82);
+    const trail=neckX-.012-u*reach;
+    const lift=.12+.34*gust;
+    const crest=neckY-.015-swell*(.039+.181*gust)+u*(.24-lift*.64);
+    const edge=hipY+.092+swell*.126-u*lift*.56;
+    x=trail+.036*flut*swell+(v-.5)*.092*Math.cos(wave*.69);
+    y=mix(crest,edge,v)+u*(flut*(.018+.046*u)+.045*Math.sin(wave*.58+v*4.85+layer*.31));
+    y+=.036*Math.sin(v*PI*3.06+u*5+a*.38)*swell;
+    angle=1.64+.85*Math.cos(wave)+p.omega*.48;
+    z=(.058+.021*swell+.009*gust)*(1-.24*u);
+    tint=v<.12||v>.89?6:v<.25&&layer===3?7:v<.48&&layer<2?8:5;
+    if(u<.11&&v>.34)tint=0;
    }
-   X=cx+radius*(r*Math.sin(a)+d*Math.cos(a));Y=cy+radius*(-r*Math.cos(a)+d*Math.sin(a));
-   scatter=radius*.008
+   X=cx+length*(x+(upright?.095:.16));Y=cy+length*y;size=length*z*p.s;
+   scatter=.0012*length
   }else if(index===2){
    // A volume of radial fibres with a floating pupil, a corneal glint and two closing lids.
    const tilt=-.049, sx=lookX*.33,sy=lookY*.139;
@@ -182,7 +224,7 @@ function company(cover,sheet,canvas){
      angle=(isTop?1.05:-.83)*u+1.57+p.omega*.82;size=span*(isTop?.086:.06)*p.s;
      opacity=.76+.24*p.depth;
    }else{
-     let a=f+.295*Math.cos(now*.51),r=.184+Math.pow(p.depth,.8)*.21;
+     let a=f+.295*Math.cos(now*.51),r=mix(.18+.038*Math.cos(now*2.42)+.085*breath,.394,Math.pow(p.depth,.8));
      if(k>=1944){r=.041*Math.sqrt(p.depth);u=sx-.116+r*Math.cos(a);v=sy-.113+r*Math.sin(a);size=span*.043*p.s}
      else{
       u=sx+r*Math.cos(a);v=sy+r*Math.sin(a);
@@ -196,30 +238,25 @@ function company(cover,sheet,canvas){
    X=cx+span*(u-v*tilt);Y=cy+span*(v+u*tilt);scatter=.005*span;
   }else if(index===3){
    // Preserve the silhouette and original chromatic accents throughout a turn.
-   const pose=Math.min(23,Math.floor(skew)),m=skew-pose,j=k*3,lo=moves[pose],hi=moves[pose+1];
-   const s=Math.min(w*1.035,h*.548),body=342/288;
-   X=cx+s*(mix(lo[j],hi[j],m)/255-.50)/body;
+   const duet=(take%2===1),mirror=duet&&k%2;
+   let phase=mirror?24-skew:skew;
+   const pose=Math.min(23,Math.floor(phase)),m=phase-pose,j=k*3,lo=moves[pose],hi=moves[pose+1];
+   const s=duet?Math.min(w*.735,h*.5):Math.min(w*1.035,h*.548),body=342/288;
+   const sway=duet?.268+.063*Math.cos(rotor*1.54):0;
+   X=cx+(mirror?-1:1)*s*((mix(lo[j],hi[j],m)/255-.50)/body-sway);
    Y=cy+s*(mix(lo[j+1],hi[j+1],m)/255-.53);
    let col=(m<.5?lo:hi)[j+2];tint=col===0?0:col+1;
+   if(mirror&&tint)tint=([0,1,7,6,5,0])[tint];
    angle=f+skew*.063+now*p.omega*.25;
-   size=s*(.028+p.depth*.019)*p.s;scatter=s*.0036
+   size=s*(duet?1.32:1)*(.028+p.depth*.019)*p.s;scatter=s*.0036
   }else{
-   // A musical rest formed by the last pose. 800 bodies rule the staff.
+   // One unannounced rest in the movement, without a stave.
    if(index===4){
-    const sw=Math.min(.91*w,h*.99),sh=Math.min(.715*w,.459*h),staff=.30*sh;
-    if(k<800){
-     const n=k%160,b=Math.floor(k/160);
-     const pull=smooth((time-.12-.15*b)/1.77),curve=(1-pull)*Math.sin(n*.071+b)*.082*sh;
-     X=cx+sw*(n/159-.5);Y=cy+staff*(b-2)+curve+(p.delay-.5)*.0042*sh;
-     size=sw*.0157*(.8+.31*p.s);angle=Math.PI/2+.24*p.omega;
-     opacity=.62+.24*p.depth
-    }else{
-     const j=Math.floor((k-800)*2027/1227)*3,rest=moves[26];
-     X=cx+sh*.35*(rest[j]/255-.5);
-     Y=cy+sh*(rest[j+1]/255-.5);
-     size=sh*(.043+.031*p.depth)*p.s;
-     angle=f+.19*Math.sin(Math.min(2.6,now)+p.phase)
-    }
+    const sh=Math.min(.715*w,.425*h),j=k*3,rest=moves[26];
+    X=cx+sh*.35*(rest[j]/255-.5);
+    Y=cy+sh*(rest[j+1]/255-.5);
+    size=sh*(.035+.026*p.depth)*p.s;
+    angle=f+.19*Math.sin(Math.min(1.38,now)+p.phase);
     return {X,Y,angle,size,tint:0,opacity}
    }
    const brand=moves[25],j=k*3,full=Math.min(w*.861,h*1.18);
@@ -234,21 +271,24 @@ function company(cover,sheet,canvas){
  function transition(p,d,w,h,time,ctx){
   // No reset between cards. All exit vectors start at the last displayed position.
   let {X,Y,size,angle,tint,opacity}=d;
-  const {cx,cy,scale,span,radius}=ctx;
+  const {cx,cy,scale,span}=ctx;
   const sx=p.oldx*w,sy=p.oldy*h;
   let u=clamp((time-p.delay*.47)/2.64),mid=Math.sin(u*PI),q=smooth(u);
   if(u>=1)return d;
   const a=p.a,r=p.r,z=p.depth,prev=p.oldsize*scale;
-  const strength=.76+pressure*.56;
+  const strength=.76+pressure*.56+breath*.45;
   let dx,dy,rotate=0,sz=0 ;
   if(index===1){
-   // Collapse the numerals into a horizontal spiral, then unwind each arm.
-   let phi=Math.atan2(sy-cy,sx-cx)+TWOPI*(1.02+.56*z)*q*strength;
-   let rad=radius*(.29+1.7*r)*(.77+.3*Math.cos(PI*2*q+z));
-   dx=rad*Math.cos(phi);dy=rad*Math.sin(phi)*(.25+.68*q);
-   rotate=phi;sz=scale*.068*p.s*(.16+1.45*z*z)
+   // Let the year peel off the page into the train.
+   const b=p.x/864;
+   q=smooth((time-.54*(1-b)-.21*p.delay)/2.31);mid=Math.sin(q*PI);
+   const phi=b*PI*2.3+p.a*.48+q*PI*1.7;
+   dx=scale*(.52-1.06*b+.21*Math.sin(phi)*strength);
+   dy=scale*(.24*Math.cos(phi)*strength+(.5-z)*(.58-.4*q)-.08);
+   rotate=phi;sz=scale*.048*p.s*(.4+1.65*z*z);
+   if(p.i>=862&&q>.31&&q<.5)tint=5
   }else if(index===2){
-   // Iris passes the lens. One turn of the clock becomes a blink.
+   // Iris passes the lens. The entire silhouette vanishes behind the lid.
    let phi=Math.atan2(sy-cy,sx-cx)-2.4*q;
    let depth=1/(.064+Math.abs(q-.4-z*.18)*3.11);
    dx=span*.38*depth*r*Math.cos(phi)*strength;dy=span*.38*depth*r*Math.sin(phi)*strength;
@@ -259,12 +299,11 @@ function company(cover,sheet,canvas){
    dx=scale*c*(.08+r*.54);dy=b+scale*.081*Math.sin(phi*2);rotate=phi;sz=scale*.047*p.s*(1+.69*Math.sin(phi))
   }else{
    if(index===4){
-     const rank=p.i<800?p.i%160/160:p.depth;
-     q=smooth((time-.34*rank-.15*p.delay)/2.06);mid=Math.sin(q*PI);
-     const step=p.i<800?Math.floor(p.i/160)-2:Math.floor(p.a*5/TWOPI)-2;
-     dx=(rank-.5)*Math.min(w,h*1.22)*1.16*strength;
-     dy=step*.107*scale+Math.sin(4*PI*rank+q*PI*3)*.131*scale*(1-q);
-     rotate=PI*.5+q*PI*.3;sz=scale*.033*p.s*(.65+z);
+     q=smooth((time-.29*z-.11*p.delay)/1.04);mid=Math.sin(q*PI);
+     const phi=a+q*3.74;
+     dx=Math.cos(phi)*r*.31*scale;
+     dy=Math.sin(phi)*r*.31*scale;
+     rotate=phi;sz=scale*.035*p.s*(.65+z);
    }else{
    // Ink drawn from left to right with a long loose overshoot.
    const x=moves[25][p.i*3]/255;
@@ -325,7 +364,7 @@ function company(cover,sheet,canvas){
  function shot(g,w,h,clock,flight=-1,wind=null,dt=.016,reduced=false,manualTime){
   if(index===4&&(flight>=restUntil||reduced))startScene(5,.5,pressure);
   if(index===5&&!reduced)flight-=restUntil;
-  if(index===4&&flight>=2.60){clock=2.6;flight=2.6}
+  if(index===4&&flight>=1.44){clock=1.44;flight=1.44}
   activeBatch=batch&&(index>0||flight>=1.025)?batch:null;
   if(activeBatch)activeBatch.start(w,h,(index===2&&flight>1.3)||(index===3&&flight<1.27));
   const result=draw(g,w,h,clock,flight,wind,dt,reduced,manualTime);
@@ -354,6 +393,7 @@ function company(cover,sheet,canvas){
    g.globalAlpha=1;
    if(t<.89)return;
   }
+  breath=reduced?0:mix(breath,live,clamp(dt*(live>breath?11:3.6)));
   const time=reduced?5.4:t;
   const scale=Math.min(w,h*1.25),ramp=smooth((time-.89)/.46),entry=.007+Math.pow(ramp,2)*.993;
   const castY=h*(upright?.414:.398);
@@ -377,7 +417,7 @@ function company(cover,sheet,canvas){
     let theta=p.a+wave*(1.01-.39*radius)+.44*Math.cos(p.a*3+time*2.7)+p.twist*.155;
     const rx=radius*Math.cos(theta),ry=radius*Math.sin(theta);
     const depth=1/(1.595-p.depth*1.38+rx*.125);
-    let focal=scale*entry*(.78+.44*pressure)*(.48+.115*Math.sin(2.99*time));
+    let focal=scale*entry*(.78+.44*pressure+.37*breath)*(.48+.115*Math.sin(2.99*time));
     let fx=cx+focal*depth*(rx+.23*Math.cos(5*ry+time*1.52)+.07*Math.sin(5.4*time));
     let fy=h*.5+focal*depth*(ry*(upright?1.09:.715)+.18*Math.sin(6*rx-time*1.22)+.22*rx*axis);
     let fs=entry*scale*.037*depth*p.s;
@@ -412,5 +452,5 @@ function company(cover,sheet,canvas){
    plate=frames.shift();palette=frames;small=palette[0];
    if(plate!==pg.canvas)pg.canvas.width=1;if(small!==sg.canvas)sg.canvas.width=1
  }
- return {cacheArt,useBatch,seed,shot,count:targets.length,startScene,setForce,touch,releasePoint}
+ return {cacheArt,useBatch,seed,shot,count:targets.length,startScene,setForce,exhale,touch,releasePoint}
 }
