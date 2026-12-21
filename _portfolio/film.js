@@ -430,7 +430,7 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:null,h:null,s:154,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more-cover.webp?v=glasses1'};
+const studioReel={id:null,h:null,s:154,r:16/9,title:'One More — SOUPIIR',src:'/showreel/one-more-cover.webp?v=portrait2'};
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
 const reelEntry={n:99991,url:'showreel',title:'One More',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
