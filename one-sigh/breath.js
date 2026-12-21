@@ -91,7 +91,7 @@ function detector(){
  return step
 }
 function microphone({state,meter,fire,nudge,devices,signal}){
- let session=0,stream=null,source=null,monitor=null,output=null,peak=0,sampling=0,timer=0,current='off';
+ let session=0,stream=null,source=null,monitor=null,history=null,output=null,peak=0,sampling=0,timer=0,current='off';
  let refresh=null;
  const set=(s,reason='')=>{current=s;state(s,reason)};
  function stopTracks(s){if(s)for(const track of s.getTracks())track.stop()}
@@ -102,8 +102,9 @@ function microphone({state,meter,fire,nudge,devices,signal}){
   if(stream)for(const track of stream.getTracks())track.onended=null;
   if(source)try{source.disconnect()}catch{}
   if(monitor)try{monitor.disconnect()}catch{}
+  if(history)try{history.disconnect()}catch{}
   if(output)try{output.disconnect()}catch{}
-  stopTracks(stream);stream=source=monitor=output=null;
+  stopTracks(stream);stream=source=monitor=history=output=null;
   meter(0);set('off',reason)
  }
  async function listen(context,deviceId='',provided=null){
@@ -163,7 +164,13 @@ function microphone({state,meter,fire,nudge,devices,signal}){
    keepOpen();
    source=context.createMediaStreamSource(stream);monitor=context.createAnalyser();
    monitor.fftSize=2**Math.round(Math.log2(context.sampleRate*.043));monitor.smoothingTimeConstant=.18;
-   source.connect(monitor);
+   // Keep a short, local analysis window. A slow canvas frame must not
+   // turn a 300 ms breath into a single sample. No audio leaves the graph.
+   history=context.createAnalyser();
+   history.fftSize=Math.min(32768,monitor.fftSize*8);
+   source.connect(history);history.connect(monitor);
+   const recent=new Float32Array(history.fftSize);
+   let lastSample=-1;
    // A silent sink keeps WebKit's analysis graph running. No sidetone.
    if(context.createGain){output=context.createGain();output.gain.value=0;monitor.connect(output);output.connect(context.destination)}
    const level=new Float32Array(monitor.fftSize),spectrum=new Float32Array(monitor.frequencyBinCount),measure=detector();
@@ -173,6 +180,10 @@ function microphone({state,meter,fire,nudge,devices,signal}){
    function poll(now){
     if(id!==session)return;
     try{
+     const audioTime=context.currentTime*1000;
+     const gap=lastSample<0?0:audioTime-lastSample;
+     if(lastSample>=0&&gap<10)return;
+     lastSample=audioTime;
      monitor.getFloatTimeDomainData(level);monitor.getFloatFrequencyData(spectrum);
      let sum=0,dc=0,count=0,lo=0,hi=0;
      for(let v of level){sum+=v*v;dc+=v}
@@ -184,7 +195,26 @@ function microphone({state,meter,fire,nudge,devices,signal}){
       if(i*freq<650){if(spectrum[i]>-77)lo++}else if(spectrum[i]>-85)hi++
      }
      const spread=Math.max(count/Math.floor(4900/freq),Math.min(1,(lo*2+hi)*freq/4700));
-     const v=measure(now,rms,spread,rms<.0009||allow(now,level,spectrum));
+     let hit=null,hint=false;
+     if(gap>39){
+      const rate=context.sampleRate/1000;
+      const back=Math.min(260,(recent.length-level.length)/rate,gap-14);
+      history.getFloatTimeDomainData(recent);
+      // Recheck the energy and pitch of each missed slice. The current
+      // spectrum gates the whole group, so a pause cannot create a hit.
+      for(let ms=Math.floor(back/20)*20;ms>0;ms-=20){
+       const end=recent.length-Math.round(ms*rate);
+       const slice=recent.subarray(end-level.length,end);
+       let power=0,mean=0;
+       for(let i=0;i<slice.length;i++){power+=slice[i]*slice[i];mean+=slice[i]}
+       const r=Math.sqrt(Math.max(0,power/slice.length-(mean/slice.length)**2));
+       const t=audioTime-ms;
+       const step=measure(t,r,spread,r<.0009||allow(t,slice,spectrum));
+       if(step.trigger)hit=step;hint=hint||step.hint
+      }
+     }
+     const v=measure(audioTime,rms,spread,rms<.0009||allow(audioTime,level,spectrum));
+     if(v.trigger)hit=v;
      if(v.ready&&current==='prep')set('listening');
      // The level meter reports actual input even when the air filter rejects speech.
      const raw=clamp(Math.log2(1+Math.max(0,rms-.00018)/.00095)*.23);
@@ -195,8 +225,8 @@ function microphone({state,meter,fire,nudge,devices,signal}){
      }else if(!silent&&now-lastAudio>3500){
       silent=true;signal?.(false)
      }
-     if(v.hint)nudge?.();
-     if(v.trigger&&fire(v.power)!==false&&id===session)keepOpen()
+     if(!hit&&(v.hint||hint))nudge?.();
+     if(hit&&fire(hit.power)!==false&&id===session)keepOpen()
 
     }catch{end('unavailable')}
    }
