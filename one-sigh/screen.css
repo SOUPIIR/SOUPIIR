@@ -46,7 +46,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 :root{--mx:3.85vw;--my:3.6dvh}
 #card{touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;isolation:isolate;color:#10100f;background:#f2f2f2;overflow:hidden}
 #card *{-webkit-tap-highlight-color:transparent}
-#card[data-phase=after]{cursor:default}
+#card[data-phase=after]{cursor:pointer}
 #scene,#still{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #still{inset:43.1% auto auto 50%;height:auto;width:min(79.8dvh,50.1vw);transform:translate(-50%,-50%);mask-image:linear-gradient(to right,#0000,#000 6%,#000 94%,#0000)}
 #card header,#card footer,#inhale,#actions,#out{transition:opacity .24s}
@@ -54,7 +54,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card[data-phase=flight] :is(#inhale,#actions){opacity:0}
 
 #card[data-phase=after] #inhale,#card[data-phase=flight] #actions{visibility:hidden}
-#card[data-phase=after] #scene{pointer-events:all;touch-action:none;cursor:grab}
+#card[data-phase=after] #scene{pointer-events:all;touch-action:none;cursor:pointer}
 #card[data-phase=after] #scene:active{cursor:grabbing}
 #card .signature{filter:brightness(0);width:clamp(92px,9vw,162px)}
 .brand{display:flex;align-items:center;gap:14px;min-height:44px}
@@ -104,7 +104,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #still{animation:breathe 4.245s ease-in-out infinite;mask-image:linear-gradient(to right,#0000,#000 6%,#000 94%,#0000),linear-gradient(to bottom,#0000,#000 14%,#000 92%,#0000);mask-composite:intersect}
 @keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1)}25%{transform:translate(-50%,-50%) scale(1.026)}75%{transform:translate(-50%,-50%) scale(.974)}}
 #card{--pressure:1;--level:0;--position:85.7%;--closing:72.4%}
-#actions,#out,#notice{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;z-index:2}
+#actions,#out,#guidance{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;z-index:2}
 #actions{display:flex;align-items:center;justify-content:center;top:var(--position);gap:clamp(16px,1.52vw,36px)}
 #actions>i{width:1px;height:1.55em;background:currentColor;opacity:.38;display:block}
 #actions svg{stroke:currentColor;fill:none;stroke-width:1.65;width:1em;height:1em}
@@ -114,9 +114,9 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 @media(hover:hover){#sigh:hover::after,#studio:hover::after{transform:scaleX(.54)}#mic:hover,#reset:hover{text-decoration:underline;text-underline-offset:.18em}}
 #actions #studio svg{height:.76em;width:.76em}#actions #mic .micicon{width:1.23em;height:1.23em}
 #mic,#reset{font-size:clamp(17px,1.43vw,32px);letter-spacing:-.036em}
-#notice{font-size:clamp(14px,1.09vw,21px);line-height:1.18;top:calc(var(--position) + max(40px,5.6dvh));text-align:center}
+#guidance{font-size:clamp(14px,1.09vw,21px);line-height:1.18;top:calc(var(--position) + max(40px,5.6dvh));text-align:center}
 
-#card[data-phase=after] #notice{top:calc(var(--position) + max(39px,5.45dvh))}
+#card[data-phase=after] #guidance{top:calc(var(--position) + max(39px,5.45dvh))}
 #card[data-mic=on] #still{scale:var(--pressure);transform-origin:center}
 #card[data-mic=on] #still{transform-origin:100% 100%}
 #out{pointer-events:none;top:var(--closing);animation:open .52s both}
@@ -135,7 +135,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
  #card #sigh,#card #studio{font-size:clamp(19px,5.7vw,34px)}
  #mic,#reset{font-size:clamp(16px,4.35vw,25px)}
  #wish{font-size:clamp(19px,6.08vw,47px)}
- #notice,#card[data-phase=after] #notice{font-size:clamp(13px,3.54vw,19px);white-space:normal;width:95%;top:calc(var(--position) + clamp(34px,4.95dvh,63px))}
+ #guidance,#card[data-phase=after] #guidance{font-size:clamp(13px,3.54vw,19px);white-space:normal;width:95%;top:calc(var(--position) + clamp(34px,4.95dvh,63px))}
  #card[data-phase=after] #actions{gap:4.7vw}
  #actions>i{height:1.29em}
 }
@@ -145,12 +145,12 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
  #actions{gap:1.68vw}
  #actions #sigh,#actions #studio,#card[data-phase=after] #sigh{font-size:min(3.14vw,20px)}
  #mic,#reset{font-size:min(2.74vw,17px)}
- #notice,#card[data-phase=after] #notice{top:calc(var(--position) + 35px);font-size:14px}
+ #guidance,#card[data-phase=after] #guidance{top:calc(var(--position) + 35px);font-size:14px}
 }
 @media(max-height:500px){
  #card{--position:89.25%;--closing:71.5%}#card[data-phase=after]{--position:84.5%}
  #actions{gap:1.87vw}#actions svg{stroke-width:1.9}
- #notice,#card[data-phase=after] #notice{top:12%;font-size:13px;background:inherit;padding:.25em .6em}
+ #guidance,#card[data-phase=after] #guidance{top:12%;font-size:13px;background:inherit;padding:.25em .6em}
  .brand span{font-size:12px}
  #card #sigh,#card[data-phase=after] #sigh,#card #studio{font-size:clamp(14px,3.05vw,19px)}
  #mic,#reset{font-size:clamp(14px,2.4vw,16px)}
@@ -161,7 +161,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 @media(max-width:365px) and (max-height:650px){
  .brand{gap:5px}#card .link{font-size:14px}
  #card{--position:76.45%}#card[data-phase=after]{--position:77.7%}
- #card #notice,#card[data-phase=after] #notice{top:calc(var(--position) + 32px)}
+ #card #guidance,#card[data-phase=after] #guidance{top:calc(var(--position) + 32px)}
 }
 
 #crowd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -170,7 +170,7 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card[data-phase=flight] :is(header,footer) :is(a,button){text-shadow:0 0 12px #f2f2f2,0 0 5px #f2f2f2}
 #card.dark[data-phase=flight] :is(header,footer) :is(a,button){text-shadow:0 0 12px #101010}
 #card[data-phase=flight] header{visibility:hidden}
-#notice{pointer-events:none}
+#guidance{pointer-events:none}
 #meter{display:none}
 #card[data-mic=on] #meter{display:inline-flex;align-items:center;vertical-align:middle;justify-content:center;gap:2px;height:1.25em;margin-right:.1em}
 #meter i{width:2px;height:1em;background:currentColor;transform:scaleY(calc(.17 + .64 * var(--level,0)));transform-origin:center}
@@ -183,14 +183,14 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 #card[data-mic=on] #still{transform-origin:50% 50%}
 @media(prefers-reduced-motion:reduce){#card :is(#mic,#reset,#sigh,#play,#sound,#studio):active{transform:none}#card #still,#card #scene,#card #crowd{scale:1}}
 
-@media (max-aspect-ratio:1064/1000) and (max-height:710px){#card #notice,#card[data-phase=after] #notice {font-size:13px;top:calc(var(--position) + 32px)}}
+@media (max-aspect-ratio:1064/1000) and (max-height:710px){#card #guidance,#card[data-phase=after] #guidance {font-size:13px;top:calc(var(--position) + 32px)}}
 
 /* One stop control remains reachable in every part of the performance. */
 #card[data-phase=flight][data-mic=on] #actions{opacity:1;visibility:visible;animation:none}
 #card[data-phase=flight][data-mic=on] #actions>:not(#mic){display:none}
 #card[data-phase=flight] #mic{background:#f2f2f2;padding:0 12px;border-radius:26px;min-height:44px}
 #card.dark[data-phase=flight] #mic{background:#101010}
-#card[data-phase=flight] #notice{visibility:hidden}
+#card[data-phase=flight] #guidance{visibility:hidden}
 #mic[aria-pressed=true]{gap:.5em}
 #meter{width:26px}
 #mic .cancel{width:.81em;height:.81em}
@@ -216,4 +216,44 @@ h2{font-weight:400;font-size:clamp(2rem,min(15.8vw,22dvh),18rem);line-height:1;l
 }
 @media(max-height:500px){
  #card[data-phase=ready] #actions{font-size:clamp(15px,3vw,18px);gap:.53em}
+}
+
+/* One breathing ring guides the eye to the optional mic. */
+#card{--ink:#101010;--sheet:#f2f2f2}
+#card.dark{--ink:#f4f3ef;--sheet:#101010}
+#card #actions>i{display:none}
+#card:is([data-phase=ready],[data-phase=after]) #actions{gap:clamp(18px,2.1vw,38px)}
+#card #actions #mic{background:var(--ink);color:var(--sheet);border-radius:100px;padding:.56em .9em;gap:.36em;min-height:44px;font-weight:400;line-height:1.04;letter-spacing:-.043em;text-decoration:none}
+#card #actions #mic:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+#mic[aria-pressed=false]::before{content:"";position:absolute;inset:0;border:1.25px solid var(--ink);border-radius:100px;opacity:0;pointer-events:none}
+#card[data-phase=ready] #actions #sigh{font-size:.89em}
+#card #actions #mic .micicon{width:1.08em;height:1.08em}
+@keyframes micWave{0%,52%,100%{opacity:0;transform:scale(1)}57%{opacity:.62;transform:scale(1)}81%{opacity:0;transform:scale(1.19,1.48)}}
+@keyframes micRise{0%,48%,87%,100%{transform:none}57%{transform:translateY(-.1em) scale(1.14)}70%{transform:translateY(.055em)}}
+@media(prefers-reduced-motion:no-preference){
+ #card:not([data-phase=flight]) #mic[aria-pressed=false]::before{animation:micWave 3.8s -1.5s cubic-bezier(.15,.55,.3,1) infinite}
+ #mic[aria-pressed=false] .micicon{animation:micRise 3.8s -1.5s ease-in-out infinite}
+}
+#card[data-mic=on] #meter{height:1.04em}
+#card[data-mic=on] #meter i{height:.82em;transition:transform 55ms linear}
+#card #guidance{display:flex;align-items:center;justify-content:center;gap:.85em;min-height:28px;max-width:94vw;background:transparent}
+#guidance #sources{position:relative;display:inline-flex;align-items:center;gap:.35em;pointer-events:auto;min-height:34px;text-decoration:underline;text-underline-offset:.18em;white-space:nowrap;cursor:pointer}
+#guidance #sources:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+#inputChoice{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer;color-scheme:light dark}
+#card #notice{max-width:91vw;white-space:normal;text-align:center}
+@media(max-width:600px){
+ #card:is([data-phase=ready],[data-phase=after]) #actions{gap:4.7vw}
+ #card[data-phase=ready] #actions{font-size:clamp(16px,5.25vw,24px)}
+ #card #actions #mic{padding:.62em .85em}
+ #card #actions #sigh,#card[data-phase=after] #actions #sigh{font-size:clamp(15px,4.7vw,22px)}
+ #card #guidance{font-size:clamp(12px,3.38vw,16px);width:93%;top:calc(var(--position) + 43px)}
+ #card[data-phase=after] #guidance{top:calc(var(--position) + 41px)}
+}
+@media(max-width:375px) and (max-height:680px){
+ #card[data-phase=ready] #guidance,#card[data-phase=after] #guidance{top:calc(var(--position) + 37px);font-size:12px}
+ #card #actions #mic{min-height:42px}
+}
+@media(max-height:500px){
+ #card #actions #mic{min-height:37px;padding:.48em .74em}
+ #card #guidance,#card[data-phase=after] #guidance{top:15.5%;font-size:13px;width:62%;background:var(--sheet)}
 }

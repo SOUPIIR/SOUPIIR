@@ -3,7 +3,7 @@ const frame=$('#scene'),view=frame.getContext('2d',{alpha:false,willReadFrequent
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)'),tapDevice=matchMedia('(pointer:coarse)');
 const make=(w,h)=>{const a=document.createElement('canvas');a.getContext('2d',{willReadFrequently:true});a.width=w;a.height=h;return a};
 const lines=['Here’s to more room to breathe.','More overdressing.','Less gravity.','More double takes.','Less small talk.','More night swimming.','More dancing on Tuesdays.','One more.','Happy 2027.'];
-const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','Two giant wings carry a small figure. Move up to lift it.','An eye follows your pointer. Tap to blink.','Two profiles exchange a red breath. Move a finger to steer it.','A jellyfish pulses in the dark. Slide to steer it.','The cast dances. Slide left or right to turn the dancer.','A small figure balances the moon on a sigh. Move up to lift it.','The figures form the SOUPIIR signature.'];
+const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','Two giant wings carry a small figure. Move up to lift it.','An eye follows your pointer. Drag to move it.','Two profiles exchange a red breath. Move a finger to steer it.','A jellyfish pulses in the dark. Slide to steer it.','The cast dances. Slide left or right to turn the dancer.','A small figure balances the moon on a sigh. Move up to lift it.','The figures form the SOUPIIR signature.'];
 const finale=lines.length-1;
 let breathClock=0,cast=null,mode='ready',current=-1,loop=0,then=0,start=0,last=false,freeze=0,wind=null,dpr=1,w=0,h=0,queued=null;
 let msgTimer=0,loaded=true,requestedByKeyboard=false,hot=0;
@@ -33,22 +33,44 @@ function labels(){
 
  const ready=loaded&&!queued&&mode==='ready';
  card.dataset.input=ready?(touchMode()?'touch':'mouse'):'';
- promptLine.textContent=!loaded?'Reload the card':queued?'One moment':mode==='ready'?action():'Sigh again';
+ promptLine.textContent=!loaded?'Reload the card':queued?'One moment':mode==='ready'?action()+' anywhere':action()+' again';
  $('#sigh').setAttribute('aria-label',ready?action()+' to start manually':promptLine.textContent);
 }
 function note(text,delay=0){
  clearTimeout(msgTimer);$('#notice').hidden=!text;$('#message').textContent=text;
  if(delay)msgTimer=setTimeout(()=>note(''),delay)
 }
+const sources=$('#sources'),choice=$('#inputChoice');
+let preferredMic='',meterLevel=0,lastMicHint='';
+let headset=false;
+function micPrompt(){return headset?'Sigh into your headset mic.':'Sigh towards the mic.'}
+function offerDevices(available,activeId,label){
+ if(!input.active)return;
+ const wasPrompt=$('#message').textContent===micPrompt();
+ headset=/headset|headphones?|airpods?|earbuds?|earphones?|casque|écouteurs|galaxy buds|freebuds|hands.free|bluetooth/i.test(label||'');
+ if(wasPrompt)note(micPrompt(),3600);
+ choice.replaceChildren();
+ sources.hidden=available.length<2;
+ if(sources.hidden)return;
+ const index=available.findIndex(d=>d.deviceId===activeId);
+ if(index<0)choice.add(new Option('System default',''));
+ available.forEach((d,i)=>choice.add(new Option(d.label||'Microphone '+(i+1),d.deviceId)));
+ choice.value=index>=0?activeId:'';
+}
+choice.onchange=()=>{
+ const id=choice.value;
+ input.close();preferredMic=id;track.hush();input.listen(track.enable(),id)
+};
 function micState(state,reason){
- const on=state!=='off';if(!on)clearPickup();
+ const on=state!=='off';
+ if(!on){meterLevel=0;clearPickup();sources.hidden=true;headset=false;choice.replaceChildren();lastMicHint='';if(reason)preferredMic=''}
  card.dataset.mic=on?'on':'off';
  $('#mic').setAttribute('aria-pressed',String(on));
  $('#mic').setAttribute('aria-label',on?'Turn microphone off':'Use microphone for repeated sighs');
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  $('#micLabel').textContent=!on?'Use mic':state==='request'?'Cancel':'Mic on';
  if(on){
-  note(state==='request'?'Use the mic for each sigh. Nothing recorded.':state==='prep'?'Getting ready…':'Just air. No words.',state==='listening'?4200:0);
+  note(state==='request'?'Allow mic access. Nothing is recorded.':state==='prep'?'Getting ready…':micPrompt(),state==='listening'?3600:0);
   if(state==='listening'){
    $('#inhale span:first-child').textContent='Sigh';$('#inhale span:last-child').textContent='now.'
   }
@@ -56,10 +78,12 @@ function micState(state,reason){
   const browser=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)?'Safari':'your browser';
   const hints={
     idle:'Mic off after two minutes of inactivity.',
-    denied:'Mic blocked. Allow it in site settings or '+action().toLowerCase()+'.',
+    denied:'Mic blocked. Allow microphone access in site settings, then retry.',
+    suspended:'Audio paused. Tap Use mic to retry.',
     unsupported:'For the mic, open this link in '+browser+'.',
     blocked:'Mic restricted here. Open the link in '+browser+'.',
     missing:'No microphone found. '+action()+' to continue.',
+    disconnected:'Mic disconnected. Select Use mic to reconnect.',
     busy:'Mic busy. Close other audio apps or '+action().toLowerCase()+'.',
     silent:'No mic signal. Check your input or '+action().toLowerCase()+'.',
     noanswer:'Mic access timed out. Try again or '+action().toLowerCase()+'.',
@@ -90,12 +114,20 @@ function puff(amount){
 }
 const input=microphone({
  state:micState,
- meter:level=>{
+ devices:offerDevices,
+ signal:present=>{
+  if(!present){
+   lastMicHint=headset?(sources.hidden?'Headset silent. Check mute.':'Headset silent. Try the built-in mic.'):sources.hidden?'No signal. Check your mic input.':'No signal. Try another mic.';
+   note(lastMicHint)
+  }else if(lastMicHint&&$('#message').textContent===lastMicHint)note('')
+ },
+ meter:(level,signal=0)=>{
   hot=input.active?hot*.735+level*.265:0;
   if(hot<.003)hot=0;
   cast?.exhale(hot);
   puff(hot);
-  $('#meter').style.setProperty('--level',hot.toFixed(3));
+  meterLevel=input.active?Math.max(signal,meterLevel*.76):0;
+  $('#meter').style.setProperty('--level',meterLevel.toFixed(3));
  },
  nudge:()=>{
   const t=performance.now();
@@ -172,7 +204,9 @@ function render(ms){
  if(!noMotion.matches)run()
 }
 function begin(x=.5,keyboard=false,force=null){
- if(mode==='flight'||card.hidden||document.hidden)return;
+ if(card.hidden||document.hidden||queued)return;
+ // One deliberate tap is one cut, even while the preceding scene is moving.
+ if(mode==='flight'&&(force!==null||performance.now()-start<300))return;
  clearPickup();if(input.requesting)input.close();
  note('');
  if(!loaded){location.reload();return}
@@ -197,20 +231,28 @@ $('#mic').onclick=e=>{
  if(input.active){input.close();return}
  if(mode==='flight'||current===finale)return;
  requestedByKeyboard=e.detail===0;
- track.hush();input.listen(track.enable())
+ track.hush();input.listen(track.enable(),preferredMic)
 };
 $('#reset').onclick=e=>{resetScene();if(!e.detail)$('#sigh').focus({preventScroll:true})};
 $('#sigh').onclick=e=>begin(e.detail?e.clientX/innerWidth:.5,e.detail===0);
+// A drag still steers the artwork. A short press anywhere advances it.
+let gesture=null;
+const controls='button,a,select,label,input';
+card.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary){if(gesture)gesture.dragged=true;return}
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:!!e.target.closest(controls)}
+},{capture:true,passive:true});
+function measureTravel(e){
+ if(!gesture||gesture.id!==e.pointerId)return;
+ if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>11)gesture.dragged=true
+}
+for(const ev of ['pointermove','pointerup'])card.addEventListener(ev,measureTravel,{capture:true,passive:true});
+card.addEventListener('pointercancel',()=>{gesture=null});
 card.addEventListener('click',e=>{
- if(e.target.closest('button,a'))return;
- if(mode==='flight'){skipMotion();return}
- if(mode!=='ready')return;
+ const drag=gesture?.dragged;gesture=null;
+ if(e.defaultPrevented||e.target.closest(controls)||drag&&e.detail)return;
  begin(e.clientX/innerWidth)
 });
-function skipMotion(){
- if(mode!=='flight'||performance.now()-start<325)return;
- start=performance.now()-(sceneLength()+.03)*1000;then=0;track.hush();run()
-}
 function stir(e){
  if(mode!=='after'||noMotion.matches||e.target!==frame)return;
  const press=e.buttons!==0,box=frame.getBoundingClientRect();
@@ -226,9 +268,8 @@ $('#sound').onclick=()=>{
 };
 window.addEventListener('keydown',e=>{
  if(card.hidden)return;
- if(mode==='flight'&&!e.repeat&&(e.key===' '||e.key==='Enter')&&!e.target.closest?.('button,a')){e.preventDefault();skipMotion();return}
  if(e.key==='Escape'){if(input.active){input.close();return}if(mode!=='ready')resetScene();return}
- if((e.key===' '||e.key==='Enter')&&e.target===document.body&&!e.repeat){e.preventDefault();begin(.5,true)}
+ if((e.key===' '||e.key==='Enter')&&!e.target.closest?.(controls)&&!e.repeat){e.preventDefault();begin(.5,true)}
 });
 function resetScene(){
  clearPickup();note('');token++;previewing=false;surface.hidden=true;clearTimeout(failsafe);clearInterval(safetyClock);current=-1;queued=null;phase('ready');card.classList.remove('dark');

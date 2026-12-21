@@ -9,14 +9,14 @@
 <link rel="icon" href="media/sign.webp">
 <link rel="preload" as="image" href="media/breath.webp">
 <link rel="preload" as="image" href="media/air.webp">
-<link rel="stylesheet" href="screen.css?v=14">
-<script defer src="film.js?v=13"></script>
+<link rel="stylesheet" href="screen.css?v=16">
+<script defer src="film.js?v=16"></script>
 <script defer src="movement.js?v=10"></script>
-<script defer src="breath.js?v=12"></script>
+<script defer src="breath.js?v=16"></script>
 <script defer src="swarm.js?v=10"></script>
 <script defer src="flight.js?v=12"></script>
-<script defer src="classic.js?v=14"></script>
-<script defer src="screen.js?v=13"></script>
+<script defer src="classic.js?v=16"></script>
+<script defer src="screen.js?v=16"></script>
 </head>
 <body>
 <main id="card" data-phase="ready">
@@ -33,7 +33,7 @@
   <button id="sigh">
    <svg class="point" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 13l-7 1.3L10.5 21Z"/></svg>
    <svg class="tap" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 7a5 5 0 1 1 10 0M9 14V7a1.5 1.5 0 0 1 3 0v5l6.3 1.3c1.3.27 1.95 1.1 1.7 2.5L19 22h-9l-5.3-7.5c-.9-1.4.7-3 2-2Z"/></svg>
-   <span id="prompt">Click</span>
+   <span id="prompt">Click anywhere</span>
   </button>
   <button hidden id="studio"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1v16l14-8z" fill="currentColor" stroke="none"/></svg><span>Watch reel</span></button>
   <i aria-hidden="true"></i>
@@ -44,7 +44,10 @@
   </button>
   <button id="reset" hidden>Start over</button>
  </div>
- <div id="notice" hidden><span id="message" role="status"></span></div>
+ <div id="guidance">
+  <div id="notice" hidden><span id="message" role="status"></span></div>
+  <label id="sources" hidden>Change mic <svg width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="m1 1 4.5 5L10 1" stroke="currentColor" fill="none" stroke-width="1.3"/></svg><select id="inputChoice" aria-label="Choose microphone"></select></label>
+ </div>
  <footer>
   <button id="sound" aria-label="Sound" aria-pressed="true"><svg width="25" height="21" viewBox="0 0 25 21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8v5M7 4v13M12 1v19M17 6v9M22 4v13"/></svg><span>Sound on</span></button>
   <button id="play" class="play" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M12.5 9.5v13L23 16Z"/></svg><span>Watch reel</span></button>
@@ -55,7 +58,7 @@
 <section id="cinema" hidden aria-label="Showreel">
  <div id="screen" class="embedded"></div>
  <button id="unmute" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></svg>Enable sound</button>
- <div class="filmhead"><span class="title">Any Notes?</span><button class="close" id="stop" aria-label="Close showreel"></button></div>
+ <div class="filmhead"><span class="title">Out of Breath</span><button class="close" id="stop" aria-label="Close showreel"></button></div>
  <div class="filmfoot"><a class="link" href="https://soupiir.com/">Explore the new website</a></div>
  <div id="problem" hidden><a id="openFilm" class="link" target="_blank" rel="noopener noreferrer">Open on Vimeo ↗</a></div>
 </section>

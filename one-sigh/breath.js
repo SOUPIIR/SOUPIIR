@@ -49,12 +49,13 @@ function detector(){
   if(age<260){
    baseline.push(rms);
    baseline.sort((a,b)=>a-b);
-   floor=Math.max(.00038,Math.min(.025,baseline[Math.floor(baseline.length*.23)]));
+   floor=Math.max(.00022,Math.min(.025,baseline[Math.floor(baseline.length*.23)]));
    return {level:0,ready:false,trigger:false}
   }
   // Separate motion from commitment. Soft air has no way to accumulate
   // enough time to change scenes, even in a very quiet room.
-  const gate=Math.max(.0062*ease,2.38*floor,floor+.0033);
+  // Use the measured room level. A distant laptop mic can be very quiet.
+  const gate=Math.max(.0031*ease,2.26*floor,floor+.00165*ease);
   const energy=Math.max(0,rms-1.19*floor);
   const ratio=energy/Math.max(.001,gate-1.19*floor);
   const level=allowed&&spread>.04?clamp(.49*Math.log2(1+ratio)):0;
@@ -76,35 +77,39 @@ function detector(){
    held+=dt;peak=Math.max(peak,level);total+=level*dt;rest=0
   }else{
    rest+=dt;
-   if(rest>73){held=0;total=peak=0}
-   if(!air&&!held)floor=Math.max(.0003,floor+(Math.min(rms,.036)-floor)*dt*.00087);
+   if(rest>65){held=0;total=peak=0}
+   if(!held&&(!air||rms<floor*1.35))floor=Math.max(.00022,floor+(Math.min(rms,.036)-floor)*dt*(rms<floor?.003:.00085));
    if(quiet>195&&soft){
     if(soft>160){hint=true;ease=Math.max(.78,ease*.91)}
     soft=0
    }
   }
   const power=clamp(.52*peak+.48*total/Math.max(1,held));
-  if(held>=218){waiting=true;ease=Math.min(1,ease+.07);soft=quiet=0}
+  if(held>=184){waiting=true;ease=Math.min(1,ease+.07);soft=quiet=0}
   return {level,ready:true,trigger:waiting,power,hint}
  }
  return step
 }
-function microphone({state,meter,fire,nudge}){
+function microphone({state,meter,fire,nudge,devices,signal}){
  let session=0,stream=null,source=null,monitor=null,output=null,peak=0,sampling=0,timer=0,current='off';
+ let refresh=null;
  const set=(s,reason='')=>{current=s;state(s,reason)};
  function stopTracks(s){if(s)for(const track of s.getTracks())track.stop()}
  function close(reason=''){
   ++session;clearInterval(sampling);clearTimeout(timer);
+  if(refresh)navigator.mediaDevices?.removeEventListener?.('devicechange',refresh);
+  refresh=null;
+  if(stream)for(const track of stream.getTracks())track.onended=null;
   if(source)try{source.disconnect()}catch{}
   if(monitor)try{monitor.disconnect()}catch{}
   if(output)try{output.disconnect()}catch{}
   stopTracks(stream);stream=source=monitor=output=null;
   meter(0);set('off',reason)
  }
- async function listen(context){
+ async function listen(context,deviceId=''){
   if(current!=='off'){close();return}
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!context){close('unsupported');return}
-  const policy=document.featurePolicy||document.permissionsPolicy;
+  const policy=document.permissionsPolicy||document.featurePolicy;
   if(policy?.allowsFeature&&(!policy.features||policy.features().includes('microphone'))&&!policy.allowsFeature('microphone')){close('blocked');return}
   peak=0;
   const id=++session;set('request');
@@ -112,23 +117,50 @@ function microphone({state,meter,fire,nudge}){
   timer=setTimeout(()=>end('noanswer'),24000);
   try{
    let next;
+   const sourceChoice=deviceId?{deviceId:{exact:deviceId}}:{};
+   // Speech cleanup can suppress the very air we want to measure.
+   const audio={...sourceChoice,echoCancellation:{ideal:false},autoGainControl:{ideal:false},
+    noiseSuppression:{ideal:false},voiceIsolation:{ideal:false},channelCount:{ideal:1}};
    try{
-    next=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:{ideal:true},autoGainControl:{ideal:false},noiseSuppression:{ideal:false},channelCount:{ideal:1}}})
+    next=await navigator.mediaDevices.getUserMedia({video:false,audio})
    }catch(e){
-    if(id!==session||document.hidden||!['TypeError','OverconstrainedError'].includes(e.name))throw e;
-    next=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
+    if(id!==session||document.hidden||!['TypeError','OverconstrainedError','NotReadableError','AbortError'].includes(e.name))throw e;
+    next=await navigator.mediaDevices.getUserMedia({audio:deviceId?sourceChoice:true,video:false})
    }
    if(id!==session||document.hidden){stopTracks(next);end('');return}
    stream=next;
-   for(const tr of stream.getAudioTracks())tr.onended=()=>end('busy');
+   for(const tr of stream.getAudioTracks())tr.onended=()=>end('disconnected');
    clearTimeout(timer);
+   if(devices&&navigator.mediaDevices.enumerateDevices){
+    const mic=stream.getAudioTracks()[0];
+    let update=0;
+    refresh=()=>{
+     const rev=++update;
+     navigator.mediaDevices.enumerateDevices().then(items=>{
+      if(id!==session||rev!==update)return;
+      const inputs=items.filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='communications');
+      const settings=mic.getSettings?.()||{};
+      const selected=settings.deviceId||deviceId;
+      const group=settings.groupId||inputs.find(d=>d.deviceId===selected)?.groupId;
+      const physical=inputs.filter(d=>d.deviceId!=='default');
+      const active=physical.find(d=>d.deviceId===selected)||physical.find(d=>group&&group===d.groupId);
+      devices(physical,active?.deviceId||'',active?.label||mic.label)
+     }).catch(()=>{})
+    };
+    navigator.mediaDevices.addEventListener?.('devicechange',refresh);
+    refresh()
+   }
    function keepOpen(){
     clearTimeout(timer);
     timer=setTimeout(()=>end(peak>.000015?'idle':'silent'),120000)
    }
+   if(context.state!=='running'){
+    timer=setTimeout(()=>end('suspended'),4500);
+    await context.resume();
+    if(id!==session)return;
+    clearTimeout(timer)
+   }
    keepOpen();
-   if(context.state!=='running')await context.resume();
-   if(id!==session)return;
    source=context.createMediaStreamSource(stream);monitor=context.createAnalyser();
    monitor.fftSize=2**Math.round(Math.log2(context.sampleRate*.043));monitor.smoothingTimeConstant=.18;
    source.connect(monitor);
@@ -137,6 +169,7 @@ function microphone({state,meter,fire,nudge}){
    const level=new Float32Array(monitor.fftSize),spectrum=new Float32Array(monitor.frequencyBinCount),measure=detector();
    const allow=airFilter(context.sampleRate,monitor.fftSize);
    set('prep');
+   let lastAudio=performance.now(),silent=false;
    function poll(now){
     if(id!==session)return;
     try{
@@ -153,7 +186,15 @@ function microphone({state,meter,fire,nudge}){
      const spread=Math.max(count/Math.floor(4900/freq),Math.min(1,(lo*2+hi)*freq/4700));
      const v=measure(now,rms,spread,rms<.0009||allow(now,level,spectrum));
      if(v.ready&&current==='prep')set('listening');
-     meter(v.ready?v.level:0);
+     // The level meter reports actual input even when the air filter rejects speech.
+     const raw=clamp(Math.log2(1+Math.max(0,rms-.00018)/.00095)*.23);
+     meter(v.ready?v.level:0,raw);
+     if(rms>.00015){
+      lastAudio=now;
+      if(silent){silent=false;signal?.(true)}
+     }else if(!silent&&now-lastAudio>3500){
+      silent=true;signal?.(false)
+     }
      if(v.hint)nudge?.();
      if(v.trigger&&fire(v.power)!==false)keepOpen()
 
@@ -181,7 +222,7 @@ function score(){
  function warm(scene){load(next(scene))}
  warm(0);
  function enable(){
-  if(!context){
+  if(!context||context.state==='closed'){
    try{
     const C=window.AudioContext||window.webkitAudioContext;
     context=new C();
