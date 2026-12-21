@@ -549,7 +549,7 @@ function company(cover,sheet,canvas){
    angle=f+skew*.063+now*p.omega*.25;
    size=s*(duet?1.32:1)*(.028+p.depth*.019)*p.s;scatter=s*.0036
   }else{
-   const brand=moves[25],j=k*3,full=Math.min(w*.861,h*1.18);
+   const brand=moves[25],j=k*3,full=.82*Math.min(w*.861,h*1.18);
    X=cx+full*(brand[j]/255-.5);
    Y=cy+full*.389*(brand[j+1]/255-.5);
    size=full*(.016+p.depth*.009)*p.s;
