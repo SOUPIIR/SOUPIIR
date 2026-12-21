@@ -106,25 +106,25 @@ function microphone({state,meter,fire,nudge,devices,signal}){
   stopTracks(stream);stream=source=monitor=output=null;
   meter(0);set('off',reason)
  }
- async function listen(context,deviceId=''){
-  if(current!=='off'){close();return}
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!context){close('unsupported');return}
+ async function listen(context,deviceId='',provided=null){
+  if(current!=='off'){stopTracks(provided);return}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!context){stopTracks(provided);close('unsupported');return}
   const policy=document.permissionsPolicy||document.featurePolicy;
-  if(policy?.allowsFeature&&(!policy.features||policy.features().includes('microphone'))&&!policy.allowsFeature('microphone')){close('blocked');return}
+  if(policy?.allowsFeature&&(!policy.features||policy.features().includes('microphone'))&&!policy.allowsFeature('microphone')){stopTracks(provided);close('blocked');return}
   peak=0;
   const id=++session;set('request');
   const end=why=>{if(id===session)close(why)};
   timer=setTimeout(()=>end('noanswer'),24000);
   try{
-   let next;
+   let next=provided;
    const sourceChoice=deviceId?{deviceId:{exact:deviceId}}:{};
    // Speech cleanup can suppress the very air we want to measure.
    const audio={...sourceChoice,echoCancellation:{ideal:false},autoGainControl:{ideal:false},
     noiseSuppression:{ideal:false},voiceIsolation:{ideal:false},channelCount:{ideal:1}};
-   try{
+   if(!next)try{
     next=await navigator.mediaDevices.getUserMedia({video:false,audio})
    }catch(e){
-    if(id!==session||document.hidden||!['TypeError','OverconstrainedError','NotReadableError','AbortError'].includes(e.name))throw e;
+    if(id!==session||document.hidden||!['TypeError','OverconstrainedError','NotReadableError','NotSupportedError','AbortError'].includes(e.name))throw e;
     next=await navigator.mediaDevices.getUserMedia({audio:deviceId?sourceChoice:true,video:false})
    }
    if(id!==session||document.hidden){stopTracks(next);end('');return}
@@ -196,7 +196,7 @@ function microphone({state,meter,fire,nudge,devices,signal}){
       silent=true;signal?.(false)
      }
      if(v.hint)nudge?.();
-     if(v.trigger&&fire(v.power)!==false)keepOpen()
+     if(v.trigger&&fire(v.power)!==false&&id===session)keepOpen()
 
     }catch{end('unavailable')}
    }

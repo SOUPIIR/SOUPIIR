@@ -24,11 +24,66 @@ const touchMode=()=>tapDevice.matches||navigator.maxTouchPoints&&innerWidth<960;
 const action=()=>touchMode()?'Tap':'Click';
 const now=()=>performance.now()*.001;
 const openingLeft=$('#inhale span:first-child').textContent,openingRight=$('#inhale span:last-child').textContent;
+const recovery=$('#recover'),settings=$('#settings'),help=$('#help');
+let blocked=false,canRecover=false;
+const finalPrompt=()=>$('#studio span').textContent==='Watch reel'?'Sigh to play the reel.':'Sigh to play the teaser.';
+function helpText(){
+ const ua=navigator.userAgent;
+ const apple=/iPhone|iPad|iPod/.test(ua)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
+ const mac=/Mac/.test(navigator.platform);
+ const inApp=/Instagram|FBAN|FBAV|GSA\/|; wv\)|WhatsApp|Snapchat|LinkedIn/.test(ua)||window.top!==window||
+  (apple&&!/Safari|CriOS|FxiOS|EdgiOS/.test(ua));
+ let steps,system;
+ if(inApp){
+  steps='Open this link in '+(apple?'Safari':'your browser')+' from the app menu. Then choose Use mic and allow access.';
+ }else if(apple){
+  steps=/CriOS|FxiOS|EdgiOS/.test(ua)?'In Settings, open Apps and choose your browser. Turn on Microphone, then come back and try again.':'In Safari, open the page menu beside the address. Choose Website Settings, then Microphone and Allow.';
+ }else if(/Android/.test(ua)){
+  steps='Tap the icon beside the website address. Open Permissions and allow Microphone.';
+  system='If needed, allow microphone access for your browser in Android app permissions.';
+ }else if(/Firefox/.test(ua)){
+  steps='Click the permissions icon in the address bar. Remove the microphone block with ×, then try again and choose Allow.';
+ }else if(/Safari/.test(ua)&&!/Chrome|Chromium|Edg/.test(ua)){
+  steps='In Safari settings, go to Websites, then Microphone. Set soupiir.com to Allow.';
+ }else{
+  steps='Click the site controls icon to the left of the address. Allow Microphone for soupiir.com. Reload if asked, then try again.';
+ }
+ if(!inApp&&!apple&&mac)system='Still blocked? In System Settings, open Privacy & Security, then Microphone. Allow your browser.';
+ if(!inApp&&/Win/.test(navigator.platform))system='Still blocked? In Windows Settings, check microphone access for desktop apps under Privacy.';
+ $('#steps').textContent=steps;$('#systemHelp').hidden=!system;$('#systemHelp').textContent=system||''
+}
+function micHelp(){
+ if(card.hidden||help.open)return;
+ helpText();help.showModal()
+}
+settings.onclick=micHelp;
+help.onclick=e=>{if(e.target===help)help.close()};
+$('#retry').onclick=()=>{help.close();preferredMic='';track.hush();input.listen(track.enable())};
+// Use the browser's own mic-only recovery prompt where available.
+// No camera access. A late track is stopped if the user moved on.
+if('HTMLMicrophoneElement' in window&&'ontrack' in recovery){
+ try{
+  recovery.setConstraints({echoCancellation:{ideal:false},noiseSuppression:{ideal:false},autoGainControl:{ideal:false},channelCount:{ideal:1}});
+  canRecover=true;
+  recovery.ontrack=()=>{
+   const mic=recovery.track;
+   if(!mic||mic.kind!=='audio'||mic.readyState==='ended'){mic?.stop();micHelp();return}
+   if(!blocked||card.hidden||document.hidden||help.open||input.active||mode==='flight'){mic.stop();return}
+   track.hush();input.listen(track.enable(),'',new MediaStream([mic]))
+  };
+  recovery.onerror=()=>{if(blocked&&!card.hidden&&!document.hidden)micHelp()};
+  recovery.oncancel=()=>{if(blocked&&!card.hidden)note('Mic blocked.')}
+ }catch{canRecover=false}
+}
 function labels(){
  const listening=card.dataset.mic==='on';
  const final=mode==='after'&&current===finale;
  card.toggleAttribute('data-finale',final);
- $('#sigh').hidden=final;$('#studio').hidden=!final;$('#reset').hidden=!final||listening;$('#mic').hidden=final&&!listening;
+ $('#sigh').hidden=final;$('#studio').hidden=!final;$('#reset').hidden=!final;
+ const recover=blocked&&canRecover&&!listening&&mode!=='flight';
+ recovery.hidden=!recover;$('#mic').hidden=recover;
+ settings.hidden=!blocked||mode==='flight';
+ card.toggleAttribute('data-recover',recover);
  $('#count').textContent=mode==='ready'?'2027':'0'+(current+1)+' / 0'+lines.length;
 
  const ready=loaded&&!queued&&mode==='ready';
@@ -63,6 +118,7 @@ choice.onchange=()=>{
 };
 function micState(state,reason){
  const on=state!=='off';
+ blocked=!on&&['denied','blocked','unsupported'].includes(reason);
  if(!on){meterLevel=0;clearPickup();sources.hidden=true;headset=false;choice.replaceChildren();lastMicHint='';if(reason)preferredMic=''}
  card.dataset.mic=on?'on':'off';
  $('#mic').setAttribute('aria-pressed',String(on));
@@ -70,7 +126,7 @@ function micState(state,reason){
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  $('#micLabel').textContent=!on?'Use mic':state==='request'?'Cancel':'Mic on';
  if(on){
-  note(state==='request'?'Allow mic access. Nothing is recorded.':state==='prep'?'Getting ready…':micPrompt(),state==='listening'?3600:0);
+  note(state==='request'?'Allow mic access. Nothing is recorded.':state==='prep'?'Getting ready…':current===finale?finalPrompt():micPrompt(),state==='listening'&&current!==finale?3600:0);
   if(state==='listening'){
    $('#inhale span:first-child').textContent='Sigh';$('#inhale span:last-child').textContent='now.'
   }
@@ -78,10 +134,10 @@ function micState(state,reason){
   const browser=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)?'Safari':'your browser';
   const hints={
     idle:'Mic off after two minutes of inactivity.',
-    denied:'Mic blocked. Allow microphone access in site settings, then retry.',
+    denied:'Mic blocked.',
     suspended:'Audio paused. Tap Use mic to retry.',
     unsupported:'For the mic, open this link in '+browser+'.',
-    blocked:'Mic restricted here. Open the link in '+browser+'.',
+    blocked:'Mic restricted here.',
     missing:'No microphone found. '+action()+' to continue.',
     disconnected:'Mic disconnected. Select Use mic to reconnect.',
     busy:'Mic busy. Close other audio apps or '+action().toLowerCase()+'.',
@@ -89,7 +145,7 @@ function micState(state,reason){
     noanswer:'Mic access timed out. Try again or '+action().toLowerCase()+'.',
     unavailable:'Couldn’t start the mic. '+action()+' to continue.'
   };
-  note(reason?hints[reason]||hints.unavailable:'',reason?7200:0);
+  note(reason?hints[reason]||hints.unavailable:'',reason&&!blocked?7200:0);
   $('#inhale span:first-child').textContent=openingLeft;$('#inhale span:last-child').textContent=openingRight;
   if(mode==='after')$('#wish').textContent=lines[current]
  }
@@ -133,7 +189,7 @@ const input=microphone({
   const t=performance.now();
   if(mode!=='flight'&&t-hintAt>4400){
    hintAt=t;
-   note(current===finale?'A little more air to start over.':'A little more air.',2200)
+   note(current===finale?'A little more air to play.':'A little more air.',2200)
   }
  },
  fire:value=>{
@@ -159,7 +215,7 @@ let failsafe=0,safetyClock=0;
 function finishFlight(){
   clearTimeout(failsafe);clearInterval(safetyClock);
   $('#wish').textContent=lines[current];phase('after');$('#status').textContent=current===6&&pass%2===0?'Two dancers turn in counterpoint. Slide to turn them.':alt[current];
-  if(input.active&&current===finale)note('Sigh again to start over.');
+  if(input.active&&current===finale)note(finalPrompt());
   if(pickup!==null)pickupTimer=setTimeout(()=>{
    if(input.active&&mode==='after'&&!card.hidden&&!document.hidden)begin(.5,false,pickup)
   },350);
@@ -204,7 +260,7 @@ function render(ms){
  if(!noMotion.matches)run()
 }
 function begin(x=.5,keyboard=false,force=null){
- if(card.hidden||document.hidden||queued)return;
+ if(card.hidden||document.hidden||queued||help.open)return;
  // One deliberate tap is one cut, even while the preceding scene is moving.
  if(mode==='flight'&&(force!==null||performance.now()-start<300))return;
  clearPickup();if(input.requesting)input.close();
@@ -218,7 +274,7 @@ function begin(x=.5,keyboard=false,force=null){
     .catch(()=>{if(wait===token){queued=null;labels();note('Couldn’t load the dance. Try again.',4400)}});
   return
  }
- if(current===finale){current=-1;card.classList.remove('dark')}
+ if(current===finale){play();return}
  const actual=force!==null;
  const power=actual?Math.max(.09,force):Math.min(.9,.43+Math.abs(x-.5)*.8+Math.random()*.17);
  last=keyboard;wind=null;current++;if(current===0)pass++;
@@ -229,7 +285,8 @@ function begin(x=.5,keyboard=false,force=null){
 }
 $('#mic').onclick=e=>{
  if(input.active){input.close();return}
- if(mode==='flight'||current===finale)return;
+ if(mode==='flight')return;
+ if(blocked){micHelp();return}
  requestedByKeyboard=e.detail===0;
  track.hush();input.listen(track.enable(),preferredMic)
 };
@@ -237,7 +294,7 @@ $('#reset').onclick=e=>{resetScene();if(!e.detail)$('#sigh').focus({preventScrol
 $('#sigh').onclick=e=>begin(e.detail?e.clientX/innerWidth:.5,e.detail===0);
 // A drag still steers the artwork. A short press anywhere advances it.
 let gesture=null;
-const controls='button,a,select,label,input';
+const controls='button,a,select,label,input,microphone';
 card.addEventListener('pointerdown',e=>{
  if(!e.isPrimary){if(gesture)gesture.dragged=true;return}
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:!!e.target.closest(controls)}
@@ -267,7 +324,7 @@ $('#sound').onclick=()=>{
  const audible=track.toggle();$('#sound').setAttribute('aria-pressed',String(audible));$('#sound span').textContent=audible?'Sound on':'Sound off'
 };
 window.addEventListener('keydown',e=>{
- if(card.hidden)return;
+ if(card.hidden||help.open)return;
  if(e.key==='Escape'){if(input.active){input.close();return}if(mode!=='ready')resetScene();return}
  if((e.key===' '||e.key==='Enter')&&!e.target.closest?.(controls)&&!e.repeat){e.preventDefault();begin(.5,true)}
 });
@@ -275,7 +332,7 @@ function resetScene(){
  clearPickup();note('');token++;previewing=false;surface.hidden=true;clearTimeout(failsafe);clearInterval(safetyClock);current=-1;queued=null;phase('ready');card.classList.remove('dark');
  frame.style.visibility='hidden';still.hidden=false;breathClock=performance.now();wind=null;track.hush();$('#status').textContent=''
 }
-function release(){token++;clearTimeout(failsafe);clearInterval(safetyClock);input.close();cancelAnimationFrame(loop);loop=0;track.hush();queued=null;cast?.releasePoint();labels()}
+function release(){if(help.open)help.close();token++;clearTimeout(failsafe);clearInterval(safetyClock);input.close();cancelAnimationFrame(loop);loop=0;track.hush();queued=null;cast?.releasePoint();labels()}
 function restoreCard(){resetScene();viewport()}
 window.addEventListener('resize',viewport);
 window.addEventListener('pagehide',release);

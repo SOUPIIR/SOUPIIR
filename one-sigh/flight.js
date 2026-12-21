@@ -87,7 +87,8 @@ function company(cover,sheet,canvas){
  function exhale(v){live=clamp(v)}
  function setForce(amount){pressure=clamp(amount)}
  function startScene(next,x=.5,power=.52,clock=0){
-  if(next===0){seed(++take,x);breath=0}
+  if(next===0){seed(++take,x);breath=0;lastDark=false}
+  fromDark=lastDark;
   index=next;orbit=velocity=0;pressure=power;axis=x<.5?-1:1;
   for(let p of persons){
    p.oldx=p.displayX??.5;p.oldy=p.displayY??.45;p.oldsize=p.displaySize||.013;p.oldturn=p.displayAngle||0;
@@ -146,7 +147,7 @@ function company(cover,sheet,canvas){
  }
  function aerial(p,wing,cx,cy){
   const {a,span,knots,lift,swing}=wing, k=p.i;
-  let x=0,y=0,z=.019,angle=0,opacity=1,tint=0;
+  let x=0,y=0,z=.019,angle=0,opacity=1,tint=1;
   const j=k>>1,side=k%2?-1:1;
   if(j<782){
    const b=Math.floor(j/49),t=(j%49+p.delay)/49;
@@ -174,12 +175,12 @@ function company(cover,sheet,canvas){
     const u=(i-43)/95;
     x=swing*u*.53+(.018+.016*(1-u)**3+.009*u**4)*p.omega;
     y=-.031+.141*u;angle=-swing*3+p.omega*.36;
-    tint=i<124?6:7;z=.038;
+    tint=i<124?5:6;z=.038;
    }else if(i<205){
     const u=(j-929)/33;
     x=side*(.028+.045*u+.014*Math.sin(PI*u)+.009*u*Math.cos(a-.8))+.44*swing*u;
     y=-.019+.127*u;angle=-side*.31-swing*3;
-    z=.024; tint=u<.8?6:0
+    z=.024; tint=u<.8?5:1
    }else{
     const u=(j-962)/51, bend=side<0?.85:.22,trail=.5+.5*Math.sin(a-.73);
     x=side*(.014+.021*u)+swing*(.5+u*.9)-(.021+.012*trail)*Math.sin(PI*u)*bend+.008*u**6;
@@ -408,9 +409,12 @@ function company(cover,sheet,canvas){
   }
   return {X:cx+s*x,Y:cy+s*y,angle,size:size*s*p.s,tint,opacity:clamp(opacity)}
  }
- // Cut to the inverse stock once per scene, on its own sound accent.
+ // Keep the last painted background until each cut, even on quick taps.
+ // The coat, Icarus and the iris share a continuous black background.
+ const darkScene=[false,true,true,true,false,true,false,true,false];
+ let lastDark=false,fromDark=false;
  const cuts=[0,1.23,1.41,1.30,1.14,1.54,1.27,1.32,1.01];
- function isDark(time){return index>0&&!!((index&1)^(time<cuts[index]))}
+ function isDark(time){return time<cuts[index]?fromDark:darkScene[index]}
  function stageSetup(w,h,clock,elapsed,dt,reduced,manualTime){
    const {upright,unit}=layout(w,h);
    const cx=w*.5,cy=h*(upright?.41:.391),scale=Math.min(w,h);
@@ -678,7 +682,8 @@ function company(cover,sheet,canvas){
 
  function shot(g,w,h,clock,flight=-1,wind=null,dt=.016,reduced=false,manualTime){
   activeBatch=batch&&(index>0||flight>=1.025)?batch:null;
-  if(activeBatch)activeBatch.start(w,h,isDark(flight));
+  lastDark=isDark(flight);
+  if(activeBatch)activeBatch.start(w,h,lastDark);
   const result=draw(g,w,h,clock,flight,wind,dt,reduced,manualTime);
   if(activeBatch)activeBatch.flush();
   return !!activeBatch

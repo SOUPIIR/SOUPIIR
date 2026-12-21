@@ -45,18 +45,32 @@ function showProblem(){
  if(movie.hidden)return;
  screenBox.removeAttribute('data-loading');soundHelp.hidden=true;$('#problem').hidden=false
 }
+let soundTimer=0,waitingToPlay=false;
+function playPrompt(){
+ clearTimeout(soundTimer);
+ if(movie.hidden||!waitingToPlay||!$('#problem').hidden)return;
+ soundHelp.setAttribute('data-play','');$('#unmute span').textContent='Play with sound';soundHelp.hidden=false
+}
+function playing(){
+ if(!waitingToPlay)return;
+ clearTimeout(soundTimer);waitingToPlay=false;
+ if($('#unmute span').textContent==='Play with sound')soundHelp.hidden=true;
+ $('#unmute span').textContent='Enable sound'
+}
 function startWithSound(){
  playerLoaded();
- // Dispatch in the button's activation, without awaiting a volume query first.
+ // Some browsers require a tap after a mic-triggered transition.
+ clearTimeout(soundTimer);waitingToPlay=true;soundTimer=setTimeout(playPrompt,2300);
  vimeo('setMuted',false);vimeo('play');vimeo('getVolume')
 }
 function soundState(muted,volume){
  if(!checkAudio&&soundHelp.hidden)return;
- if(muted===false&&volume>0){checkAudio=false;soundHelp.hidden=true}
+ if(muted===false&&volume>0&&!waitingToPlay){checkAudio=false;soundHelp.hidden=true}
  else if(muted===true||volume===0){soundHelp.hidden=false;$('#problem').hidden=true}
 }
 soundHelp.onclick=()=>{
- checkAudio=false;
+ if(!embed){player.play().then(playing).catch(showProblem);return}
+ checkAudio=true;
  vimeo('setMuted',false);vimeo('setVolume',1);vimeo('play');
  vimeo('getMuted');vimeo('getVolume')
 };
@@ -72,7 +86,7 @@ window.addEventListener('message',e=>{
  }
  if(movie.hidden||!m)return;
  if(m.event==='playing'){
-  playerLoaded();
+  playing();playerLoaded();
   if(checkAudio)vimeo('getMuted')
  }
  if(m.method==='getVolume'&&checkAudio&&m.value===0){
@@ -85,13 +99,15 @@ window.addEventListener('message',e=>{
  if(m.event==='volumechange')soundState(m.data?.muted,m.data?.volume);
  if(m.event==='timeupdate'&&m.data?.duration>1){
   const {duration,seconds}=m.data;
+  if(seconds>.01)playing();
   if((cutoff&&seconds<.6)||seconds>=duration-.07)return finished();
   if(seconds>1.5)checkAudio=false;
   cutoff=seconds>duration-.65
  }
  if(m.event==='ended')finished();
  if(m.event==='error'){
-  if(m.data?.method==='setMuted'||m.data?.method==='setVolume')soundHelp.hidden=false;
+  if(m.data?.name==='NotAllowedError'||m.data?.method==='play'&&m.data?.name==='AbortError')playPrompt();
+  else if(m.data?.method==='setMuted'||m.data?.method==='setVolume')soundHelp.hidden=false;
   else if(!['NotAllowedError','AbortError'].includes(m.data?.name))showProblem()
  }
 });
@@ -105,12 +121,13 @@ function play(){
   if(playerReady)startWithSound();
   else{screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,12000)}
  }else{
-  player.currentTime=0;
-  player.play().catch(e=>{if(e.name!=='NotAllowedError'&&e.name!=='AbortError')showProblem()})
+  player.currentTime=0;waitingToPlay=true;
+  player.play().then(playing).catch(e=>{if(e.name==='NotAllowedError')playPrompt();else if(e.name!=='AbortError')showProblem()})
  }
  $('#stop').focus({preventScroll:true})
 }
 function hideMovie(){
+ clearTimeout(soundTimer);waitingToPlay=false;soundHelp.removeAttribute('data-play');$('#unmute span').textContent='Enable sound';
  playerLoaded();soundHelp.hidden=true;checkAudio=false;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(embed){screenBox.replaceChildren();player=null;playerReady=false}
