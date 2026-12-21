@@ -75,19 +75,19 @@ function company(cover,sheet,canvas){
  seed(0,.5);
  // Each successive breath starts from the actual position of the same ensemble.
  let palette=[small];
- for(const color of ['#f4f3ef','#3f1e53','#713998','#ab70c8','#e73521','#b4100a','#700f0d','#fb4626']){
+ for(const color of ['#f4f3ef','#3f1e53','#713998','#ab70c8','#e73521','#b4100a','#700f0d','#fb4626','#736087','#c7a6eb','#f6e873']){
    let layer=canvas(576,256),ink=layer.getContext('2d');
    ink.drawImage(sg.canvas,0,0);ink.globalCompositeOperation='source-in';ink.fillStyle=color;ink.fillRect(0,0,576,256);
    palette.push(canvas.freeze?canvas.freeze(layer):layer)
  }
- let batch=null,activeBatch=null,restUntil=1.99;
+ let batch=null,activeBatch=null;
  function useBatch(value){batch=value}
  let index=0,pressure=.52,lookX=0,lookY=0,lastBlink=-20,rotor=0,turn=0;
  let skew=0,focus=null,stride=0,gust=0,lean=0,breath=0,live=0,take=-1;
  function exhale(v){live=clamp(v)}
  function setForce(amount){pressure=clamp(amount)}
  function startScene(next,x=.5,power=.52,clock=0){
-  if(next===0)seed(++take,x);
+  if(next===0){seed(++take,x);breath=0}
   index=next;pressure=power;axis=x<.5?-1:1;
   for(let p of persons){
    p.oldx=p.displayX??.5;p.oldy=p.displayY??.45;p.oldsize=p.displaySize||.013;p.oldturn=p.displayAngle||0;
@@ -96,7 +96,7 @@ function company(cover,sheet,canvas){
   lookX=lookY=rotor=turn=skew=lean=gust=0;stride=.19;lastBlink=-20;focus=null
  }
  function touch(x,y,active,clock,kind){
-  if(index===2&&kind==='down')lastBlink=clock;
+  if(index===3&&kind==='down')lastBlink=clock;
   focus={x,y,active,expires:clock+(active?1.18:.57)};
  }
  function releasePoint(){if(focus)focus.active=false}
@@ -121,6 +121,125 @@ function company(cover,sheet,canvas){
   const length=Math.min(w*.836,h*(upright?.50:.521));
   return {a,hipX,hipY,neckX,neckY,length,legs:[walk(stride,hipX,hipY),walk(stride+.5,hipX,hipY)]}
  }
+ // Resolve a wing as a fan of overlapping primary feathers. The wrist follows
+ // the shoulder with a delay, the downstroke lifts the suspended body.
+ function rigWing(w,h,dt,reduced,aim){
+  const pull=aim?clamp(1.12-focus.y*1.6):0;
+  if(!reduced)stride+=dt*(.47+.075*pressure+.24*breath);
+  const a=TWOPI*stride;
+  const beat=reduced?.7:Math.cos(a);
+  const span=Math.min(.982*w,.931*h);
+  lean=mix(lean,aim?.2*(focus.x-.5):0,clamp(dt*4.6));
+  gust=mix(gust,Math.min(1,1.45*breath+pull),clamp(dt*8.6));
+  const lift=.039*Math.cos(a-1.36)-gust*.037;
+  const rise=mix(beat,.96,gust);
+  const wrist=mix(Math.cos(a-.68),1,gust);
+  const knots=[];
+  for(let n=0;n<16;n++){
+   const j=n/15,s=j*j,wave=Math.cos(a-.7-j*.42);
+   let rootX=.006+.216*j,rootY=-.018-.059*j-.04*Math.sin(j*PI)-rise*.119*j;
+   let endX=.028+.443*Math.pow(j,.81)-.056*s*wrist*wrist;
+   let endY=.152-.113*j-.059*s-.117*wrist*j-.168*mix(wave,1,gust)*s;
+   knots.push([rootX,rootY,endX,endY]);
+  }
+  return {a,span,knots,lift,swing:.046*Math.sin(a-.61)+lean}
+ }
+ function aerial(p,wing,cx,cy){
+  const {a,span,knots,lift,swing}=wing, k=p.i;
+  let x=0,y=0,z=.019,angle=0,opacity=1,tint=0;
+  const j=k>>1,side=k%2?-1:1;
+  if(j<782){
+   const b=Math.floor(j/49),t=(j%49+p.delay)/49;
+   const [ax,ay,bx,by]=knots[b];
+   const width=(.018+.018*(1-t))*(1-.82*t**5);
+   const v=width*p.omega;
+   const bow=Math.sin(t*PI)*(.031+.016*Math.cos(a-.4+b*.12));
+   x=side*(mix(ax,bx,t)+bow*.66+v*.54);
+   y=mix(ay,by,t)-bow+v;
+   z=(.034+.013*(1-t))*(1-.52*t**6);
+   angle=side*Math.atan2(ax-bx,by-ay)+.33*p.omega;
+   opacity=.9+.1*p.delay
+  }else if(j<860){
+   const u=(j-782)/78;
+   x=side*(.018+u*.181);
+   y=-.034-u*.056-.039*Math.sin(PI*u)-.062*u*mix(Math.cos(a),1,gust)+.018*p.omega;
+   z=.039;angle=side*(.61+u)
+  }else{
+   // A narrow body in a dark garnet jacket, legs and arms in free fall.
+   const i=k-1720;
+   if(i<43){
+    const r=Math.sqrt(p.depth);
+    x=.02*r*Math.cos(p.phase)-.006;y=-.064+.029*r*Math.sin(p.phase);z=.027;angle=p.phase
+   }else if(i<139){
+    const u=(i-43)/95;
+    x=swing*u*.53+(.018+.016*(1-u)**3+.009*u**4)*p.omega;
+    y=-.031+.141*u;angle=-swing*3+p.omega*.36;
+    tint=i<124?6:7;z=.038;
+   }else if(i<205){
+    const u=(j-929)/33;
+    x=side*(.028+.045*u+.014*Math.sin(PI*u)+.009*u*Math.cos(a-.8))+.44*swing*u;
+    y=-.019+.127*u;angle=-side*.31-swing*3;
+    z=.024; tint=u<.8?6:0
+   }else{
+    const u=(j-962)/51, bend=side<0?.85:.22,trail=.5+.5*Math.sin(a-.73);
+    x=side*(.014+.021*u)+swing*(.5+u*.9)-(.021+.012*trail)*Math.sin(PI*u)*bend+.008*u**6;
+    y=.078+u*(.165+.019*side-.022*trail*bend);
+    z=.033-.016*u+.007*u**8;angle=-swing*5+p.omega*.22;
+   }
+  }
+  return {X:cx+span*(x+lean*.49),Y:cy+span*(y+lift+.018),size:span*z*p.s,opacity,tint,angle}
+ }
+ // A thin bell with scalloped ribs propels a series of delayed filaments.
+ function rigMedusa(w,h,dt,reduced,aim){
+  if(!reduced)stride+=dt*(.39+.08*pressure+.28*breath);
+  let a=TWOPI*stride;
+  const s=Math.min(1.138*w,.576*h);
+  const pulse=.5+.5*Math.sin(a);
+  gust=mix(gust,aim?clamp(1-focus.y):0,clamp(5.3*dt));
+  lean=mix(lean,aim?(focus.x-.5)*.49:.079*Math.sin(a*.51),clamp(4.1*dt));
+  const contract=clamp(.65*pulse**2+.98*breath+.43*gust);
+  const spread=.288-.121*contract;
+  const lift=.055*Math.sin(a-.66)-.082*breath-.044*gust;
+  const tilt=.274*Math.cos(a*.5)-lean*.7;
+  return {a,s,spread,contract,lift,co:Math.cos(tilt),si:Math.sin(tilt)}
+ }
+ function medusa(p,rig,cx,cy){
+  const {a,s,spread,contract,lift,co,si}=rig,k=p.i;
+  let x=0,y=0,z=.032,tint=1,opacity=1,angle=0;
+  if(k<1037){
+   const rim=k<312,i=k-312,rib=i%29;
+   const phi=rim?k/312*TWOPI:rib/29*TWOPI+.05*p.omega;
+   const u=rim?1:((i/29|0)+p.delay)/25;
+   const alpha=u*(1.63+.32*contract);
+   const scallop=.078*Math.sin(9*phi+a+u*1.77);
+   const r=spread*Math.sin(alpha)*(1+scallop*u);
+   const az=phi+a*.24+.09*Math.sin(u*PI*2+a);
+   const depth=Math.sin(az);
+   x=r*Math.cos(az);
+   y=-.137-(.222+.03*contract)*Math.cos(alpha)+r*.26*depth+.18*u*scallop;
+   tint=depth<-.28?9:depth<.18&&!rim?10:1;
+   angle=1.57+Math.sin(az)*.34+p.omega*.4;
+   if(!rim){angle=alpha*.72*Math.cos(az)+.23*p.omega;opacity=.51+.43*p.depth}
+   else z=.033;
+  }else{
+   const i=k-1037,arm=i%22,row=i/22|0,t=(row+p.delay)/45;
+   const phi=TWOPI*arm/22;
+   const az=phi+a*.24;
+   const course=a-t*4.1-.6;
+   const depth=Math.sin(az);
+   const flute=arm%4===0;
+   const len=.388+.158*(.5+.5*Math.sin(arm*31.8))+(flute?.035:0);
+   const drift=.08*Math.sin(course*1.22+phi*.32);
+   x=Math.cos(az)*spread*(flute?.39:.82)*(1-t*.54)+drift*t-lean*t*.88
+      +(.012+.021*t)*Math.sin(16*t-a*2.7+arm*2.26)+.011*p.omega*(flute?1:.24);
+   y=-.19+.064*contract+depth*.032+len*t+.027*Math.sin(course*1.4+arm)*t;
+   z=(flute?.044:.025)*(1-.42*t);
+   angle=.52*Math.sin(16*t-a*2.7+arm*2.26)+.11*p.omega;
+   tint=flute?10:arm%4===2?11:depth<0?9:1;
+   opacity=(.91+.09*p.depth)*(1-.18*t**5)
+  }
+  return {X:cx+s*(x*co-y*si+lean*.59),Y:cy+s*(x*si+y*co+lift-.013),angle,size:s*z*p.s,tint,opacity}
+ }
  function stageSetup(w,h,clock,elapsed,dt,reduced,manualTime){
    const {upright,unit}=layout(w,h);
    const cx=w*.5,cy=h*(upright?.41:.391),scale=Math.min(w,h);
@@ -129,9 +248,9 @@ function company(cover,sheet,canvas){
    const aim=focus&&clock<focus.expires;
 
    breath=reduced?0:mix(breath,live,clamp(dt*(live>breath?11:3.6)));
-   const model=index===1?runway(upright,w,h,dt,reduced,aim):null;
+   const model=index===2?rigWing(w,h,dt,reduced,aim):index===4?rigMedusa(w,h,dt,reduced,aim):index===1?runway(upright,w,h,dt,reduced,aim):null;
    const radius=Math.min(w*.417,h*(upright?.244:.243)), span=Math.min(.457*w,.52*h);
-   if(index===2){
+   if(index===3){
     const shift=(clock*1.03)%5.1,travel=smooth((shift-.53)/.115)-smooth((shift-1.42)/.168);
     const x=aim?clamp(focus.x*1.35-.175)*2-1:.26*Math.sin(clock*.84)-.73*travel+.63*(smooth((shift-2.31)/.089)-smooth((shift-3.78)/.18));
     const y=aim?clamp(focus.y*1.6-.166)*2-1:.19*Math.cos(clock*.96)+.25*travel;
@@ -140,7 +259,7 @@ function company(cover,sheet,canvas){
    const auto=(elapsed+3.82)%5.07;
    const close=Math.min(Math.abs(auto-2.6),Math.abs(clock-lastBlink-.12),Math.abs((elapsed%10.14)-4.343)*1.55);
    const blink=reduced?1:.035+.965*smooth(close/.175);
-   if(index===3){
+   if(index===5){
      if(!reduced){rotor+=dt*(1.84+pressure*.81+breath*3.4);
       if(aim){turn=mix(turn,clamp(focus.x)*24,clamp(dt*19));skew=turn}
       else{turn=mix(turn,12-11.94*Math.cos(rotor),clamp(dt*7));skew=turn}
@@ -152,6 +271,8 @@ function company(cover,sheet,canvas){
   const {upright,cx,cy,scale,radius,span,blink,unit}=ctx;
   let X=cx,Y=cy,angle=p.tilt+.41*Math.cos(p.phase+now*.76),size=radius*.067*p.s,opacity=1,tint=0;
   let k=p.i,norm=k/2027,f=p.phase,scatter=0
+  if(index===2)return aerial(p,ctx.model,cx,cy);
+  if(index===4)return medusa(p,ctx.model,cx,cy);
   if(index===1){
    // COUTURE. The cloth travels backwards from the shoulder in waves.
    // The front edge of the train clips the torso, never the moving feet.
@@ -211,7 +332,7 @@ function company(cover,sheet,canvas){
    }
    X=cx+length*(x+(upright?.095:.16));Y=cy+length*y;size=length*z*p.s;
    scatter=.0012*length
-  }else if(index===2){
+  }else if(index===3){
    // A volume of radial fibres with a floating pupil, a corneal glint and two closing lids.
    const tilt=-.049, sx=lookX*.33,sy=lookY*.139;
    tint=1;let u,v;
@@ -236,7 +357,7 @@ function company(cover,sheet,canvas){
      opacity*=smooth((v-top+.025)/.056)*smooth((btm-v+.018)/.05)*smooth((blink-.09)/.3)
    }
    X=cx+span*(u-v*tilt);Y=cy+span*(v+u*tilt);scatter=.005*span;
-  }else if(index===3){
+  }else if(index===5){
    // Preserve the silhouette and original chromatic accents throughout a turn.
    const duet=(take%2===1),mirror=duet&&k%2;
    let phase=mirror?24-skew:skew;
@@ -250,15 +371,6 @@ function company(cover,sheet,canvas){
    angle=f+skew*.063+now*p.omega*.25;
    size=s*(duet?1.32:1)*(.028+p.depth*.019)*p.s;scatter=s*.0036
   }else{
-   // One unannounced rest in the movement, without a stave.
-   if(index===4){
-    const sh=Math.min(.715*w,.425*h),j=k*3,rest=moves[26];
-    X=cx+sh*.35*(rest[j]/255-.5);
-    Y=cy+sh*(rest[j+1]/255-.5);
-    size=sh*(.035+.026*p.depth)*p.s;
-    angle=f+.19*Math.sin(Math.min(1.38,now)+p.phase);
-    return {X,Y,angle,size,tint:0,opacity}
-   }
    const brand=moves[25],j=k*3,full=Math.min(w*.861,h*1.18);
    X=cx+full*(brand[j]/255-.5);
    Y=cy+full*.389*(brand[j+1]/255-.5);
@@ -287,31 +399,39 @@ function company(cover,sheet,canvas){
    dy=scale*(.24*Math.cos(phi)*strength+(.5-z)*(.58-.4*q)-.08);
    rotate=phi;sz=scale*.048*p.s*(.4+1.65*z*z);
    if(p.i>=862&&q>.31&&q<.5)tint=5
-  }else if(index===2){
+  }else if(index===3){
    // Iris passes the lens. The entire silhouette vanishes behind the lid.
    let phi=Math.atan2(sy-cy,sx-cx)-2.4*q;
    let depth=1/(.064+Math.abs(q-.4-z*.18)*3.11);
    dx=span*.38*depth*r*Math.cos(phi)*strength;dy=span*.38*depth*r*Math.sin(phi)*strength;
    rotate=phi+.88;sz=scale*.025*p.s*depth;
-  }else if(index===3){
-   // Bring the iris edge-on, then spin it down into the dancing silhouette.
+  }else if(index===5){
+   // Bring the bell edge-on, then spin it down into the dancing silhouette.
    let phi=7.8*q*strength+a+z*.86,b=(.49-z)*scale,c=Math.cos(phi);
    dx=scale*c*(.08+r*.54);dy=b+scale*.081*Math.sin(phi*2);rotate=phi;sz=scale*.047*p.s*(1+.69*Math.sin(phi))
+  }else if(index===2){
+   // The coat splits into two feather fans. Keep a body at the hinge.
+   const j=(p.i>>1)/1013;
+   const side=p.i%2?1:-1;
+   const arc=Math.sin(PI*(q+z*.13));
+   const span=Math.min(.99*w,1.19*h);
+   dx=side*span*(.033+.476*j)*Math.sin(q*2.12+r*.74);
+   dy=span*((.135-.39*arc)*j+.106*Math.sin(12*q+p.a*.84)*j+(.5-z)*.176);
+   rotate=side*PI*(.45+q)+p.omega;sz=span*(.024+.046*z*z)*p.s;
+  }else if(index===4){
+   // The pupil turns into a bell. Thread each orbit through the next.
+   const phi=a+.69*Math.cos(4*a+q*3)+q*4.6;
+   const ring=.081+.33*r;
+   dx=scale*ring*Math.cos(phi)*strength;
+   dy=scale*(ring*Math.sin(phi)*(.28+.58*z)+.27*Math.cos(q*PI*2.25+z*2.34)+.046*Math.sin(8*r));
+   rotate=phi;sz=scale*(.016+.039*z)*p.s;tint=z>.37?1:10;
   }else{
-   if(index===4){
-     q=smooth((time-.29*z-.11*p.delay)/1.04);mid=Math.sin(q*PI);
-     const phi=a+q*3.74;
-     dx=Math.cos(phi)*r*.31*scale;
-     dy=Math.sin(phi)*r*.31*scale;
-     rotate=phi;sz=scale*.035*p.s*(.65+z);
-   }else{
    // Ink drawn from left to right with a long loose overshoot.
    const x=moves[25][p.i*3]/255;
    q=smooth((time-.5*x-.23*p.delay)/2.35);mid=Math.sin(q*PI);
    dx=scale*(2*x-1+.53*Math.cos(a+q*2.6))*strength;
    dy=scale*(.48*Math.sin(7*x+q*3.6)+.37*Math.cos(a)*p.r);
    rotate=3.4*q+p.tilt;sz=scale*.045*p.s*(.5+z)
-  }
   }
   const v=mid*mid;
   X=mix(mix(sx,X,q),cx+dx,v);Y=mix(mix(sy,Y,q),cy+dy,v);
@@ -320,12 +440,21 @@ function company(cover,sheet,canvas){
   size=mix(mix(prev,size,q),sz,v);
   opacity=mix(p.oldalpha,opacity,q);opacity=mix(opacity,.45+.55*z,mid);
   if(q<.5)tint=p.oldtint;
-  if(index===2)tint=time>1.3?1:0;
-  if(index===3)tint=time<1.27?1:tint===1?0:tint;
-  if(index>=4&&q>.31)tint=0;
+  if(index===3)tint=time>1.3?1:0;
+  if(index===5)tint=time<1.27?1:tint===1?0:tint;
+  if(index===6&&q>.31)tint=0;
   return {X,Y,size,angle,tint,opacity}
  }
  function stamp(g,p,w,h,X,Y,size,angle,light,tint,now,time){
+  // A soft exhale unpins the fine edge first. All 2,027 figures return
+  // to their own trajectories as the spring relaxes.
+  if(breath>.007&&time>(index===0?3.7:2.66)){
+   const loose=breath*(.18+p.depth*p.depth*.93),spread=Math.min(w,h)*loose;
+   const phi=p.a+.69*Math.cos(p.phase+now*1.8)+breath*1.4;
+   X+=(X-w*.5)*loose*.165+spread*.102*Math.sin(phi);
+   Y+=(Y-h*.41)*loose*.124+spread*(.074*Math.cos(phi)-.084);
+   angle+=loose*p.omega*2.21;size*=1+loose*.29
+  }
   p.displayX=X/w;p.displayY=Y/h;p.displaySize=size/Math.min(w,h);p.displayAngle=angle;p.tint=tint;p.opacity=light;
   if(size<.7||light<.01||X<-size||X>w+size||Y<-size||Y>h+size)return;
 
@@ -339,14 +468,14 @@ function company(cover,sheet,canvas){
  }
  function playScene(g,w,h,clock,time,wind,dt,reduced,manualTime){
    const now=reduced?0:clock;
-   const black=index===2&&time>1.30||index===3&&time<1.27;
+   const black=index===4||index===3&&time>1.30||index===5&&time<1.27;
    if(!activeBatch){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=black?'#101010':paper;g.fillRect(0,0,w,h)}
    const ctx=stageSetup(w,h,clock,time,dt,reduced,manualTime),scale=ctx.scale;
    for(let p of persons){
     let d=tableau(p,w,h,ctx,time,now,dt);
     if(time<3.16)d=transition(p,d,w,h,time,ctx);
     let {X,Y,size,angle,tint,opacity}=d;
-    if(index===5&&time>2.65){
+    if(index===6&&time>2.65){
      const step=Math.min(2,60*dt);
      if(wind||Math.abs(p.dx)+Math.abs(p.dy)>.025){
       let dx=X+p.dx-(wind?.x??-1e4),dy=Y+p.dy-(wind?.y??-1e4),r=Math.hypot(dx,dy)+.01;
@@ -362,11 +491,8 @@ function company(cover,sheet,canvas){
  }
 
  function shot(g,w,h,clock,flight=-1,wind=null,dt=.016,reduced=false,manualTime){
-  if(index===4&&(flight>=restUntil||reduced))startScene(5,.5,pressure);
-  if(index===5&&!reduced)flight-=restUntil;
-  if(index===4&&flight>=1.44){clock=1.44;flight=1.44}
   activeBatch=batch&&(index>0||flight>=1.025)?batch:null;
-  if(activeBatch)activeBatch.start(w,h,(index===2&&flight>1.3)||(index===3&&flight<1.27));
+  if(activeBatch)activeBatch.start(w,h,index===4||(index===3&&flight>1.3)||(index===5&&flight<1.27));
   const result=draw(g,w,h,clock,flight,wind,dt,reduced,manualTime);
   if(activeBatch)activeBatch.flush();
   return !!activeBatch
@@ -376,7 +502,7 @@ function company(cover,sheet,canvas){
   const {upright,side,cy,cx,unit}=layout(w,h),t=flight,half=Math.min(h,w),now=reduced?0:clock;
   if(!activeBatch){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=paper;g.fillRect(0,0,w,h)}
   if(t<1.025){
-   const breath=1+.026*Math.sin(now*1.48)+.018*Math.sin(Math.PI*smooth(t/.37));
+   const breath=1+.026*Math.sin(now*1.48)+.018*Math.sin(Math.PI*smooth(t/.37))+.11*live*(1-clamp(t/.5));
    const v=clamp(t/.99),z0=side/1080*breath;
    const layers=t>.47&&!reduced?4:1;
    let sum=0;
@@ -452,5 +578,26 @@ function company(cover,sheet,canvas){
    plate=frames.shift();palette=frames;small=palette[0];
    if(plate!==pg.canvas)pg.canvas.width=1;if(small!==sg.canvas)sg.canvas.width=1
  }
- return {cacheArt,useBatch,seed,shot,count:targets.length,startScene,setForce,exhale,touch,releasePoint}
+ // A little air can come out of the mouth before the full dolly.
+ function prelude(g,w,h,clock,amount){
+  const {side,cy,cx}=layout(w,h);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=paper;g.globalAlpha=1;g.fillRect(0,0,w,h);
+  const zoom=1+.026*Math.sin(clock*1.48)+.11*amount;
+  const full=side*zoom;
+  g.drawImage(plate,cx-full*.5,cy-full*.625,full,full*1.25);
+  for(let j=0;j<88;j++){
+   let p=persons[j],a=clock*.87+p.phase;
+   let u=amount*(.3+.85*p.delay),dir=j%2?1:-1;
+   let x=cx+dir*full*(.21+u*(.62+.14*Math.sin(a)));
+   let y=cy+full*(-.009+u*(.42*Math.cos(a*1.3)-.19));
+   const size=full*(.016+.043*u)*p.s;
+   const fr=Math.floor((clock*9+a*2)%18);
+   const ang=a+u*4,co=Math.cos(ang),si=Math.sin(ang);
+   g.setTransform(co,si,-si,co,x,y);
+   g.globalAlpha=clamp((u-.034)*4);
+   g.drawImage(small,fr*32,p.base*32,32,32,-size*.5,-size*.5,size,size)
+  }
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1
+ }
+ return {prelude,cacheArt,useBatch,seed,shot,count:targets.length,startScene,setForce,exhale,touch,releasePoint}
 }

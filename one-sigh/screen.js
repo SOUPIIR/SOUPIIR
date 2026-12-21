@@ -2,13 +2,14 @@
 const frame=$('#scene'),view=frame.getContext('2d',{alpha:false,willReadFrequently:true}),still=$('#still'),promptLine=$('#prompt');
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)'),tapDevice=matchMedia('(pointer:coarse)');
 const make=(w,h)=>{const a=document.createElement('canvas');a.getContext('2d',{willReadFrequently:true});a.width=w;a.height=h;return a};
-const lines=['Here’s to more room to breathe.','More overdressing.','More double takes.','More dancing on Tuesdays.','Happy 2027.'];
-const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','An eye follows your pointer. Tap to blink.','The cast dances. Slide left or right to turn the dancer.','The figures form the SOUPIIR signature.'];
+const lines=['Here’s to more room to breathe.','More overdressing.','Less gravity.','More double takes.','More night swimming.','More dancing on Tuesdays.','Happy 2027.'];
+const alt=['2,027 figures form the year 2027. Move through them.','A figure walks into a headwind. Move up to lift the train.','Two giant wings carry a small figure. Move up to lift it.','An eye follows your pointer. Tap to blink.','A jellyfish pulses in the dark. Slide to steer it.','The cast dances. Slide left or right to turn the dancer.','The figures form the SOUPIIR signature.'];
+const finale=lines.length-1;
 let breathClock=0,cast=null,mode='ready',current=-1,loop=0,then=0,start=0,last=false,freeze=0,wind=null,dpr=1,w=0,h=0,queued=null;
 let msgTimer=0,loaded=true,requestedByKeyboard=false,hot=0;
 const track=score(),surface=$('#crowd');
 let accelerator=null,slow=0,quality=1,token=0,pass=0;
-const sceneLength=()=>current===0?4.97:current===4?5.15:3.13;
+const sceneLength=()=>current===0?4.97:3.13;
 function runOriginal(){
  accelerator=null;surface.hidden=true;cast?.useBatch(null);then=0;run()
 }
@@ -24,9 +25,9 @@ const action=()=>touchMode()?'Tap':'Click';
 const now=()=>performance.now()*.001;
 function labels(){
  const listening=card.dataset.mic==='on';
- const final=mode==='after'&&current===4;
+ const final=mode==='after'&&current===finale;
  $('#sigh').hidden=final;$('#studio').hidden=!final;$('#reset').hidden=!final||listening;$('#mic').hidden=final&&!listening;
- $('#count').textContent=mode==='ready'?'2027':'0'+(current+1)+' / 05';
+ $('#count').textContent=mode==='ready'?'2027':'0'+(current+1)+' / 0'+lines.length;
 
  promptLine.textContent=!loaded?'Reload the card':queued?'One moment':mode==='ready'?(listening?action()+' instead':action()+' as you sigh.'):'Sigh again';
 }
@@ -42,7 +43,7 @@ function micState(state,reason){
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  $('#micLabel').textContent=!on?'Use mic':state==='request'?'Cancel':'Mic on';
  if(on){
-  note(state==='request'?'Use the mic for each sigh. Nothing recorded.':state==='prep'?'Getting ready…':'Sigh to advance. Nothing recorded.',state==='listening'?4200:0);
+  note(state==='request'?'Use the mic for each sigh. Nothing recorded.':state==='prep'?'Getting ready…':'Breathe to move it. Sigh to go on.',state==='listening'?4200:0);
   if(state==='listening'){
    $('#inhale span:first-child').textContent='Sigh';$('#inhale span:last-child').textContent='now.'
   }
@@ -69,13 +70,34 @@ function micState(state,reason){
 // playback advance the next one. Earlier air just drives the cloth and spin.
 let pickup=null,pickupTimer=0;
 function clearPickup(){clearTimeout(pickupTimer);pickup=null}
+let puffAt=-1e3,previewing=false,hintAt=-1e4;
+function puff(amount){
+ if(mode!=='ready'||!cast||!w||!h||document.hidden||card.hidden)return;
+ if(amount<.012||noMotion.matches){
+  if(previewing){frame.style.visibility='hidden';still.hidden=false;previewing=false}
+  return
+ }
+ const ms=performance.now();
+ if(ms-puffAt<29)return;
+ puffAt=ms;
+ cast.prelude(view,w,h,(ms-breathClock)*.001,amount);
+ frame.style.visibility='visible';still.hidden=true;previewing=true
+}
 const input=microphone({
  state:micState,
  meter:level=>{
-  hot=level?hot*.46+level*.54:0;
+  hot=input.active?hot*.735+level*.265:0;
+  if(hot<.003)hot=0;
   cast?.exhale(hot);
-  if(mode==='ready'||!hot)still.style.setProperty('--pressure',String(1+hot*.061));
+  puff(hot);
   $('#meter').style.setProperty('--level',hot.toFixed(3));
+ },
+ nudge:()=>{
+  const t=performance.now();
+  if(mode!=='flight'&&t-hintAt>4400){
+   hintAt=t;
+   note(current===finale?'A little more air to start over.':'A little more air.',2200)
+  }
  },
  fire:value=>{
   if(queued||card.hidden||document.hidden)return false;
@@ -99,12 +121,12 @@ function viewport(){
 let failsafe=0,safetyClock=0;
 function finishFlight(){
   clearTimeout(failsafe);clearInterval(safetyClock);
-  $('#wish').textContent=lines[current];phase('after');$('#status').textContent=current===3&&pass%2===0?'Two dancers turn in counterpoint. Slide to turn them.':alt[current];
-  if(input.active&&current===4)note('Sigh again to start over.');
+  $('#wish').textContent=lines[current];phase('after');$('#status').textContent=current===5&&pass%2===0?'Two dancers turn in counterpoint. Slide to turn them.':alt[current];
+  if(input.active&&current===finale)note('Sigh again to start over.');
   if(pickup!==null)pickupTimer=setTimeout(()=>{
    if(input.active&&mode==='after'&&!card.hidden&&!document.hidden)begin(.5,false,pickup)
   },350);
-  if(last)(current===4?$('#studio'):$('#sigh')).focus({preventScroll:true})
+  if(last)(current===finale?$('#studio'):$('#sigh')).focus({preventScroll:true})
 }
 function guard(){
  clearTimeout(failsafe);clearInterval(safetyClock);
@@ -128,7 +150,7 @@ function run(){if(mode!=='ready'&&!loop&&!document.hidden&&!card.hidden&&cast)lo
 function render(ms){
  loop=0;if(mode==='ready'||!cast||card.hidden||document.hidden)return;
  const elapsed=(ms-start)*.001,dt=then?(ms-then)*.001:.016;
- const step=(mode==='flight'||wind||hot>.18) ? (accelerator ? .0155 : .029) : (current===3||current===1) ? .031 : .048;
+ const step=(mode==='flight'||wind||hot>.08) ? (accelerator ? .0155 : .029) : (current!==0&&current!==finale) ? .031 : .048;
  // Only throttle subsequent frames. A new scene must always draw immediately.
  if(then && dt<step){run();return}
  then=ms;
@@ -136,7 +158,7 @@ function render(ms){
  if(!noMotion.matches&&mode==='flight'&&time>.38&&dt>.057&&dt<.20)slow++;
  else slow=Math.max(0,slow-.4);
  if(slow>=7&&quality>.68&&Math.max(w,h)>1024){quality*=.817;slow=0;viewport()}
- if(mode==='flight')card.classList.toggle('dark',current===2&&time>1.3||current===3&&time<1.27);
+ if(mode==='flight')card.classList.toggle('dark',current===4||current===3&&time>1.3||current===5&&time<1.27);
  if(time>sceneLength()&&mode==='flight')finishFlight();
  if(wind&&ms>wind.until)wind=null;
  const gpu=cast.shot(view,w,h,(ms-breathClock)*.001,time,wind,Math.min(.075,dt),noMotion.matches);
@@ -150,25 +172,25 @@ function begin(x=.5,keyboard=false,force=null){
  note('');
  if(!loaded){location.reload();return}
  if(!cast){track.enable();queued={x,keyboard,force};labels();return}
- if(current===2&&!moves.length){
+ if(current===4&&!moves.length){
   if(queued)return;
   const wait=++token;queued={x,keyboard,force};labels();
   prepareMoves().then(()=>{if(token===wait&&!card.hidden){queued=null;begin(x,keyboard,force)}})
     .catch(()=>{if(wait===token){queued=null;labels();note('Couldn’t load the dance. Try again.',4400)}});
   return
  }
- if(current===4){current=-1;card.classList.remove('dark')}
+ if(current===finale){current=-1;card.classList.remove('dark')}
  const actual=force!==null;
  const power=actual?Math.max(.09,force):Math.min(.9,.43+Math.abs(x-.5)*.8+Math.random()*.17);
  last=keyboard;wind=null;current++;if(current===0)pass++;
- if(current===0||current===1)prepareMoves().catch(()=>{});
- if(current<4)track.warm(current+1);
+ if(current===2||current===3)prepareMoves().catch(()=>{});
+ previewing=false;track.warm(current===finale?0:current+1);
  cast.startScene(current,x,power);phase('flight');start=performance.now();then=0;
  $('#status').textContent='';guard();run();try{if(input.active&&noMotion.matches)track.hush();else track.sound(current,power,actual||input.active)}catch{track.hush()}
 }
 $('#mic').onclick=e=>{
  if(input.active){input.close();return}
- if(mode==='flight'||current===4)return;
+ if(mode==='flight'||current===finale)return;
  requestedByKeyboard=e.detail===0;
  track.hush();input.listen(track.enable())
 };
@@ -204,7 +226,7 @@ window.addEventListener('keydown',e=>{
  if((e.key===' '||e.key==='Enter')&&e.target===document.body&&!e.repeat){e.preventDefault();begin(.5,true)}
 });
 function resetScene(){
- clearPickup();note('');token++;surface.hidden=true;clearTimeout(failsafe);clearInterval(safetyClock);current=-1;queued=null;phase('ready');card.classList.remove('dark');
+ clearPickup();note('');token++;previewing=false;surface.hidden=true;clearTimeout(failsafe);clearInterval(safetyClock);current=-1;queued=null;phase('ready');card.classList.remove('dark');
  frame.style.visibility='hidden';still.hidden=false;breathClock=performance.now();wind=null;track.hush();$('#status').textContent=''
 }
 function release(){token++;clearTimeout(failsafe);clearInterval(safetyClock);input.close();cancelAnimationFrame(loop);loop=0;track.hush();queued=null;cast?.releasePoint();labels()}

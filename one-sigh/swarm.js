@@ -24,6 +24,9 @@ function swarm(canvas,image,restore){
   else if(cel.w==6.)c=vec3(180.,16.,10.);
   else if(cel.w==7.)c=vec3(112.,15.,13.);
   else if(cel.w==8.)c=vec3(251.,70.,38.);
+  else if(cel.w==9.)c=vec3(115.,96.,135.);
+  else if(cel.w==10.)c=vec3(199.,166.,235.);
+  else if(cel.w==11.)c=vec3(246.,232.,115.);
   paint=vec4(c/255.,cel.z);
  }`;
  const fs=`#version 300 es
