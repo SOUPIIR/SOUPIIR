@@ -437,6 +437,6 @@ footer nav>a:first-child{margin:0;color:inherit}
 .cinema .projector[data-n="99991"] .cine-line{font-weight:550;letter-spacing:-.01em}
 .deck:has(.projector[data-n="99991"]) .frame-controls{color:white;filter:drop-shadow(0 1px 3px #0009)}
 .tile[data-n="99991"] .legend .meta{color:white;opacity:1;font-weight:550;text-shadow:0 1px 5px #0009}
-.cinema .projector[data-n="99991"]:has(video.playing) .cine-info{opacity:0}
-.cinema .projector[data-n="99991"] .negative :is(img,video){object-fit:cover;object-position:50% 12%}
+.cinema .projector[data-n="99991"]:has(video.playing) .cine-info{opacity:1}
+.cinema .projector[data-n="99991"] .negative :is(img,video){object-fit:cover;object-position:center}
 :is(.emulsion,.tile)[data-n="99991"] video{transition-duration:.1s}

@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),card=$('#card'),movie=$('#cinema'),screenBox=$('#screen'),end=$('#end');
-let player=null,embed=null,cutoff=false;
+let player=null,embed=null,cutoff=false,loadTimer;
 function prepareMovie(){
  const src=FILM.src;
  if(!src)return;
@@ -8,28 +8,29 @@ function prepareMovie(){
  if(/^https:\/\/(?:www\.)?vimeo\.com\//.test(src)){
   const [id,hash]=new URL(src).pathname.split('/').filter(Boolean);
   embed='https://player.vimeo.com/video/'+id+'?dnt=1&loop=0&title=0&portrait=0&byline=0&autoplay=1&playsinline=1'+(hash?'&h='+encodeURIComponent(hash):'');
-  screenBox.classList.add('embedded');return
+  return
  }
  player=document.createElement('video');player.setAttribute('aria-label',FILM.title);player.setAttribute('playsinline','');
  player.preload='none';player.controls=true;player.playsInline=true;player.src=src;player.onended=finished;
  player.onerror=()=>{$('#problem').hidden=false};
  screenBox.append(player)
 }
-$('#play').hidden=true;
 reviewReady.then(()=>{
- if(FILM.src){
-  prepareMovie();$('#play').hidden=false
- }else{
-  const fallback=document.createElement('a');fallback.href='https://soupiir.com/';
-  fallback.className='link';fallback.textContent='Watch films';
-  $('#play').after(fallback);fallback.style.pointerEvents='auto'
+ // Only a private invitation can unlock the full film before release.
+ if(!FILM.src){
+  FILM.src='/showreel/one-more-preview.mp4?v=notes1';
+  $('#play span').textContent=$('#studio span').textContent='Watch teaser';
+  $('#openFilm').textContent='Open teaser ↗';
+  movie.setAttribute('aria-label','Teaser')
  }
+ prepareMovie();$('#play').hidden=false
 });
 function vimeo(method,value){if(embed)player?.contentWindow?.postMessage({method,value},'https://player.vimeo.com')}
 window.addEventListener('message',e=>{
  if(!embed||!player||e.origin!=='https://player.vimeo.com'||e.source!==player.contentWindow)return;
  let m=e.data;if(typeof m==='string'){try{m=JSON.parse(m)}catch{return}}
  if(m?.event==='ready'||m?.method==='ping'){
+  clearTimeout(loadTimer);$('#problem').hidden=true;
   vimeo('setLoop',false);for(let t of ['timeupdate','ended','error'])vimeo('addEventListener',t)
  }
  if(m?.event==='timeupdate'&&m.data?.duration>1){
@@ -44,7 +45,7 @@ function play(){
  if(!movie.hidden||!FILM.src)return;
  card.hidden=true;end.hidden=true;movie.hidden=false;release();cutoff=false;
  if(embed){
-  $('#openFilm').target='_blank';$('#openFilm').rel='noopener noreferrer';
+  loadTimer=setTimeout(()=>{$('#problem').hidden=false},10000);
   player=document.createElement('iframe');player.title=FILM.title;player.allow='autoplay; fullscreen; picture-in-picture';player.allowFullscreen=true;
   player.src=embed;player.onload=()=>vimeo('ping');screenBox.replaceChildren(player)
  }else{
@@ -54,6 +55,7 @@ function play(){
  $('#stop').focus({preventScroll:true})
 }
 function hideMovie(){
+ clearTimeout(loadTimer);
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(embed){screenBox.replaceChildren();player=null}
  else{if(player.webkitDisplayingFullscreen)player.webkitExitFullscreen();player.pause()}
@@ -61,6 +63,6 @@ function hideMovie(){
 }
 function finished(){if(movie.hidden)return;hideMovie();end.hidden=false;$('#end a').focus({preventScroll:true})}
 function goBack(){hideMovie();end.hidden=true;card.hidden=false;restoreCard();$('#play').focus({preventScroll:true})}
-$('#play').onclick=play;$('#stop').onclick=goBack;$('#replay').onclick=play;$('#return').onclick=goBack;
+$('#play').onclick=$('#studio').onclick=play;$('#stop').onclick=goBack;$('#replay').onclick=play;$('#return').onclick=goBack;
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.hidden)goBack()});
 window.addEventListener('pagehide',()=>{if(!movie.hidden)goBack()});

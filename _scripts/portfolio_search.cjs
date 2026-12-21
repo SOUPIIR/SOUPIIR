@@ -245,7 +245,7 @@ function portfolioSearch(works, studio, cards) {
       const fr = path === '/fr/studio/';
       content = '<h1>SOUPIIR</h1>'+language(fr)+bio(fr)+contact;
     } else if (path === '/showreel/') {
-      content = '<h1>One More</h1><p>Showreel · Coming soon</p>';
+      content = '<h1>Any Notes?</h1><p>Showreel · Coming soon</p>';
     } else {
       const title = path === '/' ? 'SOUPIIR' : cards[path][0].split(' — ')[0];
       content = '<h1>'+escape(title)+'</h1><p>'+escape(cards[path][1])+'</p><ul>'+

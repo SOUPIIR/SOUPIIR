@@ -27,6 +27,7 @@ const openingLeft=$('#inhale span:first-child').textContent,openingRight=$('#inh
 function labels(){
  const listening=card.dataset.mic==='on';
  const final=mode==='after'&&current===finale;
+ card.toggleAttribute('data-finale',final);
  $('#sigh').hidden=final;$('#studio').hidden=!final;$('#reset').hidden=!final||listening;$('#mic').hidden=final&&!listening;
  $('#count').textContent=mode==='ready'?'2027':'0'+(current+1)+' / 0'+lines.length;
 
@@ -112,7 +113,7 @@ const input=microphone({
   begin(.5,requestedByKeyboard,value);return true
  }
 });
-$('#play .time').textContent=FILM.duration;frame.style.visibility='hidden';labels();
+frame.style.visibility='hidden';labels();
 function phase(next){card.dataset.phase=mode=next;$('#out').hidden=mode!=='after';labels()}
 function viewport(){
  if(card.hidden||!cast)return;

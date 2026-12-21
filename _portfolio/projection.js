@@ -91,7 +91,7 @@ function mountProjection(items,full,startN){
   const pixels=width*Math.min(devicePixelRatio||1,2.5);
   const wide=!p.coverWidth&&p.n>=0&&p.n<56&&width>=555&&pixels>(p.n<12?1280:p.n===24?1060:960)
     &&!net?.saveData&&!['slow-2g','2g','3g'].includes(net?.effectiveType)&&!(net?.downlink>0&&net.downlink<4);
-  const hold=first?1500:700,limit=performance.now()+hold+1000;
+  const hold=p.n===99991?0:first?1500:700,limit=performance.now()+hold+1000;
   stillUntil.set(plane,limit);
   const loaded=()=>{
    stillUntil.set(plane,Math.min(limit,performance.now()+hold));
@@ -118,7 +118,7 @@ function mountProjection(items,full,startN){
   }else oldPlane?.remove();
   if(options.reveal)revealCell(cell,true);
   if(options.play)resume(options.scrub?130:105,!!options.once);
-  else if(first&&!history.state?.sy)resume(440,true);
+  else if(first&&!history.state?.sy)resume(p.n===99991?0:440,true);
  }
  function populate(subset,chosen){
   clearTimeout(pending);clearTimeout(hot);stopPreview(true);
