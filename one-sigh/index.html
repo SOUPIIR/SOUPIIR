@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://player.vimeo.com">
 <link rel="icon" href="media/sign.webp">
 <link rel="preload" href="media/inter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="reels.css?v=39">
+<link rel="stylesheet" href="reels.css?v=40">
 <script defer src="film.js?v=17"></script>
-<script defer src="breath.js?v=38"></script>
-<script defer src="frame.js?v=39"></script>
-<script defer src="projection.js?v=34"></script>
-<script defer src="cycles.js?v=39"></script>
-<script defer src="reels.js?v=39"></script>
+<script defer src="breath.js?v=40"></script>
+<script defer src="frame.js?v=40"></script>
+<script defer src="projection.js?v=40"></script>
+<script defer src="cycles.js?v=40"></script>
+<script defer src="reels.js?v=40"></script>
 </head>
 <body>
 <main id="card" data-phase="ready" data-mic-state="off">
@@ -37,15 +37,17 @@
   <span id="count">23:59:59</span>
  </div>
  <section id="stage">
+  <div id="neighbour" aria-hidden="true"></div>
   <button id="picture" type="button" aria-describedby="cue"></button>
   <div id="strip" hidden>
    <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M22 12H2M11 3l-9 9 9 9"/></svg></button>
-   <button id="catalog" aria-haspopup="dialog"><span class="gridIcon"></span><span id="position"></span></button>
+   <button id="catalog" aria-haspopup="dialog"><span id="position"></span></button>
    <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M2 12H22M13 3l9 9-9 9"/></svg></button>
   </div>
  </section>
  <div id="console">
   <h1 id="cue" aria-live="polite"></h1>
+  <button id="again" hidden><img alt=""><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20m-9-9 9 9-9 9"/></svg></button>
   <div id="actions">
    <button id="mic" aria-label="Enable mic for one sigh" aria-pressed="false">
    <svg class="micicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.6 10v1.5a7.4 7.4 0 0 0 14.8 0V10M12 19v3M8 22h8"/></svg>
@@ -69,8 +71,8 @@
 </main>
 <dialog id="gallery" aria-labelledby="galleryTitle">
  <div class="topline"><h2 id="galleryTitle"></h2><button class="close" id="dismissGallery"></button></div>
- <div id="tiles"></div>
- <div class="baseline"><button id="shuffle"></button></div>
+ <p id="galleryHint"></p><div id="tiles"></div>
+ <div class="baseline"><button id="shuffle"></button><button id="backCard"></button></div>
 </dialog>
 <dialog id="help" aria-labelledby="helpTitle" aria-describedby="steps">
  <form method="dialog">
@@ -85,14 +87,15 @@
 <section id="cinema" hidden aria-label="Showreel">
  <div id="screen" tabindex="0" role="button" aria-label="Pause"></div>
  <button id="unmute" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></svg><span>Enable sound</span></button>
- <button class="close" id="stop" aria-label="Close showreel"></button>
+ <button class="close" id="stop" aria-label="Close showreel"><span></span></button>
  <div id="problem" hidden><a id="openFilm" class="link" target="_blank" rel="noopener noreferrer">Open film ↗</a></div>
 </section>
 <section id="end" hidden>
  <img src="media/sign.webp" class="signature" alt="SOUPIIR">
- <div class="last"><div class="reset">SOUPIIR</div><h2>2027.</h2>
- <a class="play" href="https://soupiir.com/">SOUPIIR ↗</a>
- <button id="encore" class="aside">Ten takes <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13M8 2l6 6-6 6"/></svg></button></div>
+ <div class="last"><div class="reset">2027</div><h2></h2>
+
+ <button id="encore" class="aside">Ten takes <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13M8 2l6 6-6 6"/></svg></button>
+ <a class="play" href="https://soupiir.com/">SOUPIIR ↗</a></div>
  <div class="endfoot"><button id="replay" class="link">Watch again</button><button id="return" class="link">Back to the card</button></div>
 </section>
 </body></html>

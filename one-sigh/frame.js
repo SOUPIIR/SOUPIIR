@@ -9,7 +9,7 @@ function inline(video){
  video.setAttribute('controlslist','nofullscreen noremoteplayback nodownload noplaybackrate')
 }
 const framing=(()=>{
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+ const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');
  let source=null,poster=null,index=0,revision=0;
  const limit=(v,min,max)=>Math.max(min,Math.min(v,max));
@@ -20,8 +20,12 @@ const framing=(()=>{
   const w=Math.round(width*scale),h=Math.round(height*scale);
   if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;paint()}
  }
- function paint(){
-  const image=source||poster;
+ function preview(target,image,index){
+  target.width=canvas.width;target.height=canvas.height;
+  paint(image,target,index)
+ }
+ function paint(image=source||poster,target=canvas,n=index){
+  const ctx=target.getContext('2d',{alpha:false});
   if(!image)return;
   const w=canvas.width,h=canvas.height,iw=image.videoWidth||image.naturalWidth||image.width,ih=image.videoHeight||image.naturalHeight||image.height;
   if(!iw||!ih||!w||!h)return;
@@ -32,7 +36,7 @@ const framing=(()=>{
    const q=Math.max(dw/sw,dh/sh),cw=dw/q,ch=dh/q;
    ctx.drawImage(image,x+limit(fx*sw-cw/2,0,sw-cw),y+limit(fy*sh-ch/2,0,sh-ch),cw,ch,dx,dy,dw,dh)
   }
-  const shot=index+1;
+  const shot=n+1;
   ctx.fillStyle='#080808';ctx.fillRect(0,0,w,h);
   // One decoder feeds both halves. Split at the actual space between the
   // second and third figures, independent of pixel density and rotation.
@@ -41,35 +45,16 @@ const framing=(()=>{
   function panel(x0,x1,y0,y1,top,bottom,fx=.5,fy=.5){
    cover(iw*x0,ih*y0,iw*(x1-x0),ih*(y1-y0),0,top,w,bottom-top,fx,fy)
   }
-  if(stacked&&[1,3,4,6,10].includes(shot)){
-   // 20 over 26. The bird silhouette on the beach stays in the second row.
-   const divider=({1:.416,3:.5,4:.495,6:.498,10:.50})[shot];
+  if(stacked&&[1,3,4,10].includes(shot)){
+   // 20 over 26. The last numeral always stays in the second panel.
+   const divider=({1:.416,3:.5,4:.50,10:.50})[shot];
    const edge=1;
    const tight=canvas.clientHeight<700;
-   const margin=shot===3? .014:shot===6? .07:shot===10? .066:.052;
+   const margin=shot===3? .014:shot===4? .086:shot===10? .066:.052;
    const rowH=Math.min(w/(ratio*Math.max(divider,edge-divider)),h*(.5-margin));
    const width=Math.min(w,Math.round(rowH*ratio*Math.max(divider,edge-divider)*(shot===3?1.12:shot===1?1.28:shot===10?1.14:1.28)));
    const x=Math.round((w-width)/2),mid=Math.round(h*(tight? .455:.465));
    const ah=Math.round(rowH),top=mid-ah;
-   if(shot===6){
-    // Leave a few percent of sky on either side of the fitted pairs. Draw
-    // modular negative space from the same moving sky, not a held image.
-    const inset=Math.round(.024*width),usable=width-2*inset;
-    for(const lower of [false,true]){
-     const left=lower?divider:0,right=lower?1:divider;
-     const sw=iw*(right-left);
-     const sh=Math.min(ih,sw*ah/usable),sy=(ih-sh)*(lower&&width/ah<1.17?1:.45);
-     const rh=Math.round(usable*sh/sw),ry=lower?mid+seam:mid-rh;
-     ctx.drawImage(image,iw*left,sy,sw,sh,x+inset,ry,usable,rh);
-     const overscan=sw*inset/usable;
-     ctx.save();ctx.translate(2*x+width,0);ctx.scale(-1,1);
-     ctx.drawImage(image,iw*left,sy,overscan,sh,x+inset+usable,ry,inset,rh);
-     ctx.drawImage(image,iw*right-overscan,sy,overscan,sh,x,ry,inset,rh);
-     ctx.restore();
-     if(!lower&&ry>0)ctx.drawImage(image,iw*left,0,sw,ih*.08,x,0,width,ry)
-    }
-    return
-   }
    function row(x0,x1,y,align){
     const sw=iw*(x1-x0),sourceH=Math.min(ih,sw*ah/width);
     const dy=(ih-sourceH)*align;
@@ -89,7 +74,7 @@ const framing=(()=>{
      ctx.drawImage(image,iw*.399,upperStart,iw*.016,upperHeight,x+sw+inset,top,inset,ah)
     }
    }else row(0,divider,top,shot===3? .24:.48);
-   row(divider,edge,mid+seam,shot===6&&width/ah<1.09?1:shot===3? .30:.46);
+   row(divider,edge,mid+seam,shot===3? .30:.46);
    return
   }
   if(stacked&&shot===5){
@@ -98,12 +83,23 @@ const framing=(()=>{
    panel(0,.61,0,.98,0,mid,.43,.45);
    panel(.462,1,0,1,mid+seam,Math.round(h*.91),1,.62);return
   }
+  if(stacked&&shot===6){
+   // Cut on the carriage poles. The second framing lets the fine print
+   // shrink while keeping the reader and both of his hands in the shot.
+   const middle=Math.round(Math.min(w/(ratio*.596),h*.67));
+   const y=Math.round((h-middle)*.43);
+   panel(0,1,0,1,y,y+middle,.5,.5);
+   if(y>seam)panel(0,.204,0,.52,0,y-seam,.5,.54);
+   if(h-y-middle>seam)panel(.798,1,.05,.54,y+middle+seam,h,.5,.48);
+   return
+  }
   if(stacked&&shot===9){
-   // The ears and eye take the top row, collar and slipstream the bottom.
-   const mid=Math.round(h*.432),top=Math.max(0,mid-Math.round(w*.439));
-   if(top>0)panel(.41,1,0,.127,0,top-seam,.61,.45);
-   panel(.05,.70,0,.452,top,mid,.40,.48);
-   panel(.195,.926,.396,1,mid+seam,Math.round(h*.918),.463,.40);return
+   // Eyes above the year. Keep the tag on the wide panel only.
+   const dh=Math.round(Math.min(w/(ratio*.681),h*.55)),y=Math.round((h-dh)*.445);
+   panel(.052,.669,0,.382,0,y-seam,.52,.62);
+   panel(0,1,0,1,y,y+dh,.422,.5);
+   panel(.084,.578,.601,1,y+dh+seam,h,.52,.42);
+   return
   }
   if(stacked&&shot===7){
    // Protect headroom when the other swimmer breaks the water surface.
@@ -140,8 +136,8 @@ const framing=(()=>{
   }
   // Widescreen negatives keep their edges. Never cut the nose, the outside
   // numbers, a musician, the top of the swim cap, or the last office.
-  const needed=[.984,.87,.995,1,.997,.995,.54,.75,.93,.985][index];
-  const maxY=[.86,.829,.85,.85,.91,.985,1,1,.86,.97][index];
+  const needed=[.984,.87,.995,1,.997,.77,.54,.75,.94,.985][n];
+  const maxY=[.86,.829,.85,.85,.91,.976,1,1,.96,.97][n];
   const dh=Math.min(h,Math.round(w/(ratio*needed)));
   const dw=Math.min(w,Math.round(dh*ratio/maxY));
   const top=Math.round((h-dh)*.43);
@@ -152,11 +148,11 @@ const framing=(()=>{
  function start(n,still){
   stop();index=n;poster=still;
   const token=revision;
-  resize();ctx.fillStyle='#090909';ctx.fillRect(0,0,canvas.width,canvas.height);
+  resize();const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#090909';ctx.fillRect(0,0,canvas.width,canvas.height);
   if(still.complete)paint();else still.onload=()=>{if(token===revision&&!source)paint()}
  }
  function show(v){source=v;paint()}
  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
  window.addEventListener('resize',resize);
- return {start,show,stop,canvas}
+ return {start,show,stop,canvas,preview}
 })();

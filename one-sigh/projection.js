@@ -96,6 +96,9 @@ function togglePlayback(){
 }
 // The entire frame responds to a tap. Keep player chrome out of the picture.
 screenBox.onclick=togglePlayback;
+screenBox.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'&&!movie.hidden)revealExit()
+});
 screenBox.oncontextmenu=e=>e.preventDefault();
 screenBox.onkeydown=e=>{
  if(e.key===' '||e.key==='Enter'){
@@ -243,10 +246,10 @@ function hideMovie(){
  movie.hidden=true
 }
 function finished(){if(movie.hidden)return;hideMovie();end.hidden=false;$('#end a').focus({preventScroll:true})}
-function goBack(){
+function goBack(dest='game'){
  hideMovie();end.hidden=true;card.hidden=false;document.documentElement.classList.remove('screening');theme.content=paperColor;
- restoreCard();$(game?'#catalog':'#play').focus({preventScroll:true})
+ restoreCard(dest==='card');$(game?'#catalog':'#play').focus({preventScroll:true})
 }
-$('#play').onclick=play;$('#stop').onclick=goBack;$('#replay').onclick=play;$('#return').onclick=goBack;
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.hidden){e.preventDefault();goBack()}});
+$('#play').onclick=play;$('#stop').onclick=goBack;$('#replay').onclick=play;$('#return').onclick=()=>goBack('card');
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.hidden&&!e.repeat){e.preventDefault();goBack()}});
 window.addEventListener('pagehide',()=>{if(!movie.hidden){hideMovie();end.hidden=false}});

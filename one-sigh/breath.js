@@ -58,9 +58,9 @@ function airFilter(rate,size){
 function detector(){
  const minimum=.000018;
  let floor=minimum,age=0,last=null,ready=false,waiting=false,quiet=0;
- let rise=0,peak=0,held=0,down=0,gust=0,hum=0,lost=0;
+ let rise=0,peak=0,held=0,down=0,gust=0,hum=0,lost=0,air=0,dip=0;
  const levels=[];
- function clear(){rise=peak=held=down=gust=hum=lost=0}
+ function clear(){rise=peak=held=down=gust=hum=lost=air=dip=0}
  function rearm(){clear();waiting=false;quiet=0;last=null}
  function roomLevel(){
   const sorted=levels.slice().sort((a,b)=>a-b);
@@ -86,7 +86,9 @@ function detector(){
   const high=allowed&&broad&&rms>=gate;
   // Only the visual response starts at the old, near-silent threshold.
   // Reserve the last part of the travel for a distinct, sustained puff.
-  const release=Math.max(.00032,floor+Math.max(.00019,floor*(allowed==='overHum' ? .34 : .53)));
+  // Soft, sustained air can release below the short-puff threshold.
+  // Keep the room-relative floor, voice veto and a falling envelope.
+  const release=Math.max(.00026,floor+Math.max(.000155,floor*(allowed==='overHum' ? .32 : .47)));
   const level=allowed&&broad&&rms>=gate ?
     clamp(.14+.86*Math.sqrt(clamp((rms-gate)/(release-gate)))):0;
   if(waiting){
@@ -102,28 +104,36 @@ function detector(){
   if(high){
    if(!rise)rise=ms;
    held+=dt;lost=0;
+   if(rms>Math.max(.000095,floor*1.30,floor+.000067))air+=dt;
    if(allowed==='gust')gust+=dt;
    if(allowed==='overHum')hum+=dt;
    peak=Math.max(peak,rms)
   }else lost+=dt;
-  if(!allowed&&rms>gate&&!(gust>=48&&rms<peak*.73)){clear();return idle}
+  if(!allowed&&rms>gate&&!(gust>=48&&rms<peak*.73)){
+   // After a clear gust one low, periodic window may be wind across
+   // the capsule. Longer periodic runs must still cancel the candidate.
+   if(gust>=36&&lost<=32)return idle;
+   clear();return idle
+  }
   // A breath swells and recedes. A gain jump, even a large one, does
   // not qualify just because the signal has crossed an absolute level.
   const excess=Math.max(.000012,peak-floor);
   const gusty=gust>=38,overHum=hum>=50;
-  const enough=peak>=Math.max(release,floor*(gusty?1.9:overHum?1.39:1.57));
-  const duration=gusty?95:overHum?132:peak>.008?132:104;
+  const sustained=held>=222&&air>=142&&peak>=Math.max(.000145,floor+.000118,floor*(gusty?1.63:overHum?1.38:floor>.00065?1.46:1.72));
+  const enough=sustained||peak>=Math.max(release,floor*(gusty?1.82:overHum?1.39:floor>.00065?1.51:1.72));
+  const duration=gusty?88:overHum?132:peak>.008?132:104;
   const falling=rms<floor+excess*.65&&rms<peak*.88;
   down=falling?down+dt:0;
   const returned=rms<Math.max(.000032,floor+excess*.49);
   const closeGust=gust>=55&&allowed&&peak>=2.6*floor&&rms<.8*peak;
-  if(enough&&held>=duration&&(closeGust||(down>=32&&returned)||down>=54)){
+  dip=rms<floor+excess*.77&&rms<peak*.87?dip+dt:0;
+  if(enough&&held>=duration&&(closeGust||(down>=32&&returned)||down>=54||(sustained&&dip>=72))){
    waiting=true;quiet=0;
    return {level:1,ready:true,trigger:true,power:clamp(excess/Math.max(.0001,floor))}
   }
-  if(lost>62||ms-rise>1350){
+  if(lost>62||ms-rise>1840){
    const hint=held>87&&!enough&&peak>Math.max(.000075,1.35*floor);
-   if(ms-rise>1350){
+   if(ms-rise>1840){
     // A sustained change belongs to the room, never to the next scene.
     floor=Math.max(floor,rms);levels.fill(floor)
    }

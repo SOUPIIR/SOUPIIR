@@ -8,19 +8,19 @@ const cuts=[
  [21,44,55,46,74,83,104,17,24,16,24],
  [ 0,26,38,29,58,103,129,24,25,24,26],
  [10,33,45,36,55,72,105,19,24,22,12],
- [ 9,38,53,39,88,87,99,22,24,17,12],
+ [ 1,31,49,35,57,70,117,25,26,24,6],
  [ 0,50,50,64,109,152,204,27,27,30, 0],
- [ 1,16,26,15,49,58,96,15,24,24, 1],
+ [ 1,19,27,19,44,74,104,17,24,22, 7],
  [ 1,15,24,14,69,76,103,16,24,21, 1],
  [14,34,48,31,72,80,105,18,24,21,17],
- [ 2,14,19, 3,35,57,80,14,24,22, 3],
+ [ 1,21,35,33,66,79,105,20,25,22, 2],
  [ 1,30,46,33,88,90,110,23,24,18,25]
 ];
 
 // The clips are single-track AVC with front-loaded metadata, no B frames.
 // Use their sample tables to decode straight to a short monochrome filmstrip.
 // Decode once, retain only luma, release every hardware-backed frame at once.
-async function unpackFilm(bytes,frames,signal,attach){
+async function unpackFilm(bytes,frames,signal,attach,progress){
  const data=new Uint8Array(bytes),dv=new DataView(bytes);
  function box(tag,start=0){
   const k=[...tag].map(s=>s.charCodeAt(0));
@@ -84,6 +84,7 @@ async function unpackFilm(bytes,frames,signal,attach){
    pos+=size;
    if(key.has(i+1)||i===n-1){
     await decoder.flush();await Promise.all(copying);
+    if(!signal.aborted)progress(i);
     if(failure)throw failure;
    }
   }
@@ -94,10 +95,10 @@ async function unpackFilm(bytes,frames,signal,attach){
 // plane. While it catches up the last painted frame stays on the canvas.
 function motionTrack(index,url,onCue,onWish,onRound,onError){
  const [a,b,limit,cue,reveal,lo,hi,speed,rate,tail,opening]=cuts[index];
- const horse=index===4,road=index===8;
+ const horse=index===4,clockwork=index===3;
  const signaler=new AbortController(),signal=signaler.signal;
  let frames=[],surface,pixels,colors,ctx,buf,video,objectURL,failed=false;
- let running=false,started=false,raf=0,stamp=0,rendered=-1,pos=opening,force=0,phase=0,dir=1;
+ let running=false,started=false,fullStrip=false,raf=0,stamp=0,rendered=-1,pos=opening,force=0,phase=0,dir=1;
  let released=false,sounded=false,crowned=false,settled=false,arrived=false,rounds=0,secondTime=0;
  const setUp=(w,h,full)=>{
   surface=document.createElement('canvas');surface.width=w;surface.height=h;
@@ -121,7 +122,7 @@ function motionTrack(index,url,onCue,onWish,onRound,onError){
  }
  function fallback(src){
   if(signal.aborted)return;
-  frames.length=0;rendered=-1;
+  frames.length=0;rendered=-1;started=fullStrip=false;
   video=document.createElement('video');inline(video);
   video.muted=video.defaultMuted=true;video.preload='auto';
   video.onloadedmetadata=()=>{if(!signal.aborted){started=true;show(Math.round(pos))}};
@@ -136,29 +137,43 @@ function motionTrack(index,url,onCue,onWish,onRound,onError){
    const r=await fetch(url,{signal,credentials:'same-origin'});
    if(!r.ok)throw Error('Media load');bytes=await r.arrayBuffer();
    if(signal.aborted)return;
-   await unpackFilm(bytes,frames,signal,setUp);
+   await unpackFilm(bytes,frames,signal,setUp,i=>{
+    if(!started&&i>=limit&&pixels&&frames[opening]&&frames[limit]){
+     started=true;show(Math.round(pos))
+    }
+   });
    if(signal.aborted)return;
    if(!pixels||!frames[hi]||frames.slice(0,hi+1).filter(Boolean).length!==hi+1)throw Error('Incomplete strip');
-   started=true;show(Math.round(pos))
+   started=fullStrip=true;show(Math.round(pos))
   }catch{
    if(signal.aborted)return;
    if(bytes)objectURL=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
    fallback(objectURL||url)
   }
  })();
- const ease=t=>.5-.5*Math.cos(Math.PI*t);
+ // Move at the shot’s native pace through the middle. Round off only
+ // the ends of the loop, without a frozen frame on either side.
+ const ease=t=>{
+  const u=t>1?2-t:t,bend=.16;
+  return (u<bend?u*u/(2*bend):u>1-bend?1-bend-(1-u)*(1-u)/(2*bend):u-bend*.5)/(1-bend)
+ };
  const startFraction=(opening-a)/(b-a);
- phase=horse?opening-a:Math.acos(1-2*startFraction)/Math.PI;
+ if(horse)phase=opening-a;
+ else{
+  let l=0,r=1;
+  for(let i=0;i<16;i++){const m=(l+r)/2;if(ease(m)<startFraction)l=m;else r=m}
+  phase=(l+r)/2
+ }
  function step(dt){
   if(!released){
    if(horse){
     phase=(phase+dt*speed*(1+1.23*force))%(b-a+1);
     pos=a+phase;return
    }
-   phase=(phase+dt*speed*.79/(b-a)*(1+force*.44))%2;
+   phase=(phase+dt*speed*.925/(b-a)*(1+force*.44))%2;
    const natural=a+(b-a)*ease(phase);
-   const target=natural+(limit-natural)*Math.min(1,force*1.12);
-   const max=dt*(target>pos?43:32);
+   const target=natural+(limit-natural)*Math.min(1,force*.96);
+   const max=dt*(target>pos?54:31);
    pos+=Math.max(-max,Math.min(max,target-pos));return
   }
   if(!arrived){
@@ -176,24 +191,23 @@ function motionTrack(index,url,onCue,onWish,onRound,onError){
    return
   }
   secondTime+=dt;
-  if(horse||road){
+  if(horse||clockwork){
    pos+=dt*tail;
    if(pos>=hi+1){pos=lo+(pos-hi-1);rounds++}
   }else{
    // Taper only at each turn of a held portrait. Never replay the reveal.
    const span=hi-lo;
-   const edge=Math.min(pos-lo,hi-pos);
-   const v=tail*(.62+.38*Math.min(1,Math.max(0,edge)/3));
-   pos+=dir*dt*v;
-   if(pos>=hi){pos=2*hi-pos;dir=-1}
-   if(pos<=lo&&dir===-1){pos=2*lo-pos;dir=1;rounds++}
+   if(!rounds&&!phase&&dir===1)phase=.076;
+   phase+=dt*tail*.90/span;
+   if(phase>=2){phase-=2;rounds++}
+   pos=lo+span*ease(phase)
   }
-  if(secondTime>2.45&&rounds>0&&!settled){settled=true;onRound()}
+  if(secondTime>2.15&&rounds>0&&!settled){settled=true;onRound()}
  }
  function animate(now){
   if(!running||signal.aborted)return;
   const dt=Math.max(0,Math.min(.075,stamp?(now-stamp)*.001:0));stamp=now;
-  if(started&&(released||!reduced.matches)){
+  if(started&&(released||!reduced.matches)&&(!released||video||fullStrip||frames[Math.ceil(pos)+5])){
    step(dt);show(Math.min(released?hi:horse?b:limit,Math.round(pos)))
   }
   if(running)raf=requestAnimationFrame(animate)
