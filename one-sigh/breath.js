@@ -10,21 +10,31 @@ function airFilter(rate,size){
  const lo=Math.ceil(hz/420),hi=Math.min(Math.floor(hz/68),Math.floor(n/2));
  // A single irregular attack is common at the start of a short breath.
  // A run of voiced or sibilant frames warrants the longer hold.
- let veto=0,previous=-1000;
+ let veto=0,previous=-1000,humBin=-1,humSince=0;
  function reject(ms,hold){
   veto=Math.max(veto,ms+(ms-previous<65?hold+75:30));previous=ms;return false
  }
  return function allow(ms,samples,spectrum){
   const hzPerBin=rate/size;
-  let bass=0,treble=0,low=0,top=0;
+  let bass=0,treble=0,low=0,top=0,topBin=0,rumble=0,mid=0,midPeak=0;
   for(let i=2;i<spectrum.length&&i*hzPerBin<9800;i++){
    const db=spectrum[i];if(db < -119)continue;
    const energy=10**(db*.1);
    if(i*hzPerBin<670)low+=energy;
-   top=Math.max(top,energy);
+   if(energy>top){top=energy;topBin=i}
+   if(i*hzPerBin<260)rumble+=energy;
+   if(i*hzPerBin>380&&i*hzPerBin<4400){mid+=energy;midPeak=Math.max(midPeak,energy)}
    if(i*hzPerBin<3000)bass+=energy;else treble+=energy
   }
-  const concentrated=low>.68*(bass+treble);
+  // A puff across a phone mic creates turbulent bass. It can resemble
+  // a pitched vowel over 40 ms, but its energy spans several low bins.
+  const full=bass+treble;
+  if(topBin!==humBin||topBin*hzPerBin>200||top<full*.25){
+   humSince=ms;humBin=topBin
+  }
+  if(rumble>full*.86&&top<rumble*.43&&topBin*hzPerBin<215&&ms>=veto)return 'gust';
+  if(ms-humSince>320&&topBin*hzPerBin<200&&mid>.055*full&&midPeak<.095*mid)return 'overHum';
+  const concentrated=low>.68*full;
   const periodicity=concentrated ? .385 : .51;
   if(treble>4*bass||top>(concentrated ? .29 : .46)*(bass+treble))return reject(ms,172);
   let prev=0,total=0;
@@ -46,65 +56,86 @@ function airFilter(rate,size){
  }
 }
 function detector(){
- let floor=.0012,last=null,age=0,held=0,rest=0,quiet=0,peak=0,total=0;
- let waiting=false,soft=0,ease=1;
+ const minFloor=.000018;
+ let floor=minFloor,last=null,age=0,held=0,rest=0,quiet=0,peak=0,total=0;
+ let waiting=false,soft=0,ease=1,calibrated=false;
+ let cold=false,opened=0,firstLevel=0;
  const baseline=[];
+ function reset(){held=rest=total=peak=soft=0}
+ function rearm(){reset();waiting=false;quiet=0}
  function step(ms,rms,spread,allowed=true){
-  const dt=last===null?16:Math.min(50,Math.max(1,ms-last));last=ms;age+=dt;
-  // Bluetooth sources can stay digitally silent well past the warm-up.
-  // Wait for a few real samples before treating a level change as air.
-  if(age<136||baseline.length<6&&age<900){
-   // Some inputs start with padded zeroes. They are not room tone.
+  const dt=last===null?16:Math.min(42,Math.max(1,ms-last));last=ms;age+=dt;
+  // Do not absorb a first breath into the noise floor when a phone
+  // supplies digital silence before the mic picks up any air.
+  if(!calibrated){
    if(rms>.00001)baseline.push(rms);
+   if(age<116)return {level:0,ready:false,trigger:false};
    baseline.sort((a,b)=>a-b);
-   floor=Math.max(.000035,Math.min(.07,baseline[Math.floor(baseline.length*.80)]||.000035));
-   return {level:0,ready:false,trigger:false}
-  }
-  // Measure small departures from the room itself. Keep a little headroom
-  // for converter noise when the ambient signal is nearly digital silence.
-  const gate=Math.max(.000073*ease,floor+Math.max(.000018,.154*floor)*ease);
-  const energy=Math.max(0,rms-1.063*floor);
-  const ratio=energy/Math.max(.000048,gate-1.063*floor);
-  const level=allowed&&spread>.024?clamp(.45*Math.log2(1+ratio)):0;
-  const high=allowed&&rms>=gate&&spread>(rms<.0022?.024:.048);
-  const air=level>.072;
-  const calm=rms<Math.max(.000065,1.103*floor)||spread<.023;
-  if(waiting){
-   quiet=calm?quiet+dt:0;
-   if(quiet>=240){waiting=false;quiet=held=rest=total=peak=soft=0}
-   return {level,ready:true,trigger:false}
-  }
-  if(!allowed){
-   peak=total=held=rest=soft=0;
+   floor=Math.max(minFloor,Math.min(.07,baseline[Math.floor(baseline.length*.6)]||0));
+   cold=baseline.length<2;calibrated=true;
    return {level:0,ready:true,trigger:false}
   }
-  if(air){soft+=dt;quiet=0}else quiet+=dt;
+  // A device can come online with a sudden, steady step to room tone.
+  // Distinguish that step from a puff that swells or tails off.
+  if(cold&&rms>.000032){
+   if(!opened)opened=ms;
+   const elapsed=ms-opened;
+   if(elapsed>=28&&!firstLevel)firstLevel=rms;
+   if(firstLevel&&(rms>firstLevel*1.36||rms<firstLevel*.72))cold=false;
+   else if(elapsed>245){floor=rms;cold=false;reset()}
+  }
+  if(cold&&rms<.000015){opened=firstLevel=0;reset()}
+  const gust=allowed==='gust',hum=allowed==='overHum';
+  const margin=Math.max(.000012,floor*(gust ? .78 : hum ? .116 : .15))*ease;
+  const gate=Math.max(.000042*ease,floor+margin);
+  const energy=Math.max(0,rms-1.063*floor);
+  const ratio=energy/Math.max(.000017,gate-1.063*floor);
+  const broad=spread>(gust ? .014 : rms<.0022 ? .022 : .046);
+  const level=allowed&&broad?clamp(.45*Math.log2(1+ratio)):0;
+  const high=allowed&&rms>=gate&&broad;
+  const calm=rms<Math.max(.000034,1.103*floor)||spread<.016;
+  if(waiting){
+   quiet=calm?quiet+dt:0;
+   if(quiet>=160)rearm();
+   return {level,ready:true,trigger:false}
+  }
+  // Recover quickly if a tap, headset change or speech raised the
+  // startup estimate. Follow sustained room noise much more slowly.
+  if(rms<floor)floor=Math.max(minFloor,floor+(rms-floor)*dt*.006);
+  if(!allowed){
+   rest+=dt;
+   if(rest>29)reset();
+   return {level:0,ready:true,trigger:false}
+  }
+  if(level>.10){soft+=dt;quiet=0}else quiet+=dt;
   let hint=false;
   if(high){
    held+=dt;peak=Math.max(peak,level);total+=level*dt;rest=0
   }else{
    rest+=dt;
-   if(rest>31){held=0;total=peak=0}
-   if(!held&&(!air||rms<floor*1.16))floor=Math.max(.000035,floor+(Math.min(rms,.036)-floor)*dt*(rms<floor?.0021:.0019));
+   if(rest>35){held=0;total=peak=0}
+   if(!held&&rms>=floor&&rms<floor*1.65)floor+=dt*.0017*(rms-floor);
    if(quiet>195&&soft){
-    if(soft>90){hint=true;ease=Math.max(.87,ease*.94)}
+    if(soft>70){hint=true;ease=Math.max(.87,ease*.94)}
     soft=0
    }
   }
   const power=clamp(.52*peak+.48*total/Math.max(1,held));
-  // Give loud consonants an extra analysis frame to reveal voicing.
-  if(high&&held>=(rms>.008?128:rms>.0032?104:74)){waiting=true;ease=Math.min(1,ease+.07);soft=quiet=0}
+  // Keep the longer speech check for loud broadband attacks.
+  const need=gust?57:hum?90:rms>.008?128:rms>.0032?104:60;
+  if(!cold&&high&&held>=need){waiting=true;ease=Math.min(1,ease+.07);soft=quiet=0}
   return {level,ready:true,trigger:waiting,power,hint}
  }
+ step.rearm=rearm;
  return step
 }
-function microphone({state,meter,fire,nudge,devices,signal}){
+function microphone({state,meter,fire,nudge,devices,signal,canListen}){
  let session=0,stream=null,source=null,monitor=null,history=null,output=null,peak=0,sampling=0,timer=0,current='off';
- let refresh=null;
+ let refresh=null,rearm=null;
  const set=(s,reason='')=>{current=s;state(s,reason)};
  function stopTracks(s){if(s)for(const track of s.getTracks())track.stop()}
  function close(reason=''){
-  ++session;clearInterval(sampling);clearTimeout(timer);
+  rearm=null;++session;clearInterval(sampling);clearTimeout(timer);
   if(refresh)navigator.mediaDevices?.removeEventListener?.('devicechange',refresh);
   refresh=null;
   if(stream)for(const track of stream.getTracks())track.onended=null;
@@ -182,7 +213,14 @@ function microphone({state,meter,fire,nudge,devices,signal}){
    // A silent sink keeps WebKit's analysis graph running. No sidetone.
    if(context.createGain){output=context.createGain();output.gain.value=0;monitor.connect(output);output.connect(context.destination)}
    const level=new Float32Array(monitor.fftSize),spectrum=new Float32Array(monitor.frequencyBinCount),measure=detector();
-   const allow=airFilter(context.sampleRate,monitor.fftSize);
+   let allow=airFilter(context.sampleRate,monitor.fftSize);
+   let lastTick=performance.now(),resuming=false;
+   const track=stream.getAudioTracks()[0];
+   rearm=()=>{
+    measure.rearm();lastSample=-1;lastTick=performance.now();
+    allow=airFilter(context.sampleRate,monitor.fftSize);
+    meter(0,0)
+   };
    set('prep');
    let lastAudio=performance.now(),silent=false;
    function poll(now){
@@ -190,8 +228,18 @@ function microphone({state,meter,fire,nudge,devices,signal}){
     try{
      const audioTime=context.currentTime*1000;
      const gap=lastSample<0?0:audioTime-lastSample;
-     if(lastSample>=0&&gap<10)return;
-     lastSample=audioTime;
+     // A permission sheet or audio route change can interrupt the clock
+     // without ending the track. Never leave a frozen meter marked live.
+     if(context.state!=='running'||(lastSample>=0&&gap<10)||track?.muted){
+      if(now-lastTick>260&&!resuming&&context.state!=='closed'){
+       resuming=true;context.resume().catch(()=>{})
+      }
+      if(now-lastTick>2200)end(track?.muted?'disconnected':'suspended');
+      return
+     }
+     lastTick=now;lastSample=audioTime;resuming=false;
+     // Keep the game armed without sampling the film's own sound effects.
+     if(canListen&&!canListen())return;
      monitor.getFloatTimeDomainData(level);monitor.getFloatFrequencyData(spectrum);
      let sum=0,dc=0,count=0,lo=0,hi=0;
      for(let v of level){sum+=v*v;dc+=v}
@@ -227,16 +275,19 @@ function microphone({state,meter,fire,nudge,devices,signal}){
      if(v.trigger)hit=v;
      if(v.ready&&current==='prep')set('listening');
      // The level meter reports actual input even when the air filter rejects speech.
-     const raw=clamp(Math.log2(1+Math.max(0,rms-.000035)/.00045)*.24);
+     const raw=clamp(Math.log2(1+Math.max(0,rms-.000018)/.00028)*.24);
      meter(v.ready?v.level:0,Math.max(raw,v.ready?v.level:0));
-     if(rms>.000035){
+     if(rms>.000022){
       lastAudio=now;
       if(silent){silent=false;signal?.(true)}
      }else if(!silent&&now-lastAudio>3500){
       silent=true;signal?.(false)
      }
      if(!hit&&(v.hint||hint))nudge?.();
-     if(hit&&fire(hit.power)!==false&&id===session)keepOpen()
+     if(hit){
+      const accepted=fire(hit.power)!==false;
+      if(id===session){if(accepted)keepOpen();else rearm?.()}
+     }
 
     }catch{end('unavailable')}
    }
@@ -244,7 +295,7 @@ function microphone({state,meter,fire,nudge,devices,signal}){
    sampling=setInterval(()=>poll(performance.now()),20)
   }catch(e){end(({NotAllowedError:'denied',SecurityError:'blocked',NotFoundError:'missing',NotReadableError:'busy',AbortError:'busy'})[e.name]||'unavailable')}
  }
- return {listen,close,get active(){return current!=='off'},get requesting(){return current==='request'}}
+ return {listen,close,rearm:()=>rearm?.(),get active(){return current!=='off'},get requesting(){return current==='request'}}
 }
 function score(){
  // Two edits for each image, alternating on repeat. Preload only the next cut.

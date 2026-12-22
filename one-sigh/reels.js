@@ -39,7 +39,7 @@ const clock=$('#count'),gallery=$('#gallery'),help=$('#help'),picture=$('#pictur
 const mic=$('#mic'),choice=$('#inputChoice'),bars=[...document.querySelectorAll('#meter i')];
 const completed=new Set(read('seen').split(',').filter(Boolean).map(Number).filter(i=>all.includes(i)));
 const mark=[1.29,1.22,.71,2.1,2.22,1.45,1.98,1.65,1.93,.62];
-let holdTimer,cutTimer,offlineTimer,tickTimer,afterTap=0;
+let holdTimer,cutTimer,offlineTimer,tickTimer;
 let bufferedURL,preloadRequest,idle,take,still,wished=false,serial=0,audio=null,sfx=null,muted=false;
 let micMode='off',notice='',lastDevice='',quietTimer=0,staleTap=false;
 const label=(el,text)=>el.setAttribute('aria-label',text);
@@ -66,12 +66,12 @@ function micCopy(){
   denied:say('Micro bloqué.','Mic blocked.'),blocked:say('Micro bloqué.','Mic blocked.'),
   missing:say('Aucun micro détecté.','No microphone found.'),
   unsupported:say('Ouvrez ce lien dans votre navigateur.','Open this link in your browser.'),
-  silent:say('Aucun son détecté.','No signal.'),
+  silent:say('Aucun signal. Vérifiez le micro.','No signal. Check the mic.'),
   idle:say('Micro coupé après deux minutes.','Mic off after two minutes.'),
   disconnected:say('Micro déconnecté.','Mic disconnected.'),
   busy:say('Micro déjà utilisé.','Microphone busy.'),
   noanswer:say('Délai dépassé. Réessayez.','Timed out. Try again.'),
-  suspended:say('Audio en pause. Réessayez.','Audio paused. Try again.'),
+  suspended:say('Son interrompu. Réactivez le micro.','Audio paused. Enable the mic again.'),
   unavailable:say('Micro indisponible.','Microphone unavailable.'),
   weak:say('Rapprochez-vous du micro.','Move a little closer to the mic.')
  };
@@ -145,7 +145,10 @@ const meterScale=[.32,.68,.85,1,.77,.53,.27];
 const input=microphone({
  state(v,reason){
   micMode=v;
-  if(v==='off'){$('#sources').hidden=true;choice.replaceChildren();if(reason)lastDevice=''}
+  if(reason==='suspended'&&audio){
+   audio.close().catch(()=>{});audio=null
+  }
+  if(v==='off'){bars.forEach(b=>b.style.removeProperty('transform'));$('#sources').hidden=true;choice.replaceChildren();if(reason)lastDevice=''}
   note(reason||(v==='request'?'request':''),reason&&reason!=='denied'&&reason!=='blocked'?7000:0)
  },
  devices(devices,id){
@@ -162,7 +165,8 @@ const input=microphone({
  },
  nudge(){if(!notice&&mode==='ready')note('weak',2300)},
  signal(ok){if(!ok)note('silent');else if(notice==='silent')note('')},
- fire(){if(performance.now()<afterTap)return false;return trigger(true)}
+ canListen:()=>mode==='ready'&&!card.hidden&&!gallery.open&&!help.open,
+ fire:()=>trigger(true)
 });
 function listen(){if(mode!=='ready'||card.hidden)return;input.listen(enableAudio(),lastDevice);if(!game)primeMovie()}
 mic.onclick=()=>{if(input.active)input.close();else listen()};
@@ -254,7 +258,7 @@ function showScene(index){
  };
  picture.classList.remove('fresh');picture.replaceChildren(idle,still,take);void picture.offsetWidth;picture.classList.add('fresh');
  foley=fetch(path+'.mp3',{credentials:'same-origin'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
- labels();resumeLoop()
+ labels();if(game&&input.active)input.rearm();resumeLoop()
 }
 function trigger(actual=false){
  if(mode!=='ready'||card.hidden||gallery.open||help.open||document.hidden)return false;
@@ -285,7 +289,6 @@ function finishScene(){
  if(mode!=='flight'||card.hasAttribute('data-cut')||document.hidden)return;
  clearTimeout(offlineTimer);clearTimeout(holdTimer);wish();
  if(game){
-  afterTap=performance.now()+620;
   holdTimer=setTimeout(()=>{
    picture.style.visibility='';
    let n=(scene+1)%10;
@@ -370,4 +373,3 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&!card.hidden)restoreCard(
 reduced.addEventListener?.('change',()=>reduced.matches?idle.pause():resumeLoop());
 showScene(first);
 if(game&&!all.includes(forced))openGallery();
-
