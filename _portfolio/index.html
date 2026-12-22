@@ -20,36 +20,36 @@
 <script defer src="/player.js?v=share"></script>
 <script defer src="/seek.js?v=share"></script>
 <script defer src="/audience.js?v=share"></script>
-<script defer src="/motion.js?v=share"></script>
-<script defer src="/gestures.js?v=share"></script>
-<script defer src="/signature.js?v=share"></script>
-<script defer src="/projection.js?v=share"></script>
 <script defer src="/film.js?v=share"></script>
-<link rel="stylesheet" href="/motion.css?v=share">
-<link rel="stylesheet" href="/cinema.css?v=share">
 </head>
 <body>
-<header>
-<button type="button" id="back" hidden></button>
-<nav aria-label="Work" id="categories"></nav>
-<a href="/" data-home class="signature" aria-label="Soupiir home"><canvas id="ink" width="480" height="264" aria-hidden="true"></canvas><video id="sign" muted playsinline loop preload="none" poster="/mark.webp" aria-hidden="true" src="/signature.mp4"></video></a>
-<nav aria-label="Studio" class="right">
-<a href="/studio/" data-route id="studio">Studio</a>
-<a href="mailto:hello@soupiir.com" class="contact">Contact</a><a href="https://www.instagram.com/_soupiir_/" target="_blank" rel="noopener" class="insta" aria-label="Instagram"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.4" y="2.4" width="19.2" height="19.2" rx="5.6"/><circle cx="12" cy="12" r="4.65"/><circle cx="17.9" cy="6.3" r="1.18" stroke="none" fill="currentColor"/></svg></a>
-<button id="share" type="button" hidden>Share</button><button type="button" id="layout" aria-label="Index"></button>
-</nav>
-</header>
-<main id="stage" tabindex="-1"><!-- PORTFOLIO_TEXT --></main>
-<footer>
-<a class="write" href="mailto:hello@soupiir.com">hello@soupiir.com</a>
-<nav aria-label="Site">
-<!-- SOCIAL_ICONS -->
-<a id="privacy-link" href="/privacy.html" target="_blank" rel="noopener noreferrer" lang="en">Privacy</a>
-<button id="top" type="button">Back to top</button>
-</nav>
-</footer>
-<dialog id="viewer" aria-label="Media viewer"><section class="viewhead"><span id="caption"></span><button aria-label="Close" id="close">×</button></section>
-<div id="screen"></div>
-<div class="viewnav"><button aria-label="Previous" id="prev">←</button><span id="counter" aria-live="polite"></span><button aria-label="Next" id="next">→</button></div></dialog>
-
-</body></html>
+  <header id="head">
+    <nav aria-label="Portfolio">
+      <a href="/" data-page="work">Work</a>
+      <a href="/work/" data-page="index">Index<sup id="amount"></sup><svg class="gridMark" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M0 0h4v4H0zM6 0h4v4H6zM12 0h4v4h-4zM0 6h4v4H0zM6 6h4v4H6zM12 6h4v4h-4zM0 12h4v4H0zM6 12h4v4H6zM12 12h4v4h-4z"/></svg></a>
+      <a href="/sketchbook/" data-page="sketchbook">Sketchbook</a>
+    </nav>
+    <a class="brand" href="/" aria-label="SOUPIIR home">
+      <img src="/v55/mark.png" alt="SOUPIIR" width="480" height="264">
+      <video src="/v55/cut/ink.mp4" preload="none" muted playsinline aria-hidden="true"></video>
+    </a>
+    <nav aria-label="About">
+      <a href="/studio/" data-page="studio">Studio</a>
+      <button data-contact aria-haspopup="dialog">Contact</button>
+    </nav>
+  </header>
+  <main id="stage" tabindex="-1"><!-- PORTFOLIO_TEXT --></main>
+  <nav class="utilities" aria-label="Site">
+    <a id="privacy-link" href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>
+    <button id="top">Back to top</button>
+  </nav>
+  <dialog id="contact" aria-label="Contact SOUPIIR">
+    <button data-close>Close</button><div id="address"></div>
+  </dialog>
+  <dialog id="viewer" aria-label="Media viewer">
+    <div class="bar"><span id="label"></span><button data-close>Close</button></div>
+    <div id="screen"></div>
+    <div class="bar" id="controls"></div>
+  </dialog>
+</body>
+</html>

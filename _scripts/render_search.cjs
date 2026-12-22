@@ -3,8 +3,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const portfolioSearch = require('./portfolio_search.cjs');
-const {works, studio, cards} = JSON.parse(fs.readFileSync(0, 'utf8'));
-const search = portfolioSearch(works, studio, cards);
+const {works, studio, cards, book} = JSON.parse(fs.readFileSync(0, 'utf8'));
+const search = portfolioSearch(works, studio, cards, book);
 const output = {};
 for (const path of Object.keys(cards)) {
   const body = search.body(path);

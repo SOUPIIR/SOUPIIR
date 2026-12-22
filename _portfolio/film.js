@@ -1,22 +1,18 @@
 'use strict';
-const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const stage=$('#stage'), viewer=$('#viewer'), layout=$('#layout');
-const names={all:'Work',ads:'Ads',short:'Films',music:'Music'};
-Object.defineProperty(names,'reel',{value:'Showreel'});
-const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const pad=n=>String(n).padStart(2,'0'), time=s=>{const whole=Math.max(1,Math.round(Number(s)||0));return pad(Math.floor(whole/60))+':'+pad(whole%60)};
-const noMotion=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(hover: none), (pointer: coarse), (max-width: 700px)');
-const blocked=()=>noMotion.matches||navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+const $=(s,root=document)=>root.querySelector(s);
+const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
+const stage=$('#stage'),viewer=$('#viewer'),contact=$('#contact');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const compact=matchMedia('(max-width: 700px), (pointer:coarse)');
+const quiet=()=>reduced.matches || navigator.connection?.saveData || ['slow-2g','2g'].includes(navigator.connection?.effectiveType);
 /* SHARE_ROUTES */
-const portfolioInfo=portfolioSearch(WORK,STUDIO,SHARE_ROUTES);
-const categoryPaths={all:'/',ads:'/ads/',short:'/shorts/',music:'/music/'};
-const urlFor=(p,cat='all',list=false)=>{
- if(p)return '/work/'+p.url+'/';
- if(!list)return categoryPaths[cat]||'/';
- const s=new URLSearchParams();
- if(cat!=='all')s.set('category',cat);
- return '/work/'+(s.size?'?'+s.toString():'')
-};
+const portfolioInfo=portfolioSearch(WORK,STUDIO,SHARE_ROUTES,BOOK);
+const CONTACT=portfolioInfo.contact;
+const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
+const byNumber=new Map(WORK.map(p=>[p.n,p]));
+const bySlug=new Map(WORK.map(p=>[p.url,p]));
+const getProject=n=>byNumber.get(n);
+let selectedCut=null;
 function setShareMeta(path){
  const item=SHARE_ROUTES[path];
  if(!item){document.title='404 — SOUPIIR';return}
@@ -36,968 +32,758 @@ function setShareMeta(path){
   if(tag)tag.content=v
  }
 }
-function routeState(){
- const s=new URLSearchParams(location.search);
- const path=location.pathname.replace(/\/index\.html$/,'/'),legacy=path==='/';
- const film=path.match(/^\/work\/([a-z0-9-]+)\/$/)?.[1]||(legacy?s.get('film'):null);
- const reel=path==='/showreel/';
- const studio=reel||path==='/studio/'||legacy&&s.has('studio');
- const index=path==='/work/'||legacy&&s.get('view')==='index';
- const cat=Object.keys(categoryPaths).find(k=>k!=='all'&&categoryPaths[k]===path);
- const ok=Object.hasOwn(SHARE_ROUTES,path)&&(!film||SHARE_ROUTES['/work/'+film+'/']);
- const state=history.state?.context;
- const requested=cat||s.get('category')||(film&&state?.category);
- category=Object.hasOwn(categoryPaths,requested)?requested:'all';
- listMode=index||!!(film&&state?.listMode);
- if(index&&s.has('q')){
-  s.delete('q');
-  history.replaceState(history.state,'',path+(s.size?'?'+s.toString():'')+location.hash)
- }
- current=WORK.find(p=>p.url===film);
- const canonical=reel?'/showreel/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
- if(ok&&legacy&&(film||studio||index||cat||s.has('category'))){
-   const url=new URL(studio?canonical:urlFor(current,category,listMode),location.origin);
-   for(const [k,v] of s)if(!['film','category','studio','q','view'].includes(k))url.searchParams.append(k,v);
-   history.replaceState({...history.state,context:{category,listMode}},'',url.pathname+url.search+location.hash)
- }
- if(ok)setShareMeta(canonical);
- return {s,studio,reel,ok:ok&&(!film||!!current)}
+
+const highQuality=new Set([0,1,3,5,6,9,13,48]);
+let moving=null,previewClock,previewNode;
+function stopPreview(){
+  clearTimeout(previewClock);
+  if(moving){moving.pause();moving.remove();moving.removeAttribute('src');moving.load()}
+  previewNode=moving=null;
 }
-const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
-const play='<i class="play" aria-hidden="true"></i>';
-let current,category,listMode,works,sections,focusMedia,lightIndex,lightItems,activePreview,hoverTimer,scrollTimer;
-const tileLink=p=>p.n===99991?'#one-more':urlFor(p,category,listMode);
-const catLink=c=>urlFor(null,c,listMode);
-const vurl=m=>'https://player.vimeo.com/video/'+(m.embedId||m.id)+'?'+(m.h?'h='+m.h+'&':'')+'autoplay=1&title=0&byline=0&portrait=0&dnt=1&playsinline=1&autopause=1&controls=1&muted=0';
-const count=p=>p.n===99991?'Coming soon':!p.main?'37 stills':p.main.s?time(p.main.s):'';
-history.scrollRestoration='manual';
-function nav(href,autoplay=true){
- if(!document.head.querySelector('link[rel="canonical"]')){location.assign(href);return}
- const target=new URL(href,location.href),from=location.pathname;
- const same=target.pathname===from&&target.search===location.search;
- if(same){window.scrollTo({top:0,behavior:blocked()?'instant':'smooth'});return}
- const toSheet=target.pathname==='/work/',withinSheet=from==='/work/'&&toSheet;
- const nextProject=current&&target.pathname.startsWith('/work/')&&!toSheet;
- const historyData={...history.state,sy:window.scrollY,selected:projection?.selected??history.state?.selected};
- history.replaceState(historyData,'',location.href);
- const state={context:{category,listMode},fromPage:true,from:from,sy:0};
- if(toSheet)state.selected=current?.n??projection?.selected;
- if(withinSheet||nextProject)history.replaceState({...historyData,sy:0,selected:state.selected},'',href);
- else history.pushState(state,'',href);
- render(autoplay)
+function preview(node,delay=700){
+  if(!node || node.dataset.preview==='one' || quiet() || previewNode===node)return;
+  stopPreview();
+  previewNode=node;
+  previewClock=setTimeout(()=>{
+    if(!node.isConnected||document.hidden||viewer.open||contact.open||quiet()){stopPreview();return}
+    const rect=node.getBoundingClientRect();
+    if(rect.top>innerHeight-30||rect.bottom<70){stopPreview();return}
+    const n=+node.dataset.preview;
+    const video=document.createElement('video');
+    moving=video;
+    video.className='motion';
+    video.defaultMuted=true;video.muted=true;video.playsInline=true;video.disablePictureInPicture=true;
+    video.setAttribute('aria-hidden','true');
+    video.addEventListener('playing',()=>video.classList.add('visible'),{once:true});
+    video.onended=()=>{
+      video.classList.remove('visible');
+      setTimeout(()=>{if(moving===video)stopPreview()},360);
+    };
+    video.onerror=()=>{if(moving===video)stopPreview()};
+    ($('.picture',node)||node).append(video);
+    const legacy=getProject(n)?.loop;
+    if(n>=1000&&!/^[0-9]+$/.test(legacy)){stopPreview();return}
+    video.src=n>=1000?'/assets/videos/optimized/'+legacy+'.mp4':n===3?'/v55/cut/3.mp4':(highQuality.has(n)?'/preview/2/hd/':'/peeks/')+n+'.mp4';
+    video.play().catch(()=>{if(moving===video)stopPreview()});
+  },delay);
 }
-function restore(){
- if(history.state?.fromPage)history.back();
- else if(current&&current.n>=12){
-   history.replaceState({selected:current.n,sy:0},'','/work/');render()
- }else{
-   history.replaceState({sy:0},'','/');render()
- }
+function gestures(node,change,signal){
+  let start;
+  node.addEventListener('touchstart',e=>{
+    start=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;
+  },{passive:true,signal});
+  node.addEventListener('touchend',e=>{
+    if(!start)return;
+    const x=e.changedTouches[0].clientX-start[0],y=e.changedTouches[0].clientY-start[1];
+    if(Math.abs(x)>34&&Math.abs(x)>Math.abs(y)*1.35)change(x>0?-1:1);
+    start=null;
+  },{passive:true,signal});
 }
-function tabs(studio){
- const index=listMode&&!current&&!studio;
- const view=current?'film':studio?'studio':index?'sheet':'home';
- document.body.dataset.view=view;
- const categories=$('#categories');
- categories.innerHTML=Object.entries(names).map(([v,n])=>{
-  const on=!studio&&(current?current.cat:category)===v;
-  return '<a data-route href="'+esc(catLink(v))+'" '+(on?'class="active" aria-current="page"':'')+'>'+n+((on&&v!=='all')?'<sup>'+(WORK.filter(p=>p.cat===v).length+(v==='short'?1:0))+'</sup>':'')+'</a>'
- }).join('');
- const back=$('#back');
- back.hidden=!current&&!studio;
- back.innerHTML=crossIcon+'<span>Close</span>';
- back.setAttribute('aria-label',studio?'Close studio':'Close project');
- back.onclick=restore;
- $('#share').hidden=!current;$('#share').onclick=share;$('#share').textContent='Share';
- layout.innerHTML=index?crossIcon:'<span>Index</span>'+sheetsIcon;
- layout.setAttribute('aria-label',index?'Close index':'Index — all '+(WORK.length+1)+' projects');
- layout.title=index?'Close index':'Index';
- layout.onclick=()=>{if(index)restore();else nav('/work/',false)}
+function dive(signal){
+  if(quiet())return;
+  const spread=$('.spread'),lock=$('.lock'),band=$('.triptych'),area=$('.dive'),canvas=$('canvas',lock);
+  const ctx=canvas.getContext('2d'),frames=Array(68),portrait=matchMedia('(max-aspect-ratio: 1/1)');
+  let last=-1,frame=0,inside=false;
+  function load(n){
+    if(n<0||n>=frames.length||frames[n])return;
+    const im=new Image();
+    frames[n]=im;
+    im.onload=update;
+    im.src='/v55/frames/'+String(n+1).padStart(3,'0')+'.webp';
+  }
+  function draw(){
+    frame=0;
+    if(!inside||signal.aborted)return;
+    const block=portrait.matches?band:lock;
+    const box=(portrait.matches?spread:area).getBoundingClientRect();
+    const length=box.height-block.offsetHeight;
+    if(length<1)return;
+    const amount=(parseFloat(getComputedStyle(block).top)-box.top)/length;
+    const i=Math.round(67*Math.max(0,Math.min(1,amount)));
+    load(i);
+    for(let k=1;k<=10;k++){load(i+k);load(i-k)}
+    if(frames[i]?.naturalWidth&&i!==last){ctx.drawImage(frames[i],0,0,640,360);last=i}
+  }
+  function update(){if(inside&&!signal.aborted&&!frame)frame=requestAnimationFrame(draw)}
+  const observer=new IntersectionObserver(entries=>{
+    inside=entries[0].isIntersecting;
+    if(inside)update();
+  },{rootMargin:'90% 0px'});
+  observer.observe(spread);
+  addEventListener('scroll',update,{passive:true,signal});
+  addEventListener('resize',update,{signal});
+  signal.addEventListener('abort',()=>{
+    observer.disconnect();cancelAnimationFrame(frame);frames.forEach(f=>f.onload=null);frames.length=0;
+  });
 }
-// Keep the full credit as text. Break only at the existing editorial separator.
-function filmTitle(raw){
- const mark=raw.indexOf(' — ');
- if(mark<1)return esc(raw);
- return '<span class="byline">'+esc(raw.slice(0,mark))+'</span><span class="cut"> — </span><em>'+esc(raw.slice(mark+3))+'</em>'
+function playerSrc(m){
+  const q=new URLSearchParams({autoplay:'1',title:'0',byline:'0',portrait:'0',dnt:'1',playsinline:'1',autopause:'1',controls:'1'});
+  if(m.h)q.set('h',m.h);
+  return 'https://player.vimeo.com/video/'+(m.embedId||m.id)+'?'+q;
+}
+function fileURL(path){return esc(path)}
+function display(m){
+  if(m.id)return `<iframe title="${esc(m.title||'Film')}" src="${esc(playerSrc(m))}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
+  if(m.music)return `<div class="record">${image(m.src,m.title,'eager')}<audio src="${fileURL(m.music)}" controls autoplay></audio></div>`;
+  if(m.mp4)return `<video src="${fileURL(m.mp4)}" poster="${esc(m.src)}" controls playsinline autoplay ${m.silent?'muted':''}></video>`;
+  return image(m.src,m.title,'eager');
+}
+let group=[],position=0,parentProject,seriesName;
+const panel=$('#screen');
+function present(items,at,label,p){
+  stopPreview();
+  group=items;position=at;seriesName=label;parentProject=p;
+  if(p&&items[at]!==p.main)audience.hit('extras',p.url);
+  if(!viewer.open)viewer.showModal();
+  showMedia(0);
+}
+function showMedia(step){
+  if(!group.length)return;
+  position=(position+step+group.length)%group.length;
+  const m=group[position];
+  const title=group.length===1&&parentProject&&parentProject.main===m?parentProject.title:(m.title||seriesName);
+  $('#label').textContent=title;
+  panel.innerHTML=display(m);
+  const frame=$('iframe',panel);
+  if(frame&&window.Vimeo?.Player&&parentProject){
+    try{
+      const sdk=new Vimeo.Player(frame);
+      audience.film(sdk,m!==parentProject.main,()=>frame.isConnected,parentProject.url);
+    }catch{}
+  }
+  panel.classList.toggle('still',!(m.id||m.mp4||m.music));
+  const controls=$('#controls'),was=controls.contains(document.activeElement)?document.activeElement?.dataset?.step:null;
+  const fallback=parentProject?'<button class="shareMedia" data-share>Share</button>':'';
+  controls.innerHTML=group.length>1?`<button data-step="-1">Previous</button><div class="status">${position+1} / ${group.length} ${fallback}</div><button data-step="1">Next</button>`:`<span></span>${fallback}<span></span>`;
+  if(was)$(`[data-step="${was}"]`,controls)?.focus();
+  const element=panel.firstElementChild;
+  if(m.mp4||m.music)($('video,audio',panel)).addEventListener('error',()=>{
+    if(element.isConnected)panel.innerHTML=image(m.src,title,'eager');
+  },{once:true});
+}
+viewer.addEventListener('close',()=>{panel.replaceChildren();group=[];parentProject=null});
+viewer.addEventListener('keydown',e=>{
+  if(e.target.matches('input,video,audio,iframe'))return;
+  if(e.key==='ArrowRight')showMedia(1);
+  if(e.key==='ArrowLeft')showMedia(-1);
+});
+panel.addEventListener('click',()=>{if(panel.classList.contains('still'))showMedia(1)});
+gestures(panel,step=>{if(panel.classList.contains('still'))showMedia(step)});
+function signature(){
+  const logo=$('.brand'),video=$('video',logo);
+  video.onplaying=()=>logo.classList.add('writing');
+  function stop(){
+    logo.classList.remove('writing');
+    video.pause();
+  }
+  logo.onpointerenter=e=>{
+    if(e.pointerType==='touch'||quiet())return;
+    video.play().catch(stop);
+  };
+  logo.onpointerleave=stop;video.onended=stop;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();stop()}});
+}
+
+
+// The Showcase can reorder or remove a film. Never treat its stable n as an array offset.
+const curated=[6,3,0].filter(n=>getProject(n)?.main);
+const highlights=[...curated,...WORK.filter(p=>p.main&&!curated.includes(p.n)).map(p=>p.n)].slice(0,3);
+const fresh=WORK.filter(p=>p.n>=1000&&!highlights.includes(p.n)).map(p=>p.n);
+const selection=[...fresh,5,1,13,9,48,19,51,4,10,47].filter(n=>byNumber.has(n)&&!highlights.includes(n));
+const editOrder=[...highlights,...selection,...WORK.map(w=>w.n).filter(n=>![...highlights,...selection].includes(n))];
+const alternate={6:'images/p6_01.avif',3:'/v55/stills/3.webp',0:'/preview/2/wide/0.webp',1:'/v55/stills/idle.webp',13:'/v55/stills/13.webp'};
+const subjects={6:'A dancer in cobalt blue on a volcanic beach',3:'A performer in a steel helmet',0:'Two otters against pink',1:'A man at a bus stop',13:'A figure behind a golden mask'};
+const focal={6:'69% 50%',3:'56% 48%',0:'37% 50%',1:'53% 44%'};
+const cats={ads:'Ads',short:'Films',music:'Music'};
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const href=p=>'/work/'+p.url+'/';
+const time=n=>n?[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':'):'';
+const pic=p=>alternate[p.n]||p.cover;
+const dot='<span class="dot" aria-hidden="true"></span>';
+const play='<svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M12 8.5v17L26 17Z"/></svg>';
+const bookIcon='<svg viewBox="0 0 23 22" width="21" height="20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M1 4c4-1.6 7.3-.9 10.5 1.1C15 3 18 2.4 22 4v14c-3.8-1.4-7.5-.8-10.5 1-3.3-1.8-6.6-2.4-10.5-1ZM11.5 5v14"/></svg>';
+function image(src,alt='',priority='lazy',extra=''){
+  return `<img src="${esc(src)}" alt="${esc(alt)}" loading="${priority}" decoding="async" ${extra}>`;
+}
+function footer(){
+  return `<footer>${CONTACT}<nav><a href="/">Work</a><a href="/work/">Index</a><a href="/sketchbook/">Sketchbook</a><a href="/studio/">Studio</a></nav></footer>`;
+}
+function filters(value,index=false,narrow=false){
+  const first=index?'All':narrow?'Work':'Selected';
+  return `<div class="filterline"><div class="filters" role="group" aria-label="Filter projects">${Object.entries({all:first,...cats}).map(([key,title])=>
+    `<a href="${pathForCategory(key,index)}" data-filter="${key}" ${key===value?'aria-current="page"':''}>${title}</a>`).join('')}</div>
+    <a class="toBook" href="/sketchbook/">${bookIcon}Sketchbook</a>
+    ${index?'<span class="result" aria-live="polite"></span>':'<a class="allLink" href="/work/">All projects <sup>'+WORK.length+'</sup></a>'}</div>`;
+}
+function hero(active){
+  return `<h1 class="sr">SOUPIIR — Selected work</h1><section class="reel" aria-label="Featured projects">${highlights.map((n,i)=>{
+    const p=getProject(n),open=i===active;
+    const [title,subtitle,spine]=({
+      6:['Bleu Mort','Short film','Bleu Mort'],
+      3:['Something Wrong','DJ Snake × Don Toliver','DJ Snake × Don Toliver'],
+      0:['QoQa','Otty','QoQa']
+    })[n]||[esc(p.title),cats[p.cat],esc(p.title)];
+    return `<article class="cut${open?' open':''}" style="--pos:${focal[n]||"50%"}" data-i="${i}" data-preview="${n}">
+      ${image(pic(p),subjects[n],'eager',open?'fetchpriority="high"':'')}
+      <button class="slit" aria-label="Feature ${esc(p.title)}" ${open?'hidden':''}><span>${spine}</span></button>
+      <a class="story" href="${href(p)}" aria-label="Explore ${esc(p.title)}" ${!open?'hidden':''}>
+        <div class="bill"><small>${subtitle} ${dot} ${time(p.main.s)}</small><h2>${title}</h2></div>
+      </a>
+      <button class="cue" data-play="${n}" aria-label="Play ${esc(p.title)}" ${!open?'hidden':''}>${play}</button>
+    </article>`;
+  }).join('')}</section>`;
+}
+const mobileEdit=[...fresh,5,0,1,3,13,6,9,48,51,10,19,47,4].filter(n=>byNumber.has(n));
+const featured=[null,...highlights];
+const shortNames={0:'QoQa — Otty',3:'DJ Snake × Don Toliver',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue'};
+const briefNames={0:'QoQa',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted'};
+function swan(slide=false){
+  return `<article class="${slide?'slide':'tile'} teaser" data-preview="one" aria-label="One More — Showreel, coming soon">
+    <div class="picture">${image('/showreel/one-more-cover.webp?v=loop2','One More',slide?'eager':'lazy',slide?'fetchpriority="high"':'')}<video class="motion" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video></div>
+    <div class="tease">Coming soon</div>
+  </article>`;
+}
+function mobileHero(slot){
+  const frames=featured.map(n=>{
+    if(n===null)return swan(true);
+    const p=getProject(n),title=n===3?'Something Wrong':n===0?'QoQa':p.title;
+    const label=n===3?'DJ Snake × Don Toliver':n===0?'Otty':'Short film';
+    return `<article class="slide" data-preview="${p.n}">
+      <div class="picture">${image(pic(p),subjects[n],'eager')}</div>
+      <a href="${href(p)}" class="slideTitle" aria-label="Explore ${esc(p.title)}">
+        <small>${label} ${dot} ${time(p.main.s)}</small>
+        <h2>${esc(title)}</h2>
+      </a>
+      <button class="cue" data-play="${n}" aria-label="Play ${esc(p.title)}">${play}</button>
+    </article>`;
+  }).join('');
+  return `<section class="feature" aria-label="Featured work" aria-roledescription="carousel">
+    <div class="films" tabindex="0" aria-label="Swipe to change project">${frames}</div>
+    <div class="markers" role="group" aria-label="Featured projects">
+      ${featured.map((n,i)=>`<button data-slot="${i}" aria-label="Show ${n===null?'One More':esc(getProject(n).title)}" aria-pressed="${slot===i}"></button>`).join('')}
+    </div>
+  </section>`;
+}
+function worksIn(category,mode){
+  if(category==='all' && mode==='work')return selection.map(i=>getProject(i));
+  return portfolioInfo.orderedWorks(category);
 }
 function tile(p,i){
- if(p.n===99991)return '<article class="tile" data-n="99991" data-loop="one-more"><a aria-disabled="true" aria-label="ONE MORE — Coming soon" style="cursor:default"><img draggable="false" alt="" src="'+esc(p.cover)+'"><div class="legend"><h2>ONE MORE</h2><span class="meta">Showreel · Coming soon</span></div></a></article>';
- const name=esc(p.title);
- // Reuse the strip as a placeholder for distant cards. Load the final poster
- // just ahead of scrolling at a resolution suited to this tile.
- const adaptive=p.n<1000&&'IntersectionObserver' in window;
- const url=adaptive?gridPreview(p.cover,'strip'):p.cover;
- const img='<img draggable="false" alt="'+name+'" decoding="async" loading="lazy" src="'+esc(url)+'"'+(adaptive?' data-cover="'+esc(p.cover)+'" data-width="'+(p.coverWidth||(p.n<12?1280:p.n===24?1060:960))+'"':'')+'>';
- const meta='<span class="meta">'+(p.main?play:'')+count(p)+'</span>';
- return '<article class="tile" data-n="'+p.n+'" data-loop="'+p.loop+'"><a aria-label="'+name+'" data-route href="'+esc(tileLink(p))+'">'+img+'<div class="legend"><h2>'+filmTitle(p.title)+'</h2>'+meta+'</div></a><a class="tag" href="'+esc(catLink(p.cat==='reel'?'short':p.cat))+'" data-route aria-label="All '+names[p.cat]+'">'+names[p.cat]+'</a></article>';
+  const title=briefNames[p.n]||p.title.split(' — ')[0];
+  const fullName=shortNames[p.n]||p.title;
+  return `<a class="tile" href="${href(p)}" data-preview="${p.n}" aria-label="${esc(p.title)}">
+    <div class="picture" style="--pos:${focal[p.n]||'50%'}">${image(pic(p),subjects[p.n]||'',i<3?'eager':'lazy')}</div>
+    <div class="caption"><span class="fullName">${esc(fullName)}</span><span class="shortName">${esc(title)}</span><small>${p.main?time(p.main.s)||'Film':'Photography'}</small></div>
+  </a>`;
 }
-let coverObserver;
-function prepareCovers(){
- if(!('IntersectionObserver' in window))return;
- const io=coverObserver=new IntersectionObserver(entries=>{
-  for(const entry of entries){
-   const image=entry.target;
-   if(!entry.isIntersecting||!image.isConnected)continue;
-   io.unobserve(image);
-   const pixels=entry.boundingClientRect.width*Math.min(3,devicePixelRatio||1);
-   const full=image.dataset.cover;
-   const mid=gridPreview(full,'card');
-   if('sizes' in image&&HTMLImageElement.prototype.hasOwnProperty('loading')){
-    image.onerror=()=>{image.onerror=null;image.removeAttribute('srcset');image.src=full};
-    image.sizes='auto, '+Math.ceil(entry.boundingClientRect.width)+'px';
-    image.srcset=image.src+' 320w, '+mid+' 736w, '+full+' '+image.dataset.width+'w'
-   }else image.src=pixels<=736?mid:full
-  }
- },{rootMargin:'210px 0px'});
- for(const img of $$('.gallery img[data-cover]'))io.observe(img)
+function mosaic(value,narrow=false){
+  const all=value==='all';
+  const projects=narrow&&all?mobileEdit.map(i=>getProject(i)):worksIn(value,'work');
+  const posters=projects.map(tile);
+  if(!narrow&&all)posters.splice(3,0,swan());
+  return `<section class="mosaic${all?' selected':''}" aria-label="Projects">${posters.join('')}</section>`;
 }
-function grid(){
- const chosen=history.state?.selected;
- if(listMode){
-  stage.innerHTML=projectionMarkup(true);
-  projection=mountProjection(works,true,chosen);return
- }
- const home=category==='all';
- const limit=home?12:works.length;
- stage.innerHTML=(home?projectionMarkup(false):'')+'<div class="gallery">'+works.slice(home?1:0,limit).map(tile).join('')+'</div><div class="morework"><a data-route href="/work/">'+sheetsIcon+' View all '+(WORK.length+1)+' projects</a></div>';
- prepareCovers();
- if(home)projection=mountProjection(works.slice(0,12),false,chosen);
-}
-function player(m,go){
- const fallback=go?'':'<img src="'+esc(m.src)+'" alt="'+esc(m.title)+'">';
- return '<div class="film" style="--r:'+m.r+'">'+fallback+(go?'<iframe allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen title="'+esc(m.title)+'" src="'+esc(vurl(m))+'"></iframe>':'<button class="coverplay" aria-label="Play '+esc(m.title)+'"><span>'+play+'</span></button>')+'</div>'
-}
-const players=new Map();
-const saySound=(btn,mode)=>{
- if(!btn)return;
- const mute=mode==='quiet',playback=mode==='start';
- const title=playback?'Play with sound':mute?'Sound on':'Mute';
- btn.setAttribute('aria-label',playback?'Play with sound':mute?'Turn sound on':'Mute sound');
- btn.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/>'+(mute?'<path d="m16 10 5 5m0-5-5 5"/>':'<path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>')+'</svg><span>'+title+'</span>';
- btn.dataset.mode=mode;btn.hidden=false;
-};
-function unmount(where){
- for(const [frame,entry]of players){
-  if(!where.contains(frame))continue;
-  players.delete(frame);entry.dead=true;entry.controls?.remove();
-  entry.sdk?.destroy().catch(()=>{});frame.remove()
- }
- where.querySelectorAll('audio,video:not(#sign)').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
-}
-function pausePlayer(except){
- for(const [frame,entry]of players){
-  if(frame===except)continue;
-  entry.suspended=true;
-  if(entry.sdk)entry.sdk.pause().catch(()=>{});
-  else frame.contentWindow?.postMessage(JSON.stringify({method:'pause'}),'https://player.vimeo.com')
- }
- for(const v of $$('audio,#screen video'))if(v!==except)v.pause()
-}
-function soundFor(host,cover=null){
- const btn=host.querySelector('.sound'), frame=host.querySelector('iframe');
- if(!frame||!btn)return;
- const entry={dead:false,suspended:false},state={paused:true,quiet:false,silent:false};
- players.set(frame,entry);
- if(!window.Vimeo?.Player){btn.hidden=true;return}
- const sdk=entry.sdk=new Vimeo.Player(frame);
- const isReel=host===viewer&&frame.src.replace('autoplay=0','autoplay=1')===vurl(studioReel);
- let waiting=!!cover,initialSound=isReel;
- const startWithSound=()=>{
-  if(entry.dead)return;
-  waiting=false;
-  entry.suspended=false;
-  if(cover){
-   frame.removeAttribute('tabindex');
-   frame.removeAttribute('aria-hidden');
-   cover.previousElementSibling?.remove();
-   cover.remove();
-   cover=null
-  }
-  saySound(btn,'start');
-  // Send all three commands during the gesture. Some iPhones ignore volume.
-  Promise.allSettled([sdk.setMuted(false),sdk.setVolume(1),sdk.play()]).then(refresh)
- };
- {
-  const film=frame.closest('.film');
-  film.classList.add('reel-player');
-  const controls=document.createElement('span');
-  controls.className='reel-seek';
-  controls.setAttribute('role','group');
-  controls.setAttribute('aria-label','Skip through video');
-  controls.hidden=true;
-  const count=host===viewer?host.querySelector('#counter'):host.querySelector('.filmfoot .micro');
-  if(count)count.before(controls);else btn.after(controls);
-  entry.controls=controls;
-  entry.skip=soupiirSeek(sdk,controls,()=>!waiting&&!entry.dead&&!controls.hidden);
-  sdk.on('play',()=>{if(!entry.dead&&!waiting)controls.hidden=false});
-  sdk.getDuration().then(seconds=>{
-   if(entry.dead||!Number.isFinite(seconds)||seconds<=0)return;
-   if(!isReel)return;
-   studioReel.s=Math.round(seconds);
-   const count=host.querySelector('#counter')?.firstChild;
-   if(count?.nodeType===Node.TEXT_NODE)count.nodeValue=time(studioReel.s);
-   const stamp=$('.studio-reel .reel-time');
-   if(stamp)stamp.textContent=' — '+time(studioReel.s)
-  }).catch(()=>{})
- }
- // On autoplay the player is mounted before the new page view is recorded.
- audience.film(sdk,host===viewer,()=>!entry.dead,current?.url);
- if(frame._firstFrame){sdk.on('playing',frame._firstFrame);sdk.on('error',frame._firstFrame)}
- const renderState=()=>{
-  if(entry.dead||waiting)return;
-  if(!state.paused&&entry.controls)entry.controls.hidden=false;
-  saySound(btn,state.paused?'start':state.quiet||state.silent?'quiet':'active')
- };
- let update=0;
- const read=async()=>{
-  const seq=++update;
-  try{
-   const [paused,muted,level]=await Promise.all([sdk.getPaused(),sdk.getMuted(),sdk.getVolume()]);
-   if(entry.dead||seq!==update)return;
-   state.paused=paused;state.quiet=muted;state.silent=level===0;
-   renderState()
-  }catch{}
- };
- const refresh=()=>{read()};
- sdk.on('play',()=>{
-  if(entry.dead)return;
-  if(document.hidden||viewer.open&&!viewer.contains(frame)){sdk.pause().catch(()=>{});return}
-  if(initialSound&&!waiting){
-   initialSound=false;
-   sdk.setMuted(false).catch(()=>{});
-   sdk.getVolume().then(v=>{if(!entry.dead&&v===0)return sdk.setVolume(1)}).catch(()=>{})
-  }
-  entry.suspended=false;pausePlayer(frame);state.paused=false;renderState();read()
- });
- sdk.on('pause',refresh);sdk.on('ended',refresh);sdk.on('volumechange',refresh);
- sdk.ready().then(()=>{if(!entry.dead){if(entry.suspended)sdk.pause().catch(()=>{});read()}}).catch(()=>{if(!entry.dead)btn.hidden=true});
- btn.onclick=()=>{
-  if(entry.dead)return;
-  initialSound=false;
-  entry.suspended=false;
-  if(waiting){startWithSound();return}
-  if(!state.paused&&!state.quiet&&!state.silent){sdk.setMuted(true).then(read).catch(refresh);return}
-  pausePlayer(frame);
-  const changes=[sdk.setMuted(false)];
-  if(state.silent)changes.push(sdk.setVolume(1));
-  if(state.paused)changes.push(sdk.play());
-  Promise.allSettled(changes).then(read)
- };
- if(isReel||cover){
-  if(cover){
-   if(isReel)cover.setAttribute('aria-label','Play ONE MORE with sound');
-   cover.onclick=startWithSound
-  }else startWithSound()
- }else saySound(btn,'start')
-}
-function soundButton(m){
- return m.locked?'':'<button type="button" class="sound" hidden></button>'
-}
-function mainFilm(film){
- const zone=$('.screening');
- if(!zone)return;
- const open=zone.querySelector('.coverplay');
- if(!open){soupiirMotion.poster(zone,film.src);soundFor(zone);return}
- // On a direct visit, put the actual player behind the cover. Keep the
- // existing tap-to-load behaviour on metered connections and alternate cuts.
- if(current?.main===film&&portfolioInfo.videoFor(current)&&!blocked()&&window.Vimeo?.Player&&zone.querySelector('.sound')){
-  const holder=document.createElement('template');
-  holder.innerHTML=player(film,true).replace('autoplay=1','autoplay=0');
-  const frame=holder.content.querySelector('iframe');
-  frame.tabIndex=-1;
-  frame.setAttribute('aria-hidden','true');
-  zone.querySelector('.film').prepend(frame);
-  soundFor(zone,open);
-  return
- }
- open.onclick=()=>{
-  pausePlayer();zone.querySelector('.film').outerHTML=player(film,true);soupiirMotion.poster(zone,film.src);soundFor(zone)
- }
-}
-function releaseViewer(){
- resetGesture();
- viewer.querySelector('.reel-seek')?.remove();
- unmount($('#screen'));
- $('#screen').replaceChildren();$('#viewer .sound')?.remove();$('#viewer .silent')?.remove()
+function home(state,narrow=false){
+  const all=state.filter==='all';
+  const label='<h1 class="sr">SOUPIIR — Work</h1>';
+  const opener=narrow?label+filters(state.filter,false,true)+(all?mobileHero(state.slot||0):''):(all?hero(state.active):label)+filters(state.filter);
+  return `${opener}<div id="results">${mosaic(state.filter,narrow)}</div>
+  <div class="outro"><a href="/work/">Project index<sup>${WORK.length}</sup></a><a href="/sketchbook/">Sketchbook</a></div>${footer()}`;
 }
 
-const arrow='<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M8 4l8 8-8 8"/></svg>';
-function chapter(s,j,lead=false){
- const a=s.items, r=a.reduce((n,m)=>n+m.r,0)/a.length;
- let cols=r<.72?5:r<1.17?3:2;
- if(a.length>=6&&r>1.17)cols=3;
- if(a.length===4||a.length===8)cols=r<=1.1?4:2;
- if(a.length===3)cols=3;
- if(a.length===6&&r<1.15)cols=3;
- if(a.length===11||a.length===16)cols=4;
- if(current?.n===55)cols=a.length===2?2:3;
- cols=Math.min(cols,a.length);
- const slide=s.carousel;
- let body=a.map((m,i)=>{
-  const label=esc(m.title||s.name+' '+pad(i+1));
-  if(m.music)return '<div class="record"><img alt="'+label+' artwork" loading="lazy" src="'+m.src+'"><div><p class="micro">Soupiir / Original score</p><h3>'+label+'</h3><audio preload="none" aria-label="Play '+label+'" controls src="'+m.music+'"></audio></div></div>';
-  let badge=m.id||m.mp4?'<span class="stamp">'+play+(m.id&&!s.ghost&&!slide?label:m.s?time(m.s):label)+'</span>':'<span aria-hidden="true" class="zoom">+</span>';
-  const tag=m.person?'<span class="who">'+esc(m.person)+'<small>'+label+(m.locked?' · Password':'')+'</small></span>':'';
-  return '<button class="media'+(m.id?' vimeo':'')+'"'+mediaPreview(m)+' style="--r:'+m.r+';--natural:'+(m.natural||m.w||1280)+'px" data-sec="'+j+'" data-item="'+i+'" aria-label="'+label+'"><img loading="'+(lead?'eager':'lazy')+'" src="'+m.src+'" alt="">'+badge+tag+'</button>'
- }).join('');
- const headline=s.headline&&s.headline!==current?.desc?'<p class="subcopy">'+esc(s.headline)+'</p>':'';
- if(slide){
-  const extra='';
-  return '<section class="chapter sequence'+(r>1.24?' landscape':'')+'"><div class="railhead"><div><h2>'+esc(s.name)+'</h2>'+extra+'</div><div class="railtools"><span class="num" aria-live="polite">'+pad(1)+' / '+pad(a.length)+'</span><button aria-label="Scroll back" class="left">'+arrow+'</button><button aria-label="Scroll forward" class="right">'+arrow+'</button></div></div>'+headline+'<div class="rail" tabindex="0" role="group" aria-label="'+esc(s.name)+'">'+body+'</div></section>'
- }
- if(!a[0].music)body='<div class="wall'+(r>1.22?' wide':'')+'" style="--cols:'+cols+'">'+body+'</div>';
- if(lead)return '<div class="opening">'+body+'</div>';
- return '<section class="chapter'+(s.ghost?' triptych':'')+'"><h2>'+esc(s.name)+'<span class="num">'+(a[0].music?'♫':pad(a.length))+'</span></h2>'+body+'</section>'
+function indexBody(value){
+  const projects=worksIn(value,'index');
+  return `<div class="catalogue"><div class="rows">${projects.map((p,i)=>
+    `<a class="row${!i?' focus':''}" data-row="${p.n}" href="${href(p)}">${image(pic(p),'','lazy')}
+      <span>${esc(p.title)}</span><small>${cats[p.cat]}</small><small>${p.main?time(p.main.s)||'Film':'Photo'}</small></a>`).join('')}</div>
+    <aside class="sample" aria-hidden="true">${projects.length?sample(projects[0]):''}</aside></div>`;
 }
-const railObservers=[];
-function initRails(){
- $$('.sequence').forEach(section=>{
-  const rail=section.querySelector('.rail'),controls=section.querySelector('.railtools'),items=Array.from(rail.children),counter=controls.querySelector('.num');
-  const left=controls.querySelector('.left'), right=controls.querySelector('.right');
-  let i=0;
-  const update=()=>{
-   if(!rail.clientWidth)return;
-   const edge=rail.getBoundingClientRect().left;
-   const last=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-3;
-   const nearest=items.findIndex(b=>b.getBoundingClientRect().right>edge+Math.min(28,b.clientWidth*.3));
-   i=Math.max(0,nearest);
-   counter.textContent=pad(last&&i>0?items.length:i+1)+' / '+pad(items.length);
-   rail.classList.toggle('at-start',rail.scrollLeft<2);left.disabled=rail.scrollLeft<2;right.disabled=last;
-   controls.classList.toggle('still',rail.scrollWidth<=rail.clientWidth+1)
+function sample(p){
+  return `<a href="${href(p)}" tabindex="-1" data-preview="${p.n}"><div class="picture">${image(pic(p),'','eager')}</div></a>`;
+}
+function indexPage(state){
+  return `<h1 class="sr">Project index</h1>${filters(state.filter,true)}<div id="results">${indexBody(state.filter)}</div>${footer()}`;
+}
+const research = BOOK.flatMap((s,group)=>s.items.map((m,i)=>({...m,group,title:s.name,number:i+1})));
+const initialBook=Array.from({length:Math.max(...BOOK.map(s=>s.items.length))},(_,j)=>research.map((m,i)=>m.number===j+1?i:null).filter(n=>n!==null)).flat();
+function wall(order){
+  return order.map((k,i)=>{
+    const m=research[k];
+    return `<button class="folio" data-book="${i}" aria-label="View ${esc(m.title)} ${m.number}">${image(m.src,m.title,i<6?'eager':'lazy')}${m.mp4?'<span class="mini">'+play+'</span>':''}<span class="paper">${esc(m.title)}</span></button>`;
+  }).join('');
+}
+function sketchbook(state){
+  return `<section class="book"><header class="spreadTitle"><h1>Sketchbook</h1>
+    <button id="shuffle"><svg viewBox="0 0 28 28" stroke="currentColor" stroke-width="1.5" width="23" height="23" fill="none" aria-hidden="true"><path d="M4 3h16v16H4z" transform="rotate(-17 12 11)" fill="#090909"/><path d="M8 8h16v16H8z" transform="rotate(9 16 16)" fill="#090909"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg>Shuffle</button></header>
+    <div class="wall">${wall(state.order)}</div></section>${footer()}`;
+}
+function studio(){
+  return `<article class="studio"><h1 class="sr">Studio</h1>
+    <video src="grey.mp4" poster="grey.webp" preload="none" muted playsinline loop aria-hidden="true"></video>
+    <div class="manifest"><p>${esc(STUDIO[0])}</p>${CONTACT}</div>
+    <div class="prose">${STUDIO.slice(1).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>
+  </article><a class="booklink" href="/sketchbook/"><span>Sketchbook</span><div>${[0,2,4,6].map(i=>image(BOOK[i].items[0].src)).join('')}</div></a>`;
+}
+
+// Project spreads
+function credits(p){
+  return p.credit.length?`<dl>${p.credit.map(([key,val])=>`<div><dt>${esc(key)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>`:'';
+}
+function chapter(p,s,opts={}){
+  const section=p.sections[s],items=section.items;
+  const count=items.length;
+  const portrait=items.filter(m=>m.r<.95).length>count/2;
+  const cols=opts.cols||Math.min(count,portrait?(count%4===0?4:5):count%3===0?3:count===5?3:2);
+  return `<section class="chapter${portrait?' vertical':''}${count===1?' single':''} ${opts.style||''}">
+    <h2>${esc(opts.name||section.name)}</h2>
+    <div class="items" style="--cols:${cols}">${items.map((m,i)=>{
+      const action=m.id||m.mp4||m.music, name=m.title||section.name+' '+(i+1);
+      return `<button data-set="${s}" data-at="${i}" aria-label="${action?'Play':'View'} ${esc(name)}">
+        <span class="mat" style="--r:${m.r}">${image(m.src,'')}${action?'<span class="mini">'+play+'</span>':''}</span>
+        ${m.title&&(action||opts.titles)?`<span class="caption"><span>${esc(m.title)}</span><small>${time(m.s)}</small></span>`:''}</button>`;
+    }).join('')}</div></section>`;
+}
+function allChapters(p){return p.sections.map((_,i)=>chapter(p,i)).join('')}
+function bleu(p){
+  const frame=(set,at)=>`<button data-set="${set}" data-at="${at}" aria-label="View Bleu Mort sequence">${image(p.sections[set].items[at].src)}</button>`;
+  return `<div class="spread"><div class="triptych">
+    <div class="pair">${frame(0,1)}${frame(0,2)}</div>
+    <div class="dive"><div class="lock">${image('/v55/frames/033.webp','A circle of dancers at the waterline')}
+      <canvas width="640" height="360" aria-hidden="true"></canvas></div></div>
+    <div class="pair">${frame(1,4)}${frame(1,1)}</div>
+  </div></div>
+  <div class="whale">${frame(1,7)}</div>
+  <details><summary>All sequences <sup>16</sup></summary>${allChapters(p)}</details>`;
+}
+function snake(p){
+  return `<section class="chapter comparison">
+     <h2><span>On set</span><span>Final cut</span></h2>
+     <div class="wipe">${image('/v55/stills/crowd.webp','Dancers in the final music video')}${image('snake/58.webp','Stage, rigging and lighting on set')}
+       <span aria-hidden="true"></span>
+       <input type="range" min="0" max="100" value="48" aria-label="Reveal the set or the final cut">
+     </div>
+   </section>
+   ${chapter(p,1,{cols:5})}${chapter(p,0)}${chapter(p,2)}${chapter(p,3)}`;
+}
+const matches=[0,1,2,4,5,6,7];
+function printToFilm(n){
+  const p=getProject(0),poster=p.sections[2].items[n],short=p.sections[1].items[n];
+  return `<button data-set="2" data-at="${n}" aria-label="View ${esc(poster.title)}">${image(poster.src,poster.title,'eager')}</button>
+    <button data-set="1" data-at="${n}" aria-label="Play ${esc(short.title)}">${image(short.src,short.title,'eager')}<span class="cue">${play}</span></button>`;
+}
+function qoqa(p){
+  return `${chapter(p,0,{name:'More campaign films'})}
+    <section class="chapter campaign"><h2>From print to motion</h2>
+      <div class="otty"><div class="prints">${printToFilm(0)}</div>
+        <div class="picker" role="group" aria-label="Matching artworks">${matches.map(n=>`<button data-pair="${n}" aria-pressed="${n===0}">${esc(p.sections[1].items[n].title)}</button>`).join('')}</div>
+      </div>
+    </section>
+    ${chapter(p,1,{cols:6})}${chapter(p,2,{cols:5})}`;
+}
+function idle(p){
+  return `<section class="chapter episodes"><h2>Episodes</h2>
+    <div class="items" style="--cols:2">${p.sections[0].items.map((m,i)=>
+      `<button data-set="0" data-at="${i}" aria-label="Play episode ${i+1}, ${esc(m.title)}">
+        <span class="mat" style="--r:${m.r}">${image(m.src,'')}</span>
+        <span class="caption"><span>${play}Episode ${i+1}</span><small>${time(m.s)}</small></span>
+      </button>`).join('')}</div>
+  </section>`;
+}
+function detail(p){
+  const special=({0:qoqa,1:idle,3:snake,6:bleu})[p.n];
+  const next=getProject(editOrder[(editOrder.indexOf(p.n)+1)%editOrder.length]);
+  const feature=selectedCut||p.main;
+  const frame=selectedCut?selectedCut.src:highlights.includes(p.n)||p.n===1?pic(p):feature?.src||p.cover;
+  return `<article class="project" data-project="${p.n}">
+    <div class="screening${feature&&feature.r<1?' tall':''}">
+      <button ${feature?'data-play="'+p.n+'"':'data-set="0" data-at="0"'} aria-label="${feature?'Play':'View'} ${esc(p.title)}" style="--r:${feature?.r||1.7778}">
+        ${image(frame,p.title,'eager','fetchpriority="high"')}
+        ${feature?'<span class="cue">'+play+'</span>':''}
+      </button>
+    </div>
+    <div class="filmline"><span>${selectedCut?esc(selectedCut.title||cats[p.cat]):p.n===1?"Full film":cats[p.cat]} ${dot} ${feature?time(feature.s)||'Film':'Photography'}</span>
+      <div class="filmActions"><button id="share" data-share>Share</button><button data-scroll="about">${p.n===1?'Episodes':p.n===3?'On set':p.n===0?'Campaign':p.n===6?'Explore':'Project'}</button></div></div>
+    <div class="intro" id="about">
+      <h1>${esc(p.title).replace(' — ','<br>')}</h1>
+      <div><p>${esc(p.desc||p.title)}</p>${credits(p)}${portfolioInfo.press(p)||''}</div>
+    </div>
+    ${special?special(p):allChapters(p)}
+    <div class="continue">
+      <a href="${href(next)}" class="next" data-preview="${next.n}">
+        <div class="picture">${image(pic(next))}</div><div class="nextTitle"><small>Next project</small><span>${esc(next.title)}</span></div>
+      </a>
+    </div>
+  </article>${footer()}`;
+}
+
+
+let view,controller,activeProject,section,photosObserver;
+const saved=new Map();
+let serial=0;
+function closeDialogs(){
+  if(viewer.open)viewer.close();
+  if(contact.open)contact.close();
+}
+function heroEvents(signal){
+  const cuts=$$('.cut'),strip=$('.reel');
+  let intent,freeze=0;
+  function choose(i,focus=false){
+    clearTimeout(intent);
+    const index=(i+cuts.length)%cuts.length;
+    if(index===view.active)return;
+    const retainFocus=focus||strip.contains(document.activeElement);
+    view.active=index;
+    freeze=performance.now()+570;
+    cuts.forEach((cut,j)=>{
+      const active=j===index;
+      cut.classList.toggle('open',active);
+      $('.slit',cut).hidden=active;
+      $('.story',cut).hidden=$('.cue',cut).hidden=!active;
+    });
+    if(retainFocus)$('.story',cuts[index]).focus({preventScroll:true});
+    preview(cuts[index]);
+  }
+  cuts.forEach((cut,i)=>{
+    cut.onpointerenter=e=>{
+      if(e.pointerType!=='mouse'||compact.matches||performance.now()<freeze)return;
+      if(i!==view.active)intent=setTimeout(()=>choose(i),240);
+      else if(performance.now()-startTime>2000)preview(cut);
+    };
+    cut.onpointerleave=()=>clearTimeout(intent);
+    $('.slit',cut).onclick=()=>choose(i);
+  });
+  const startTime=performance.now();
+  signal.addEventListener('abort',()=>clearTimeout(intent));
+  strip.onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();choose(view.active+(e.key==='ArrowRight'?1:-1),true);
+    }
   };
-  const nudge=dir=>{
-   const edge=rail.getBoundingClientRect().left;
-   const target=dir===1 ? items.find(b=>b.getBoundingClientRect().left>edge+3) : items.slice().reverse().find(b=>b.getBoundingClientRect().left<edge-3);
-   if(target)rail.scrollBy({left:target.getBoundingClientRect().left-edge,behavior:blocked()?'instant':'smooth'})
+  gestures(strip,d=>choose(view.active+d),signal);
+  if(!view.y)preview(cuts[view.active],1500);
+}
+const phoneMode=matchMedia('(max-width:860px), (pointer:coarse) and (max-height:520px)');
+let featureTimer=0;
+function bindFilmstrip(signal){
+  const rail=$('.films'),slides=$$('.slide',rail),keys=$$('[data-slot]');
+  let current=view.slot||0;
+  let touchStart=0,skipUntil=0;
+  const setMarker=i=>{
+    current=i;
+    view.slot=i;
+    keys.forEach((key,k)=>key.setAttribute('aria-pressed',String(i===k)));
+    slides.forEach((slide,k)=>{
+      slide.inert=k!==i;
+      slide.setAttribute('aria-hidden',String(k!==i));
+    });
   };
-  left.onclick=()=>nudge(-1);right.onclick=()=>nudge(1);rail.onscroll=update;
-  rail.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){nudge(e.key==='ArrowRight'?1:-1);e.preventDefault()}};
-  const observer=new ResizeObserver(update);observer.observe(rail);railObservers.push(observer);update()
- });
-}
-
-function project(p,autoplay){
- const clip=new URLSearchParams(location.search).get('clip');
- const film=(clip&&p.sections.flatMap(s=>s.items).find(m=>m.id===clip))||p.main;
- sections=p.sections;
-
- let rest=sections.map((s,i)=>s.archive||!film&&!i?'':chapter(s,i)).join('');
- const archives=sections.map((s,i)=>s.archive?chapter(s,i):'').join('');
- if(archives)rest+='<details class="archive"><summary>More images & films</summary><div>'+archives+'</div></details>';
-
- const hero=film?'<div class="screening">'+player(film,autoplay)+'<div class="filmfoot">'+soundButton(film)+'<span class="micro">'+(film.s?time(film.s):'')+'</span><a class="steplink" href="#details">Project'+(rest?' & extras':'')+'</a></div></div>':chapter(sections[0],0,true);
-
- const info='<div class="project" id="details"><div class="intro"><h1>'+filmTitle(p.title)+'</h1><p>'+esc(p.desc)+'</p>'+portfolioInfo.press(p)+'</div>'+(p.credit.length?'<dl class="credit">'+p.credit.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>':'')+'</div>';
- let next=works[(works.indexOf(p)+1)%works.length]||WORK[0];
- 
- stage.innerHTML=hero+info+'<div id="extras">'+rest+'</div><div class="endlinks"><a data-route class="label" href="'+esc(urlFor(null,category,listMode))+'">'+(listMode?'Index':category==='all'?'All work':names[category])+'</a><a data-route href="'+esc(tileLink(next))+'">'+filmTitle(next.title)+'</a></div>';
- $('.endlinks .label').addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();e.stopPropagation();restore()}});
- if(film){$('.screening').style.setProperty('--r',film.r);mainFilm(film)}
- if($('.steplink'))$('.steplink').onclick=e=>{e.preventDefault();pausePlayer();$('#details').scrollIntoView({behavior:blocked()?'instant':'smooth'})};
- $$('audio').forEach(el=>el.onplay=()=>pausePlayer(el));
-}
-async function share(){
- const url=new URL(urlFor(current),'https://soupiir.com').href;
- try{
-  if(navigator.share){await navigator.share({title:current.title+' — SOUPIIR',url});return}
-  await navigator.clipboard.writeText(url);
-  const el=$('#share');el.textContent='Link copied';setTimeout(()=>{el.textContent='Share'},2200)
- }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
-}
-
-const studioReel={id:null,h:null,s:156,r:16/9,title:'ONE MORE — SOUPIIR',src:'/showreel/one-more-cover.webp?v=swan1'};
-// A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
-const reelEntry={n:99991,url:'showreel',title:'ONE MORE',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
-
-function about(){
- const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
- const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
- const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
- const bookName='Sketchbook';
- sections=[{name:bookName,items:[]},{name:'Showreel',items:[studioReel]}];
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner">'+portfolioInfo.bio(true)+'</div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
- const bg=$('.backdrop video');
- if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
-
- const draw=a=>{
-  sections[0].items=a;
-  $('.randomset').innerHTML=a.map((m,i)=>'<button data-sec="0" data-item="'+i+'" style="--delay:'+Math.min(i*27,300)+'ms" aria-label="'+esc(m.sourceTitle)+' '+pad(i+1)+'"><img loading="lazy" decoding="async" src="'+m.src+'" alt="">'+(m.mp4?'<b>'+play+' '+time(m.s)+'</b>':'')+'<span>'+esc(m.sourceTitle)+'</span></button>').join('');
- };
- let seen=new Set(),recent=new Set();
- const pick=(source,a,n)=>{
-  const candidates=source.filter(m=>!seen.has(m.src)&&!recent.has(m.src)&&!m.mp4&&m.w>=760&&Math.min(m.w,m.hgt)>=630);
-  while(candidates.length&&a.length<n){
-   const k=Math.floor(Math.random()*candidates.length),[m]=candidates.splice(k,1);
-   if(a.some(t=>t.sourceTitle===m.sourceTitle)||!a.length&&/manège/i.test(m.sourceTitle))continue;
-   a.push(m)
+  function align(i,smooth=true){
+    if(i<0||i>=slides.length)return;
+    const dist=Math.abs(i-current);
+    rail.scrollTo({left:rail.clientWidth*i,behavior:smooth&&!reduced.matches&&dist===1?'smooth':'instant'});
+    if(!smooth||dist!==1||reduced.matches)setMarker(i);
   }
- };
- const mix=()=>{
-
-  const a=[];
-  pick(library,a,1);pick(drawings,a,4);pick(library,a,12);
-  if(a.length<12){seen.clear();pick(pool,a,12)}
-  for(let i=a.length-1;i>1;i--){const j=1+Math.floor(Math.random()*i);[a[i],a[j]]=[a[j],a[i]]}
-  recent=new Set(a.map(m=>m.src));a.forEach(m=>seen.add(m.src));draw(a)
- };
- $('#shuffle').onclick=mix;mix()
-}
-
-function show404(){
- document.title='404 — SOUPIIR';
- stage.innerHTML='<div class="missing"><video muted playsinline loop autoplay src="/signature.mp4" poster="/mark.webp"></video><h1>404</h1><a href="/" data-route>Back to work</a></div>';
- if(blocked())$('.missing video').pause();
-}
-
-let previewOptOut=false;
-try{previewOptOut=localStorage.getItem('soupiir-previews')==='off'}catch{}
-const allowHover=()=>!previewOptOut&&!navigator.connection?.saveData;
-// Mobile uses two short silent clips at most, or one Vimeo player.
-// The original full-length media is only opened by the visitor.
-function mediaPreview(m){
- if(m.locked)return '';
- if(m.mp4)return ' data-loop="clip" data-source="/v5/reels/'+esc(m.mp4.split('/').pop())+'" data-original="'+esc(m.mp4)+'"';
- if(m.id)return ' data-loop="vimeo" data-vimeo="'+esc(m.embedId||m.id)+'" data-hash="'+esc(m.h)+'"';
- return ''
-}
-let secondary=null,previewVisit=new WeakMap(),serial=0,previousFocus=null,inspectRAF=0;
-const running=()=>[activePreview,secondary].filter(Boolean);
-const owns=t=>t===activePreview||t===secondary;
-const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
-// A single request for the size currently on screen. The contact strip
-// keeps its own small clips. Posters stay visible until the first decoded frame.
-function previewPaths(card){
- if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=swan1'];
- if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
- const n=Number(card.dataset.n);
- if(n>=1000){
-  const film=WORK.find(p=>p.n===n);
-  if(film&&/^[0-9]+$/.test(film.loop))return ['/assets/videos/optimized/'+film.loop+'.mp4']
- }
- const lite='/peeks/'+n+'.mp4',mid='/preview/2/mid/'+n+'.mp4',hd='/preview/2/hd/'+n+'.mp4';
- const net=navigator.connection, width=card.getBoundingClientRect().width;
- if(card.matches('.frame')||net?.effectiveType==='3g'||(net?.downlink>0&&net.downlink<1.6))return [lite];
- const limited=net?.downlink>0&&net.downlink<4;
- const big=card.matches('.emulsion')?width>=555:width>=570||width>=440&&devicePixelRatio>=2;
- return big&&!limited?[hd,mid,lite]:[mid,lite]
-}
-const visit=card=>{
- if(!previewVisit.has(card))previewVisit.set(card,{order:0,failures:0,retry:0});
- return previewVisit.get(card)
-};
-// Keep only recent compressed files, never a bank of paused video decoders.
-const movieFiles=new Map();
-function readClip(path){
- let job=movieFiles.get(path);
- if(job){movieFiles.delete(path);movieFiles.set(path,job);return job}
- const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4300);
- job=fetch(path,{signal:ctrl.signal,credentials:'same-origin',cache:'force-cache'}).then(async response=>{
-  if(!response.ok)throw Error('preview');
-  const bytes=await response.blob();
-  if(bytes.size<256||bytes.type.includes('text'))throw Error('preview');
-  return bytes.type==='video/mp4'?bytes:new Blob([bytes],{type:'video/mp4'})
- }).catch(()=>{movieFiles.delete(path);return null}).finally(()=>clearTimeout(timeout));
- movieFiles.set(path,job);
- if(movieFiles.size>28)movieFiles.delete(movieFiles.keys().next().value);
- return job
-}
-function retire(t,instant=false){
- if(!t||!owns(t))return;
- if(t===activePreview)activePreview=null;
- if(t===secondary)secondary=null;
- clearTimeout(t.timer);clearTimeout(t.timeout);clearTimeout(t.ready);clearTimeout(t.slow);
- if(t.mirror){cancelAnimationFrame(t.raf);t.mirror.remove()}
- hideUnlock(t);
- const v=t.el;
- v.classList.remove('playing');
- if(t.sdk){
-  const release=()=>{t.sdk.destroy().catch(()=>{});v.remove()};
-  if(instant||!t.shown||noMotion.matches)release();
-  else{t.sdk.pause().catch(()=>{});setTimeout(release,185)}
-  return
- }
- v.onplaying=v.onended=v.onpause=v.onerror=v.ontimeupdate=null;
- v.pause();
- const release=()=>{
-  v.remove();v.removeAttribute('src');v.load();
-  if(t.url)URL.revokeObjectURL(t.url)
- };
- if(instant||noMotion.matches||!t.shown)release();else setTimeout(release,260)
-}
-function stopPreview(fast=false){
- clearTimeout(hoverTimer);
- running().forEach(t=>retire(t,fast))
-}
-// Reflect the projected film in the selected cell without loading a second file.
-function mirrorProjection(t){
- const cell=t.card.closest('.cinema')?.querySelector('.frame[aria-current]');
- if(!cell||cell.dataset.n!==t.card.dataset.n)return;
- const image=t.mirror=document.createElement('canvas');
- image.width=256;image.height=144;image.setAttribute('aria-hidden','true');
- const ctx=image.getContext('2d');if(!ctx)return;
- const v=t.el;
- cell.append(image);
- let last=-1;
- function paint(){
-  if(activePreview!==t||!cell.isConnected)return;
-  if(!v.paused&&v.readyState>=2&&Math.abs(v.currentTime-last)>.055){
-   last=v.currentTime;
-   const scale=Math.max(image.width/v.videoWidth,image.height/v.videoHeight);
-   const w=v.videoWidth*scale,h=v.videoHeight*scale;
-   ctx.drawImage(v,(image.width-w)/2,(image.height-h)/2,w,h)
+  align(current,false);
+  setMarker(current);
+  const sizes=new ResizeObserver(()=>align(current,false));
+  sizes.observe(rail);
+  function fresh(){
+    if(!rail.clientWidth)return;
+    const slide=Math.min(slides.length-1,Math.max(0,Math.round(rail.scrollLeft/rail.clientWidth)));
+    if(slide===current)return;
+    setMarker(slide);
+    if(previewNode?.matches('.slide'))stopPreview();
+    clearTimeout(featureTimer);
+    featureTimer=setTimeout(()=>{if(!signal.aborted)preview(slides[current],550)},150);
   }
-  t.raf=requestAnimationFrame(paint)
- }
- paint()
-}
-
-function preview(card,fromTouch=false,side=false){
- if(!card?.isConnected||!allowed()||running().some(t=>t.card===card))return;
- const remote=card.dataset.vimeo;
- if(remote&&!window.Vimeo?.Player)return;
- if(!fromTouch||remote)stopPreview();
- else retire(side?secondary:activePreview);
- const el=document.createElement(remote?'iframe':'video');
- const t={el,card,fromTouch,side,remote};
- if(side)secondary=t;else activePreview=t;
- const record=visit(card);
- function finish(failed=false){
-  if(!owns(t))return;
-  if(failed){
-   record.failures++;
-   record.retry=performance.now()+Math.min(30000,650*2**(record.failures-1));
-  }
-  retire(t,failed);
-  if(fromTouch)queuePreview(70);
-  else if(failed&&record.failures<3)setTimeout(()=>{
-   if(!activePreview&&card.isConnected&&(card.matches(':hover')||card.parentElement?.closest('.projector:hover')))preview(card)
-  },725)
- }
- function show(){
-  if(!owns(t)||t.shown||!card.isConnected)return;
-  if(!allowed()){retire(t,true);return}
-  clearTimeout(t.timeout);clearTimeout(t.slow);t.shown=true;
-  record.order=++serial;record.failures=0;record.retry=0;
-  card.dataset.previewed='1';el.classList.add('playing');
-  if(card.matches('.emulsion')&&card.dataset.n!=='99991')mirrorProjection(t);
-  // Keep the featured reel moving. Only thumbnails take turns.
-  if(fromTouch && !(card.dataset.n==='99991'&&card.matches('.emulsion'))){
-   const reelLoop=card.dataset.n==='99991'&&Number.isFinite(el.duration)&&el.duration>0;
-   const duration=reelLoop?Math.round(el.duration*1000):remote?3400:card.matches('.emulsion')?3900:card.matches('.frame')?1650:2250;
-   const rotate=()=>{
-    if(!owns(t))return;
-    if(!allowed()||card.matches('.emulsion')){finish();return}
-    const top=$('header').getBoundingClientRect().bottom;
-    const candidates=card.matches('.frame')?$$('.contact-sheet .frame:not([aria-current])'):$$('.gallery .tile,.media[data-loop]');
-    const more=candidates.some(c=>!running().some(r=>r.card===c)&&visiblePart(c.getBoundingClientRect(),top)&&(!c.dataset.vimeo||!visit(c).order)&&visit(c).retry<=performance.now()&&visit(c).failures<3);
-    if(more){finish();return}
-    // Avoid reloading the same film between loops when it is the only one in view.
-    if(remote){t.extended=true;t.timer=setTimeout(()=>finish(),5200);return}
-    t.timer=setTimeout(rotate,1100)
-   };
-   t.timer=setTimeout(rotate,duration)
-  }
- }
- el.setAttribute('aria-hidden','true');el.tabIndex=-1;
- t.timeout=setTimeout(()=>finish(true),remote?9500:6600);
- if(remote){
-  const q=new URLSearchParams({background:1,autoplay:1,muted:1,playsinline:1,controls:0,autopause:0,dnt:1,loop:1});
-  if(card.dataset.hash)q.set('h',card.dataset.hash);
-  el.src='https://player.vimeo.com/video/'+remote+'?'+q;
-  el.allow='autoplay';el.title='Silent preview';el.className='snippet';
-  card.querySelector('img').after(el);
-  const sdk=t.sdk=new Vimeo.Player(el);
-  sdk.on('error',()=>finish(true));
-  sdk.on('playing',show);
-  sdk.on('timeupdate',data=>{if(data.seconds>.035)show()});
-  sdk.ready().then(async()=>{
-   if(!owns(t)||t.shown)return;
-   await sdk.setMuted(true);
-   if(owns(t)&&!t.shown)await sdk.play()
-  }).catch(()=>{if(!t.shown)finish(true)});
-  return
- }
- el.muted=true;el.defaultMuted=true;el.playsInline=true;el.loop=true;el.autoplay=true;
- el.setAttribute('muted','');el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');
- el.preload='auto';
- const choices=previewPaths(card);
- const path=choices.shift();
- function start(pathToPlay){
-  if(!owns(t)||!card.isConnected)return;
-  if(!el.isConnected)card.querySelector('img').after(el);
-  const id=t.attempt=(t.attempt||0)+1;
-  function failed(reason){
-   if(!owns(t)||t.attempt!==id)return;
-   if(reason?.name==='NotAllowedError'){
-    clearTimeout(t.slow);
-    t.awaitingGesture=true;
-    clearTimeout(t.timeout);
-    if(side)finish(true);
-    else showUnlock(t);
-    return
-   }
-   clearTimeout(t.slow);
-   if(pathToPlay===t.url){start(path);return}
-   if(choices.length){start(choices.shift());return}
-   finish(true)
-  }
-  el.onplaying=()=>{
-   if(!owns(t)||el.paused)return;
-   hideUnlock(t);
-   if(el.requestVideoFrameCallback)el.requestVideoFrameCallback(()=>{if(!el.paused)show()});
-   clearTimeout(t.ready);t.ready=setTimeout(()=>{if(!el.paused&&el.readyState>=2)show()},105)
+  rail.addEventListener('scroll',fresh,{passive:true,signal});
+  rail.addEventListener('touchstart',e=>{touchStart=e.touches[0].clientX},{passive:true,signal});
+  rail.addEventListener('touchend',e=>{
+    if(Math.abs(e.changedTouches[0].clientX-touchStart)>12)skipUntil=performance.now()+340;
+  },{passive:true,signal});
+  rail.addEventListener('click',e=>{
+    if(performance.now()<skipUntil){e.preventDefault();e.stopPropagation()}
+  },{capture:true,signal});
+  keys.forEach((b,i)=>b.onclick=()=>align(i));
+  $('.feature').onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      const to=(current+(e.key==='ArrowRight'?1:-1)+slides.length)%slides.length;
+      e.preventDefault();keys[to].focus({preventScroll:true});align(to);
+    }
   };
-  el.ontimeupdate=()=>{if(!el.paused&&el.currentTime>.025)show()};
-  el.onerror=failed;
-  t.resume=()=>{
-   if(!owns(t)||!allowed())return;
-   t.awaitingGesture=false;el.muted=true;
-   el.play().catch(failed)
+  signal.addEventListener('abort',()=>{sizes.disconnect();clearTimeout(featureTimer)});
+}
+function mountTeaser(signal){
+  const film=$('.teaser video');
+  if(!film)return;
+  let visible=false;
+  film.defaultMuted=film.muted=true;
+  const sync=()=>{
+    if(signal.aborted)return;
+    if(!visible||document.hidden||contact.open||viewer.open||quiet()){
+      film.pause();
+      if(quiet())film.classList.remove('visible');
+      return;
+    }
+    if(!film.hasAttribute('src'))film.src='/showreel/one-more-preview.mp4?v=loop2';
+    if(film.paused)film.play().catch(()=>{});
   };
-  el.onpause=()=>{
-   if(!owns(t)||!t.shown||!allowed())return;
-   if(!t.restarted){t.restarted=true;t.resume()}else finish(true)
+  film.onplaying=()=>film.classList.add('visible');
+  film.onerror=()=>film.classList.remove('visible');
+  const observer=new IntersectionObserver(events=>{
+    const row=events[events.length-1];
+    visible=row.isIntersecting&&row.intersectionRatio>.15;
+    sync();
+  },{threshold:[0,.16,.5]});
+  observer.observe(film);
+  document.addEventListener('visibilitychange',sync,{signal});
+  document.addEventListener('pointerup',sync,{passive:true,signal});
+  reduced.addEventListener('change',sync,{signal});
+  for(const dialog of [viewer,contact]){
+    dialog.addEventListener('close',sync,{signal});
+    dialog.addEventListener('toggle',sync,{signal});
+  }
+  signal.addEventListener('abort',()=>{observer.disconnect();film.pause()});
+}
+function connectMedia(){
+  photosObserver?.disconnect();
+  const tiles=$$('.tile:not(.teaser),.next');
+  for(const a of tiles){
+    a.onpointerenter=e=>{if(e.pointerType==='mouse')preview(a)};
+    a.onpointerleave=()=>{if(previewNode===a&&a.dataset.preview!=='one')stopPreview()};
+    a.onfocus=()=>{if(a.matches(':focus-visible'))preview(a)};
+    a.onblur=()=>{if(previewNode===a)stopPreview()};
+  }
+  if(quiet())return;
+  const strip=$('.films');
+  if(!phoneMode.matches&&!compact.matches)return;
+  const visible=new Set();
+  let first=true;
+  const findPreview=()=>{
+    if(document.hidden||viewer.open||contact.open||!stage.isConnected)return;
+    const box=strip?.getBoundingClientRect();
+    const featureVisible=box&&box.height>0&&box.bottom>$('#head').offsetHeight+box.height*.52&&box.top<innerHeight*.72;
+    const center=el=>Math.abs(el.getBoundingClientRect().top+el.offsetHeight/2-innerHeight*.49);
+    const active=featureVisible?strip.children[view.slot||0]:Array.from(visible).filter(el=>el!==strip&&el.isConnected).sort((a,b)=>center(a)-center(b))[0];
+    if(active&&active.dataset.preview!=='one')preview(active,first?1500:active.matches('.slide')?700:1150);
+    else if(previewNode?.matches('.tile,.next,.slide'))stopPreview();
+    first=false;
   };
-  // Native streaming lets the browser start before the entire clip arrives.
-  // Abandon an unresponsive source, but never interrupt a film already moving.
-  if(pathToPlay.startsWith('/preview/')&&choices.length){
-   clearTimeout(t.slow);
-   t.slow=setTimeout(()=>{
-    if(owns(t)&&t.attempt===id&&!t.shown&&!t.awaitingGesture&&el.readyState<2)failed()
-   },pathToPlay.includes('/hd/')?2350:2100)
-  }
-  el.src=pathToPlay;t.resume()
- }
- if(path.startsWith('/preview/')||card.dataset.n==='99991'){start(path);return}
- readClip(path).then(bytes=>{
-  if(!owns(t)||!card.isConnected)return;
-  if(bytes)t.url=URL.createObjectURL(bytes);
-  start(t.url||path)
- })
+  if(!tiles.length&&!strip)return;
+  photosObserver=new IntersectionObserver(events=>{
+    for(const entry of events){
+      if(entry.isIntersecting&&entry.intersectionRatio>.25)visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    findPreview();
+  },{rootMargin:'-10% 0px -24% 0px',threshold:[0,.26,.4,.52,.65,.78,.95]});
+  if(strip)photosObserver.observe(strip);
+  tiles.forEach(t=>photosObserver.observe(t));
+  const signal=controller.signal;
+  for(const name of ['visibilitychange','pageshow'])document.addEventListener(name,findPreview,{signal});
+  for(const dialog of [viewer,contact])dialog.addEventListener('close',findPreview,{signal});
 }
-let unlockTicket=null;
-function hideUnlock(t){
- if(t!==unlockTicket)return;
- unlockTicket=null;document.getElementById('enable-previews')?.remove()
-}
-function showUnlock(t){
- if(!owns(t))return;
- unlockTicket=t;
- if(document.getElementById('enable-previews'))return;
- const button=document.createElement('button');
- button.type='button';button.id='enable-previews';button.textContent='Play previews';
- button.onclick=()=>{if(unlockTicket?.awaitingGesture)unlockTicket.resume()};
- document.body.append(button)
-}
-document.addEventListener('touchend',()=>{
- if(unlockTicket?.awaitingGesture&&allowed())unlockTicket.resume()
-},{passive:true});
-function visiblePart(b,ceiling){
- const width=Math.min(b.right,innerWidth)-Math.max(b.left,0);
- const height=Math.min(b.bottom,innerHeight)-Math.max(b.top,ceiling);
- return width>=Math.min(b.width,innerWidth)*.55&&height>=Math.min(b.height,innerHeight-ceiling)*.42&&b.width>1&&b.height>1
-}
-function scheduleVisible(){
- if(!allowed()||!touch.matches)return;
- let ceiling=$('header').getBoundingClientRect().bottom;
- const sheet=$('.contact-sheet'),lead=$('.projector');
- const headVisible=lead&&visiblePart(lead.getBoundingClientRect(),ceiling);
- if(sheet&&innerWidth<=820)ceiling=Math.max(ceiling,sheet.querySelector('.deck').getBoundingClientRect().bottom);
- const tiles=sheet?$$('.contact-sheet .frame'):$$('.gallery .tile,.media[data-loop]');
- const visible=[];
- for(const card of tiles){
-  const b=card.getBoundingClientRect();
-  if(!visiblePart(b,ceiling)){
-   if(previewVisit.has(card)){previewVisit.delete(card);delete card.dataset.previewed}
-   continue
-  }
-  const dist=Math.hypot((b.top+b.bottom-ceiling-innerHeight)/2,(b.left+b.right-innerWidth)*.24);
-  visible.push({card,dist,record:visit(card)})
- }
- visible.sort((a,b)=>a.dist-b.dist);
- const focus=visible[0]?.card,changed=focus!==previousFocus;
- previousFocus=focus;
- for(const t of running()){
-  if(t.card.matches('.emulsion') ? !headVisible : !visible.some(v=>v.card===t.card))retire(t)
- }
- if(running().some(t=>!t.fromTouch))return;
- if(sheet&&changed&&focus&&window.scrollY>5)projection.follow(+focus.dataset.i);
- const plane=lead?.querySelector('.emulsion:last-child');
- const now=performance.now();
- if(plane&&headVisible&&!activePreview&&!visit(plane).order&&visit(plane).retry<=now){
-  const wait=posterWait(plane);
-  if(wait>0){queuePreview(wait);return}
-  preview(plane,true)
- }
- if(!focus)return;
- if(changed&&focus.matches('.media')&&!running().some(t=>t.card===focus))visit(focus).order=0;
- if(changed&&!sheet&&activePreview?.fromTouch&&!activePreview.card.matches('.emulsion')&&!running().some(t=>t.card===focus)){
-  if(activePreview.remote||focus.dataset.vimeo||running().length>=2)retire(activePreview)
- }
- const pendingRemote=running().find(t=>t.remote);
- if(pendingRemote&&pendingRemote.shown&&visible.some(v=>!v.record.order&&v.card!==pendingRemote.card)&&pendingRemote.extended){
-  retire(pendingRemote)
- }
- if(running().some(t=>t.remote||t.awaitingGesture))return;
- const available=visible.filter(({card,record})=>{
-  if(sheet&&card.hasAttribute('aria-current')&&headVisible)return false;
-  if(running().some(t=>t.card===card))return false;
-  if(record.retry>now||record.failures>=3)return false;
-  if(card.dataset.vimeo&&record.order)return false;
-  return true
- });
- // Prioritise unseen thumbnails; vary the order among near neighbours, without repeats.
- for(const v of available)v.rank=v.dist+(v.card===focus?0:Math.random()*65);
- available.sort((a,b)=>a.record.order-b.record.order||a.rank-b.rank);
- if(changed&&available.some(v=>v.card===focus)&&!sheet)available.sort((a,b)=>Number(b.card===focus)-Number(a.card===focus));
- for(const {card} of available){
-  if(running().length>=2)break;
-  if(card.dataset.vimeo){
-   if(!running().length)preview(card,true);
-   break
-  }
-  if(sheet&&headVisible){
-   if(!secondary)preview(card,true,true);
-   break
-  }
-  preview(card,true,!!activePreview)
- }
- const delayed=visible.filter(v=>v.record.retry>now&&v.record.failures<3);
- if(delayed.length&&running().length<2)queuePreview(Math.max(100,Math.min(...delayed.map(v=>v.record.retry))-now+20))
-}
-function queuePreview(delay){
- clearTimeout(scrollTimer);
- scrollTimer=setTimeout(()=>{
-  const hero=$('.screening');
-  if(hero&&hero.getBoundingClientRect().bottom<0&&!viewer.open){
-   const f=hero.querySelector('iframe'),e=f&&players.get(f);
-   if(e&&!e.suspended){e.suspended=true;e.sdk?.pause().catch(()=>{})}
-  }
-  scheduleVisible()
- },delay)
-}
-function onScroll(){
- if(document.hidden||viewer.open)return;
- if(!inspectRAF)inspectRAF=requestAnimationFrame(()=>{
-  inspectRAF=0;
-  const bg=$('.backdrop video');
-  if(bg&&!blocked()){if(bg.getBoundingClientRect().bottom<0)bg.pause();else if(bg.paused)bg.play().catch(()=>{})}
-  const ceiling=$('header').getBoundingClientRect().bottom;
-  for(const t of running()){
-   if(!visiblePart(t.card.getBoundingClientRect(),ceiling)){previewVisit.delete(t.card);retire(t)}
-  }
- });
- queuePreview(touch.matches&&$('.gallery')?760:105)
-}
-function watch(){
- previousFocus=null;
- $$('.rail').forEach(rail=>rail.addEventListener('scroll',onScroll,{passive:true}));
- $$('details.archive').forEach(d=>d.addEventListener('toggle',onScroll));
- $$('[data-loop]').forEach(card=>{
-  const enter=e=>{
-   if(e.pointerType==='touch'||!allowed())return;
-   clearTimeout(hoverTimer);
-   hoverTimer=setTimeout(()=>preview(card),card.matches('.tile')?340:card.dataset.vimeo?155:80)
-  };
-  const leave=e=>{
-   if(e.pointerType==='touch')return;
-   clearTimeout(hoverTimer);
-   const ticket=running().find(t=>t.card===card);
-   if(ticket&&!ticket.fromTouch)retire(ticket);
-   if(touch.matches)queuePreview(120)
-  };
-  card.addEventListener('pointerenter',enter);card.addEventListener('pointerleave',leave);
-  card.addEventListener('focusin',e=>{if(!touch.matches&&e.target.matches(':focus-visible'))enter(e)});
-  card.addEventListener('focusout',leave)
- });
- onScroll()
-}
-window.addEventListener('resize',onScroll,{passive:true});
-window.addEventListener('pageshow',()=>{previousFocus=null;onScroll()});
-window.addEventListener('pagehide',()=>stopPreview(true));
 
-
-function light(button,showCover=false){
- if(button?.getAttribute('href')==='/showreel/'||sections[Number(button?.dataset.sec)]?.items?.[Number(button?.dataset.item)]===studioReel)return;
- soupiirMotion.cancel();
- $('.backdrop video')?.pause();
- stopPreview(true);clearTimeout(scrollTimer);pausePlayer();$$('audio').forEach(a=>a.pause());
- const front=button.getAttribute('href')==='/showreel/';
- if(front)sections=[{name:'Showreel',items:[studioReel]}];
- const sec=front?0:Number(button.dataset.sec), item=front?0:Number(button.dataset.item);
- const allPhotos=current?.n===55&&!sections[sec].archive;
- lightItems=allPhotos?sections.filter(s=>!s.archive).flatMap(s=>s.items):sections[sec].items;
- lightIndex=lightItems.indexOf(sections[sec].items[item]);
- focusMedia=button;viewer.showModal();swap(0,showCover);
- if(!showCover&&!front)soupiirMotion.enlarge(button,lightItems[lightIndex])
-}
-function swap(by,showCover=false){
- soupiirMotion.clearMedia();
- if(by&&lightItems.length<2)return;
- audience.hit('extras');
- lightIndex=(lightIndex+by+lightItems.length)%lightItems.length;
- const m=lightItems[lightIndex], label=esc(m.sourceTitle||m.title||sections[focusMedia.dataset.sec].name);
- $('#caption').innerHTML=m===studioReel?'ONE MORE — SOUPIIR':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
- $('#counter').textContent=m===studioReel?time(m.s):pad(lightIndex+1)+' / '+pad(lightItems.length);
- $('#prev').hidden=$('#next').hidden=lightItems.length<2;
- releaseViewer();
- const screen=$('#screen');
- if(m===studioReel){
-   const shareReel=document.createElement('button');
-   shareReel.type='button';
-   shareReel.style.cssText='font:inherit;width:auto;margin-left:20px';
-   shareReel.textContent='Share';
-   shareReel.onclick=async()=>{
-     const url='https://soupiir.com/showreel/';
-     try{
-       if(navigator.share)await navigator.share({title:studioReel.title,url});
-       else{await navigator.clipboard.writeText(url);shareReel.textContent='Link copied';setTimeout(()=>{shareReel.textContent='Share'},2200)}
-       audience.hit('shares')
-     }catch(e){if(e.name!=='AbortError')window.prompt('Showreel link',url)}
-   };
-   $('#counter').append(shareReel);
-   if(showCover){
-     screen.innerHTML=player(m,false);
-     const playReel=screen.querySelector('.coverplay');
-     if(window.Vimeo?.Player){
-       // Load once behind the artwork. The first click controls the ready player.
-       const template=document.createElement('template');
-       template.innerHTML=player(m,true).replace('autoplay=1','autoplay=0');
-       const iframe=template.content.querySelector('iframe');
-       iframe.tabIndex=-1;
-       iframe.setAttribute('aria-hidden','true');
-       screen.querySelector('.film').prepend(iframe);
-       $('#close').insertAdjacentHTML('beforebegin',soundButton(m));
-       soundFor(viewer,playReel)
-     }else playReel.onclick=()=>swap(0);
-     playReel.focus({preventScroll:true});
-     return
-   }
- }
- screen.innerHTML=m.id?player(m,true):m.mp4?'<video playsinline controls autoplay poster="'+m.src+'" src="'+m.mp4+'"></video>':'<img alt="'+label+'" src="'+m.src+'">';
- if(m.id){
-  $('#close').insertAdjacentHTML('beforebegin',soundButton(m));soupiirMotion.poster(viewer,m.src);soundFor(viewer)
- }else if(m.mp4){
-  if(m.silent)$('#close').insertAdjacentHTML('beforebegin','<span class="silent" aria-label="This clip has no audio track"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5"/></svg>Silent</span>');
-  const v=screen.querySelector('video');
-  v.style.maxWidth=m.w+'px';v.style.maxHeight=m.hgt+'px';
-  v.onplay=()=>pausePlayer(v);v.play().catch(()=>{})
- }else{
-  const img=screen.querySelector('img');
-  img.style.maxWidth=m.w+'px';img.style.maxHeight=m.hgt+'px'
- }
-}
-viewer.addEventListener('close',()=>{
- if(viewer.open)return;
- if(/^\/showreel\/(?:index\.html)?$/.test(location.pathname)){
-   history.replaceState(history.state,'','/studio/'+location.search);
-   setShareMeta('/studio/')
- }
- releaseViewer();previousFocus=null;focusMedia?.focus({preventScroll:true});onScroll()});
-const closeMedia=()=>{soupiirMotion.clearMedia();releaseViewer();viewer.close()};
-const resetGesture=bindMediaGestures(viewer,swap,closeMedia);
-viewer.addEventListener('pointerdown',soupiirMotion.clearMedia,{capture:true});
-$('#close').onclick=closeMedia;
-function nextMedia(dir){
- swap(dir);
- const child=$('#screen').firstElementChild;
- if(child&&!blocked())child.animate([{opacity:.38,transform:'translate3d('+(dir*42)+'px,0,0)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.15,.76,.16,1)'})
-}
-$('#prev').onclick=()=>nextMedia(-1);$('#next').onclick=()=>nextMedia(1);
-document.addEventListener('keydown',e=>{
- if(e.target.closest?.('#privacy'))return;
- if(viewer.open){
-  if(e.target.tagName==='VIDEO'&&document.activeElement===e.target)return;
-  if(viewer.querySelector('#screen iframe')&&(lightItems.length===1||e.target.closest('.reel-seek'))){
-   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
-   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-    const entry=players.get(viewer.querySelector('iframe'));
-    if(entry?.skip){e.preventDefault();entry.skip(e.key==='ArrowLeft'?-10:10)}
-   }
-   return
+function connectRows(){
+  const rows=$$('.row'),aside=$('.sample');
+  $('.result').textContent=rows.length+' projects';
+  let last=rows[0];
+  function select(row){
+    if(row===last||!aside.offsetWidth)return;
+    last.classList.remove('focus');last=row;row.classList.add('focus');
+    const p=getProject(+row.dataset.row);
+    aside.innerHTML=sample(p);
+    preview(aside.firstElementChild);
   }
-  if(e.key==='ArrowRight')nextMedia(1);
-  if(e.key==='ArrowLeft')nextMedia(-1);
- }else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&current&&!e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.defaultPrevented){
-  if(e.target.closest('input,textarea,select,video,audio,[contenteditable=true],.rail,.frame-controls,header,footer'))return;
-  const frame=document.querySelector('.screening iframe'),entry=players.get(frame);
-  if(!entry?.controls||entry.controls.hidden)return;
-  const rect=frame.getBoundingClientRect();
-  if(rect.bottom>60&&rect.top<innerHeight){e.preventDefault();entry.skip(e.key==='ArrowLeft'?-10:10)}
- }else if(e.key==='Escape'&&(current||listMode||location.pathname==='/studio/'))restore()
-});
+  for(const row of rows){row.onpointerenter=()=>select(row);row.onfocus=()=>select(row)}
+  if(aside.offsetWidth&&aside.firstElementChild)preview(aside.firstElementChild,1500);
+}
+
+function shuffled(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+// Public URLs stay addressable directly, via the old links and via history.
+const categoryPaths={all:'/',ads:'/ads/',short:'/shorts/',music:'/music/'};
+const pathForCategory=(cat,index)=>index?'/work/'+(cat==='all'?'':'?category='+cat):categoryPaths[cat];
+function resolveRoute(){
+  const url=new URL(location.href),s=url.searchParams;
+  let path=url.pathname.replace(/\/index\.html$/,'/').replace(/^\/short\/$/,'/shorts/');
+  if(path==='/'){
+    const hash=url.hash.slice(1);
+    const slug=s.get('film')||(hash.startsWith('film/')?hash.slice(5):'');
+    if(slug&&bySlug.has(slug))path=href(bySlug.get(slug));
+    else if(s.has('studio')||hash==='studio')path='/studio/';
+    else if(hash==='sketchbook')path='/sketchbook/';
+    else if(s.get('view')==='index'||hash==='index')path='/work/';
+    else if(Object.hasOwn(categoryPaths,s.get('category')))path=categoryPaths[s.get('category')];
+    if(path!=='/'){
+      if(path!=='/work/')s.delete('category');
+      for(const k of ['film','view','studio'])s.delete(k);
+      if(['studio','sketchbook','index'].includes(hash)||hash.startsWith('film/'))url.hash='';
+    }
+  }
+  if(path!==url.pathname&&Object.hasOwn(SHARE_ROUTES,path)){
+    url.pathname=path;
+    history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+  }
+  const slug=path.match(/^\/work\/([a-z0-9-]+)\/$/)?.[1];
+  const p=bySlug.get(slug);
+  const kind=p?'film':({'/work/':'index','/studio/':'studio','/sketchbook/':'sketchbook','/showreel/':'reel'})[path]||'work';
+  const filter=Object.keys(categoryPaths).find(k=>categoryPaths[k]===path)||
+    (kind==='index'&&Object.hasOwn(categoryPaths,s.get('category'))?s.get('category'):'all');
+  return {path,p,kind,filter,s};
+}
+function shareProject(button,p){
+  const url=new URL(href(p),'https://soupiir.com/').href;
+  if(navigator.share){
+    navigator.share({title:p.title+' — SOUPIIR',url}).catch(e=>{if(e.name!=='AbortError')window.prompt('Project link',url)});
+  }else if(navigator.clipboard){
+    const original=button.textContent;
+    navigator.clipboard.writeText(url).then(()=>{
+      button.textContent='Link copied';setTimeout(()=>button.textContent=original,2000);
+    }).catch(()=>window.prompt('Project link',url));
+  }else window.prompt('Project link',url);
+}
+function reelPage(){
+  return `<article class="reelPage"><h1 class="sr">ONE MORE — Showreel</h1>${swan()}</article>${footer()}`;
+}
+function render(reflow=false){
+  closeDialogs();stopPreview();photosObserver?.disconnect();controller?.abort();
+  controller=new AbortController();
+  const {signal}=controller;
+  const {path,p,kind,filter,s}=resolveRoute();
+  if(!Object.hasOwn(SHARE_ROUTES,path)){location.replace('/');return}
+  activeProject=p;section=kind;
+  view=saved.get(history.state?.uid)||{y:0,active:0,slot:0,order:initialBook};
+  view.filter=filter;
+  saved.set(history.state.uid,view);
+  stage.dataset.section=section;
+  $('#head').dataset.section=section;
+  const back=$('[data-page=work]');
+  back.textContent=p?'Close':'Work';
+  back.href=p?(history.state.origin||'/'):'/';
+  for(const a of $$('[data-page]')){
+    if(a.dataset.page===section)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  }
+  setShareMeta(path);
+  const clip=s.get('clip');
+  selectedCut=clip&&p?p.sections.flatMap(sec=>sec.items).find(m=>m.id===clip):null;
+  stage.innerHTML=p?detail(p):({work:home,index:indexPage,sketchbook,studio,reel:reelPage})[section](view,phoneMode.matches);
+  if(section==='work'&&filter==='all'){
+    if(phoneMode.matches)bindFilmstrip(signal);
+    else heroEvents(signal);
+  }
+  if(section==='index')connectRows();
+  if(section==='studio'&&!quiet())$('.studio video').play().catch(()=>{});
+  if(p?.n===6){
+    if(quiet())$('.spread').classList.add('stillSpread');else dive(signal);
+  }
+  if(p?.n===3){
+    const range=$('.wipe input');
+    range.oninput=()=>range.parentElement.style.setProperty('--split',range.value+'%');
+  }
+  if(document.activeElement!==document.body)stage.focus({preventScroll:true});
+  if(view.details&&$('details'))$('details').open=true;
+  scrollTo(0,view.y);
+  if(p&&!view.y){
+    const deepLink=s.get('section');
+    let node;
+    if(deepLink!==null&&/^\d+$/.test(deepLink)){
+      node=$('button[data-set="'+Number(deepLink)+'"]')?.closest('.chapter');
+      if(node?.closest('details'))node.closest('details').open=true;
+    }else if(['#about','#details'].includes(location.hash))node=$('#about');
+    else if(location.hash==='#extras')node=$('.chapter,.spread');
+    if(node)requestAnimationFrame(()=>{if(node.isConnected)node.scrollIntoView({block:'start'})});
+  }
+  mountTeaser(signal);
+  connectMedia();
+  if(!reflow)audience.view(p?.url||(kind==='work'?(filter==='all'?'home':filter):kind==='reel'?'home':kind==='sketchbook'?'studio':kind));
+  else audience.observe();
+}
+function remember(){
+  if(!view)return;
+  view.y=scrollY;view.details=$('details')?.open;
+}
+function go(address){
+  const url=new URL(address,location.origin);
+  const dest=url.pathname+url.search;
+  if(dest===location.pathname+location.search){
+    window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'});
+    return;
+  }
+  remember();
+  const next={uid:++serial};
+  if(/^\/work\/[^/]+\/$/.test(url.pathname)){
+    next.origin=activeProject?(history.state.origin||'/'):location.pathname+location.search;
+    next.distance=(history.state.distance||0)+1;
+  }
+  history.pushState(next,'',dest);
+  render();
+}
+
 document.addEventListener('click',e=>{
- const home=e.target.closest('[data-home]');
- if(home&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){
-   e.preventDefault();nav('/',false);window.scrollTo({top:0,left:0,behavior:'instant'});return
- }
- const media=e.target.closest('[data-sec]');if(media){light(media);return}
- const a=e.target.closest('a[data-route]');
- if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
- e.preventDefault();
- if(a.matches('.tile a,.projector,.frame')){
-  const cell=a.closest('[data-n]');
-  window.lastOpenedSlot=a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile';
-  history.replaceState({...history.state,originSlot:a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile',originN:cell?.dataset.n},'',location.href)
- }
- if(a.pathname==='/showreel/'||a.hash==='#one-more')return;
- nav(a.href)
+  if(e.target===contact){contact.close();return}
+  const link=e.target.closest('a[href]');
+  if(link&&!link.target&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
+    const target=new URL(link.href);
+    if(target.origin!==location.origin||!Object.hasOwn(SHARE_ROUTES,target.pathname))return;
+    e.preventDefault();
+    if(link.dataset.page==='work'&&activeProject&&history.state.distance){
+      history.go(-history.state.distance);
+    }else go(target.pathname+target.search);
+    return;
+  }
+  const b=e.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if('contact' in d){stopPreview();contact.showModal()}
+  else if('close' in d)b.closest('dialog').close();
+  else if('share' in d)shareProject(b,viewer.open?parentProject:activeProject);
+  else if('step' in d)showMedia(+d.step);
+  else if('scroll' in d)document.getElementById(d.scroll).scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
+  else if('play' in d){
+    const p=getProject(+d.play);
+    if(p?.main)present([p===activeProject&&selectedCut||p.main],0,p.title,p);
+  }else if('set' in d){
+    const set=activeProject.sections[+d.set];present(set.items,+d.at,set.name,activeProject);
+  }else if('book' in d)present(view.order.map(i=>research[i]),+d.book,'Sketchbook');
+  else if(b.id==='shuffle'){
+    view.order=shuffled(view.order);$('.wall').innerHTML=wall(view.order);
+  }else if('pair' in d){
+    for(const choice of $$('[data-pair]'))choice.setAttribute('aria-pressed',String(choice===b));
+    $('.prints').innerHTML=printToFilm(+d.pair);
+  }
 });
-function lockReel(){
- for(const a of stage.querySelectorAll('a[data-n="99991"]')){
-  a.removeAttribute('href');a.removeAttribute('data-route');
-  a.setAttribute('aria-disabled','true');a.setAttribute('aria-label','ONE MORE — Coming soon');
-  a.style.cursor='default';
-  const play=a.querySelector('.cinema-play');
-  if(play)play.style.display='none'
- }
- for(const a of stage.querySelectorAll('.projector[aria-disabled]:not([data-n="99991"])')){
-  a.removeAttribute('aria-disabled');a.setAttribute('data-route','');a.style.cursor='';
-  const play=a.querySelector('.cinema-play');
-  if(play)play.style.display=''
- }
-}
-new MutationObserver(lockReel).observe(stage,{subtree:true,attributes:true,attributeFilter:['data-n']});
-function render(autoplay=false){
- coverObserver?.disconnect();
- const was=document.body.dataset.view,old=current, {s,studio,reel,ok}=routeState();
- const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
- projection?.dispose();projection=null;
- railObservers.splice(0).forEach(o=>o.disconnect());
- if(viewer.open){releaseViewer();viewer.close()}
- stopPreview(true);unmount(stage);
- clearTimeout(scrollTimer);sections=[];
-
- works=portfolioInfo.orderedWorks(category);
- if(!current&&!studio&&(category==='short'||category==='all'))works.unshift(reelEntry);
- tabs(studio);
- if(reel&&ok){history.replaceState({sy:0},'','/');render(false);return}
- if(!ok){show404()}
- else if(current)project(current,autoplay);else if(studio)about();else grid();
- if(stage.querySelector('.gallery,.index,.project,.studio'))audience.view(current?.url||(studio?'studio':listMode?'index':category==='all'?'home':category));
- if(current && s.get('section')){
-   const sec=Number(s.get('section')),button=Array.from(document.querySelectorAll('button[data-sec]')).find(el=>+el.dataset.sec===sec);
-   if(button)requestAnimationFrame(()=>button.closest('.chapter')?.scrollIntoView({block:'start'}))
- }
- lockReel();initRails();
- stage.focus({preventScroll:true});window.scrollTo({top:history.state?.sy||0,left:0,behavior:'instant'});
- if(listMode&&!current&&projection&&!history.state?.sy&&history.state?.selected!=null)projection.reveal();
- soupiirMotion.after(plan,was);watch();
-
- if(old&&!current){
-  const focus=(history.state?.originSlot==='hero'&&$('.projector'))||$('.gallery .tile[data-n="'+old.n+'"] a')||$('.frame[data-n="'+old.n+'"]');
-  if(focus&&focus.getBoundingClientRect().top>0&&focus.getBoundingClientRect().bottom<innerHeight&&focus.getBoundingClientRect().right<=innerWidth)focus.focus({preventScroll:true})
- }
-}
-window.addEventListener('popstate',()=>render(false));
-noMotion.addEventListener('change',()=>{
- if(noMotion.matches){soupiirMotion.cancel();stopPreview(true);$('#sign').pause();$('.backdrop video')?.pause()}
- else{$('#sign').play().catch(()=>{});onScroll()}
+history.scrollRestoration='manual';
+history.replaceState({uid:serial},'',location.href);
+$('#top').onclick=()=>window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'});
+window.addEventListener('popstate',()=>{
+  remember();
+  if(history.state?.uid==null)history.replaceState({uid:++serial},'',location.href);
+  render();
 });
-window.addEventListener('scroll',onScroll,{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview(true);pausePlayer();$('.backdrop video')?.pause()}else{previousFocus=null;onScroll()}});
-$('#top').onclick=()=>window.scrollTo({top:0,behavior:blocked()?'instant':'smooth'});
+document.addEventListener('scroll',()=>{
+  if(!previewNode)return;
+  const r=previewNode.getBoundingClientRect();
+  if(r.bottom<0||r.top>innerHeight)stopPreview();
+},{passive:true});
+$('#amount').textContent=WORK.length;
+$('#address').innerHTML=CONTACT;
+phoneMode.addEventListener('change',()=>{
+  if(section!=='work')return;
+  if(viewer.open||contact.open){
+    const modal=viewer.open?viewer:contact;
+    modal.addEventListener('close',()=>{if(section==='work')render(true)},{once:true,signal:controller.signal});
+    return;
+  }
+  remember();
+  render(true);
+});
+signature();
 render();
-
-bindPageSwipes();
-mountSignature($('#sign'));

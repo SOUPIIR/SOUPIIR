@@ -1,6 +1,6 @@
 // Shared by the static portfolio and its client-side navigation.
 // Only the curated public portfolio is passed in, never a client showcase.
-function portfolioSearch(works, studio, cards) {
+function portfolioSearch(works, studio, cards, book=[]) {
   const root = 'https://soupiir.com';
   const profiles = {
     Instagram: 'https://www.instagram.com/_soupiir_/',
@@ -129,7 +129,7 @@ function portfolioSearch(works, studio, cards) {
   };
   const categories = {'/ads/':'ads','/music/':'music','/shorts/':'short'};
   const nav = [['/','SOUPIIR'],['/work/','All work'],['/ads/','Commercials'],['/music/','Music videos'],
-    ['/shorts/','Short films'],['/studio/','Studio']].map(([url,label])=>link(url,label)).join('');
+    ['/shorts/','Short films'],['/sketchbook/','Sketchbook'],['/studio/','Studio']].map(([url,label])=>link(url,label)).join('');
   // Apply small editorial moves to the live Showcase. Never restore an
   // unpublished project or change the relative order of the other films.
   const moves = {
@@ -153,7 +153,10 @@ function portfolioSearch(works, studio, cards) {
     return list;
   }
   function selection(path) {
-    if (path === '/') return orderedWorks('all').slice(0,11);
+    if (path === '/') {
+      const byNumber=new Map(works.map(p=>[p.n,p]));
+      return [...works.filter(p=>p.n>=1000),...[6,3,0,5,1,13,9,48,19,51,4,10,47].map(n=>byNumber.get(n)).filter(Boolean)];
+    }
     if (path === '/work/') return orderedWorks('all');
     return orderedWorks(categories[path]);
   }
@@ -208,6 +211,10 @@ function portfolioSearch(works, studio, cards) {
       if (references[work.url]) page.citation = references[work.url].map(pair=>pair[1]);
     } else if (isStudio(path)) {
       page.mainEntity = {'@id':org['@id']};
+    } else if(path==='/sketchbook/'){
+      page.mainEntity={'@type':'ItemList',itemListElement:book.map((s,i)=>({
+        '@type':'ListItem',position:i+1,name:s.name,image:absolute(s.items[0].src)
+      }))};
     } else if (path !== '/showreel/') {
       page.mainEntity = {
         '@type':'ItemList', itemListElement:selection(path).map((p,i)=>({
@@ -230,6 +237,9 @@ function portfolioSearch(works, studio, cards) {
         (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p);
     } else if (isStudio(path)) {
       content = '<h1>SOUPIIR</h1>'+bio()+contact;
+    } else if(path==='/sketchbook/'){
+      content='<h1>Sketchbook</h1>'+book.map(s=>'<h2>'+escape(s.name)+'</h2><div class="book-fallback">'+
+        s.items.map(m=>'<img loading="lazy" src="'+escape(absolute(m.src))+'" alt="'+escape(s.name)+'">').join('')+'</div>').join('');
     } else if (path === '/showreel/') {
       content = '<h1>ONE MORE</h1><p>Showreel · Coming soon</p>';
     } else {

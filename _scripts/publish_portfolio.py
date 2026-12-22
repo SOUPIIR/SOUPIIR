@@ -110,6 +110,7 @@ def record(path,title,desc,p=None):
 record('/','SOUPIIR — Creative & Production Studio','SOUPIIR is a French creative and production studio. Commercials, music videos and short films, including work for DJ Snake, Don Toliver, Bekar and QoQa.')
 record('/studio/','Studio — SOUPIIR','SOUPIIR is a French creative studio somewhere between a lab, a mirage, and a film set. It blends the real and the unreal, poetry and code, chaos and precision.')
 cards['/showreel/']=['ONE MORE — SOUPIIR','Studio showreel · Coming soon.','/showreel/one-more.jpg','ONE MORE — SOUPIIR']
+record('/sketchbook/','Sketchbook — SOUPIIR','Visual studies and experiments from the SOUPIIR studio.')
 record('/work/','Film and project index — SOUPIIR','Explore the films, music videos, campaigns and photography of SOUPIIR, a French creative and production studio.')
 for cat,label,desc in [('ads','Commercials','Campaign films and photography by SOUPIIR, including the character work for QoQa and the seasonal collections of L’Île Bleue.'),
                        ('short','Short films','Short films and visual experiments by SOUPIIR, including the six episodes of Idle Kings and the choreography of Bleu Mort.'),
@@ -161,10 +162,13 @@ for p in works:
 # Use the same public data and templates before and after JS navigation.
 studio_line=next(line for line in rest.splitlines() if line.startswith('const STUDIO='))
 studio=json.loads(studio_line.partition('=')[2].strip().rstrip(';'))
+book_line=next(line for line in rest.splitlines() if line.startswith('const BOOK='))
+book=json.loads(book_line.partition('=')[2].strip().rstrip(';'))
+check_files(book)
 search_source=(base/'_scripts/portfolio_search.cjs').read_text()
 render_result=json.loads(subprocess.run(
     ['node',str(base/'_scripts/render_search.cjs')],
-    input=json.dumps(dict(works=works,studio=studio,cards=cards)),text=True,
+    input=json.dumps(dict(works=works,studio=studio,cards=cards,book=book)),text=True,
     check=True,stdout=subprocess.PIPE).stdout)
 rendered=render_result['pages']
 assert set(rendered)==set(cards)
@@ -307,6 +311,15 @@ for f in dest.rglob('*.html'):
     needed.update(re.findall(r'(?:data-id="|videos/optimized/)([\w-]+)',txt))
 for f in (dest/'assets/videos/optimized').glob('*.mp4'):
     if f.stem in catalog and f.stem not in needed:f.unlink()
+# The portfolio now requests lightweight peeks or HD clips directly.
+# Leave source packs intact and retain the middle rendition if any page needs it.
+mid=dest/'preview/2/mid'
+if mid.is_dir() and not any('preview/2/mid/' in f.read_text(errors='replace')
+                            for f in dest.rglob('*') if f.suffix in ('.html','.css','.js') and f.is_file()):
+    unused=[f for f in mid.glob('*.mp4') if f.stem.isdigit() and
+            (dest/'peeks'/f.name).is_file() and (dest/'preview/2/hd'/f.name).is_file()]
+    print('SOUPIIR redundant preview bytes:',sum(f.stat().st_size for f in unused))
+    for f in unused:f.unlink()
 size=sum(f.stat().st_size for f in dest.rglob('*') if f.is_file())
 print('SOUPIIR public byte size',size,'media',len(written)+1)
 if size>950000000:raise SystemExit('Pages size budget exceeded')

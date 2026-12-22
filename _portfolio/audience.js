@@ -47,7 +47,7 @@ window.soupiirCounts=(()=>{
  }
  function observe(){
   if(!observer)return;
-  for(const a of document.querySelectorAll('.tile>a:first-child,.row>a:first-child,.projector,.frame')){
+  for(const a of document.querySelectorAll('a.tile,a.row,a.story,a.slideTitle,a.next')){
     if(!seen.has(a))observer.observe(a)
   }
  }
@@ -73,10 +73,14 @@ window.soupiirCounts=(()=>{
  document.addEventListener('click',e=>{
    const a=e.target.closest('a,button');
    if(!a)return;
-   if(a.href&&a.matches('.tile>a:first-child,.row>a:first-child,.projector,.frame'))hit('clicks',new URL(a.href).pathname.split('/')[2]);
+   if(a.href&&a.matches('a.tile,a.row,a.story,a.slideTitle,a.next'))hit('clicks',new URL(a.href).pathname.split('/')[2]);
+   if(a.hasAttribute('data-play')&&a.closest('.slide,.cut')){
+     const link=a.closest('.slide,.cut').querySelector('a');
+     if(link)hit('clicks',new URL(link.href).pathname.split('/')[2]);
+   }
    if(a.matches('a[href^="mailto:"]'))hit('mail');
    if(a.matches('a[href^="https://www.instagram.com/"]'))hit('instagram');
-   if(a.id==='share')hit('shares');
+   if(a.hasAttribute('data-share'))hit('shares');
    if(a.id==='expand')hit('more');
    if(a.matches('.sound:not([data-mode="active"])'))hit('sound')
  },true);
