@@ -37,4 +37,11 @@ for (const path of Object.keys(cards)) {
   }
   output[path] = {body,schema};
 }
-process.stdout.write(JSON.stringify({pages:output,social:search.social}));
+// The wall and the photo rail use additional files outside the film feed.
+// Validate both sizes, including resources that stay off-screen at startup.
+const stills=new Set(Object.values(search.summerStills));
+for (const item of [...search.sketchbook.flatMap(g=>g.items),...search.summerPrints]) {
+  if(item.src)stills.add(item.src);
+  if(item.thumb)stills.add(item.thumb);
+}
+process.stdout.write(JSON.stringify({pages:output,social:search.social,stills:[...stills]}));

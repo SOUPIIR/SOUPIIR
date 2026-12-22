@@ -172,6 +172,7 @@ render_result=json.loads(subprocess.run(
     ['node',str(base/'_scripts/render_search.cjs')],
     input=json.dumps(dict(works=works,studio=studio,cards=cards,book=book)),text=True,
     check=True,stdout=subprocess.PIPE).stdout)
+check_files([{'src':path} for path in render_result['stills']])
 rendered=render_result['pages']
 assert set(rendered)==set(cards)
 assert template.count('<!-- PORTFOLIO_TEXT -->')==1
