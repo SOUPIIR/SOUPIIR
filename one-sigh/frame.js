@@ -79,7 +79,7 @@ const framing=(()=>{
    frame(height,(h-height)*.46,.79);return
   }
   if(index===5&&ar<1.46){
-   cover(0,0,iw,ih,0,0,w,h,.82,.50);return
+   cover(0,0,iw,ih,0,0,w,h,.838,.50);return
   }
   if(ar<1.25&&[3,4,6,7,8,9].includes(index)){
    const fx=[0,0,0,.852,.65,.78,.62,.56,.58,.45][index];

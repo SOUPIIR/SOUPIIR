@@ -68,7 +68,7 @@ footer button{gap:.68em;text-shadow:inherit}
 #sources select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
 #sources:focus-within{outline:1px solid}
 #card[data-quiet]:not([data-phase=flight]) :is(header,footer,#strip,#guidance,#cue),
-#card[data-phase=flight] :is(header,footer,#strip,#actions,#guidance){opacity:0;visibility:hidden;pointer-events:none}
+#card[data-phase=flight] :is(header,footer,#strip){opacity:0;visibility:hidden;pointer-events:none}
 #card[data-quiet] #sigh{display:none}
 #card[data-quiet] #cue{display:none}
 #card[data-quiet] #mic{background:transparent;color:#fff;font-size:14px;text-shadow:0 1px 6px #0009}
@@ -76,7 +76,7 @@ footer button{gap:.68em;text-shadow:inherit}
 #card[data-phase=flight] #stage::after{opacity:0}
 #card[data-phase=flight] #picture{cursor:none}
 #card[data-phase=flight] #console{bottom:calc(var(--base) + 28px);gap:0}
-#card[data-phase=flight] #actions{position:absolute;bottom:0}
+#card[data-phase=flight] #actions,#card[data-phase=flight] #guidance{display:none}
 #card[data-phase=flight] #cue{font-size:clamp(22px,2.5vw,56px);opacity:0;transform:translateY(8px);text-shadow:0 1px 8px #0009}
 #card[data-wish]:not([data-game]) #cue{opacity:1;transform:none;animation:caption .28s ease both}
 #card[data-wish]:not([data-game]) #stage::after{background:linear-gradient(transparent 72%,#0008);opacity:1}
