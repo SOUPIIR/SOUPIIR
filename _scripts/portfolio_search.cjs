@@ -407,7 +407,7 @@ function portfolioSearch(works, studio, cards, book=[]) {
         : '<noscript><img src="'+escape(absolute(p.cover))+'" alt="'+escape(p.title)+'"></noscript>';
       content = '<h1>'+escape(p.title)+'</h1>'+player+'<p>'+escape(p.desc)+'</p>'+
         (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p)+sound(p);
-      if(p.n===4)content+='<h2>Photographs</h2><p>Mike Palace · <a href="https://18-55.fr/archive/lile-bleue/">18-55</a></p><noscript><div class="book-fallback">'+summerPrints.map((m,i)=>'<a href="'+absolute(m.src)+'"><img loading="lazy" src="'+absolute(m.thumb)+'" alt="L’Île Bleue, photograph '+(i+1)+'"></a>').join('')+'</div></noscript>';
+      if(p.n===4)content+='<h2>Photographs</h2><p>Mike Palace</p><noscript><div class="book-fallback">'+summerPrints.map((m,i)=>'<a href="'+absolute(m.src)+'"><img loading="lazy" src="'+absolute(m.thumb)+'" alt="L’Île Bleue, photograph '+(i+1)+'"></a>').join('')+'</div></noscript>';
     } else if (isStudio(path)) {
       content = '<h1>SOUPIIR</h1>'+bio()+contact;
     } else if(path==='/sketchbook/'){

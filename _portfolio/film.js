@@ -527,7 +527,7 @@ function lookbook(){
  const title='L’Île Bleue · Mike Palace';
  return `<section class="chapter lookbook" aria-label="Summer photographs">
   <header><div><h2>Photographs<sup>${island.length}</sup></h2>
-   <p>Mike Palace · <a target="_blank" rel="noopener noreferrer" href="https://18-55.fr/archive/lile-bleue/">18-55 ↗</a></p></div>
+   <p>Mike Palace</p></div>
    <div class="turns">${[-1,1].map(step=>`<button data-print-step="${step}" aria-label="${step===1?'Next':'Previous'} photographs" aria-controls="prints"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 11h27M20 2l9 9-9 9"/></svg></button>`).join('')}</div>
   </header>
   <div id="prints">${island.map((m,i)=>`<button data-print="${i}" style="--format:${m.r}" aria-label="View photograph ${i+1} of ${island.length}">${deferredStill(m,title+' '+num(i+1))}</button>`).join('')}</div>
@@ -572,7 +572,7 @@ function extras(p){
   case 0:return qoqa(p);
   case 1:return idle(p);
   case 3:return snake(p);
-  case 4:return lookbook()+atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5);
+  case 4:return atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5)+lookbook();
   case 20:return atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5);
   case 6:return bleu(p);
   case 9:return collection(p);
