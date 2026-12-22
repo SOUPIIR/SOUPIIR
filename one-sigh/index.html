@@ -17,11 +17,11 @@
 <link rel="preconnect" href="https://player.vimeo.com">
 <link rel="icon" href="media/sign.webp">
 <link rel="preload" href="media/inter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="reels.css?v=30">
+<link rel="stylesheet" href="reels.css?v=33">
 <script defer src="film.js?v=17"></script>
-<script defer src="breath.js?v=32"></script>
-<script defer src="projection.js?v=30"></script>
-<script defer src="reels.js?v=32"></script>
+<script defer src="breath.js?v=33"></script>
+<script defer src="projection.js?v=33"></script>
+<script defer src="reels.js?v=33"></script>
 </head>
 <body>
 <main id="card" data-phase="ready" data-mic-state="off">
@@ -78,10 +78,9 @@
  </form>
 </dialog>
 <section id="cinema" hidden aria-label="Showreel">
- <div id="screen" class="embedded"></div>
+ <div id="screen" tabindex="0" role="button" aria-label="Pause"></div>
  <button id="unmute" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></svg><span>Enable sound</span></button>
- <div class="filmhead"><span class="title">SOUPIIR</span><button class="close" id="stop" aria-label="Close showreel"></button></div>
- <div class="filmfoot"><a class="link" href="https://soupiir.com/">Explore the new website</a></div>
+ <button class="close" id="stop" aria-label="Close showreel"></button>
  <div id="problem" hidden><a id="openFilm" class="link" target="_blank" rel="noopener noreferrer">Open on Vimeo ↗</a></div>
 </section>
 <section id="end" hidden>
@@ -92,4 +91,3 @@
  <div class="endfoot"><button id="replay" class="link">Watch again</button><button id="return" class="link">Back to the card</button></div>
 </section>
 </body></html>
-

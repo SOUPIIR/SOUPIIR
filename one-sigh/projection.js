@@ -8,7 +8,7 @@ function vimeo(method,value){
 }
 function mountVimeo(){
  const iframe=document.createElement('iframe');
- iframe.title=FILM.title;iframe.allow='autoplay; fullscreen; picture-in-picture';
+ iframe.title=FILM.title;iframe.allow='autoplay';iframe.tabIndex=-1;iframe.setAttribute('aria-hidden','true');
  iframe.src=embed;iframe.onload=()=>{if(player===iframe)vimeo('ping')};
  playerReady=false;player=iframe;screenBox.replaceChildren(iframe)
 }
@@ -21,14 +21,17 @@ function prepareMovie(){
  $('#openFilm').href=src;
  if(/^https:\/\/(?:www\.)?vimeo\.com\//.test(src)){
   const [id,hash]=new URL(src).pathname.split('/').filter(Boolean);
-  embed=vimeoOrigin+'/video/'+id+'?dnt=1&loop=0&title=0&portrait=0&byline=0&transparent=0&autoplay=0&muted=0&playsinline=1&preload=metadata'+(hash?'&h='+encodeURIComponent(hash):'');
+  const opts=new URLSearchParams(hash?{h:hash}:{});
+  for(const [key,value] of Object.entries({dnt:1,controls:0,keyboard:0,loop:0,title:0,portrait:0,byline:0,transparent:0,autoplay:0,muted:0,playsinline:1,preload:'metadata'}))opts.set(key,value);
+  embed=vimeoOrigin+'/video/'+id+'?'+opts;
   // Prepare the player without playing anything behind the card.
   const network=navigator.connection;
   if(new URLSearchParams(location.search).get('more')!=='1'&&!network?.saveData&&!['slow-2g','2g'].includes(network?.effectiveType)&&!document.hidden)mountVimeo();
   return
  }
  player=document.createElement('video');player.setAttribute('aria-label',FILM.title);player.setAttribute('playsinline','');
- player.preload='none';player.controls=true;player.playsInline=true;player.src=src;player.onended=finished;
+ player.preload='none';player.controls=false;player.disablePictureInPicture=true;player.tabIndex=-1;player.playsInline=true;player.src=src;player.onended=finished;
+ player.onplaying=playing;player.onpause=()=>{if(!player.ended)pauseState(true)};
  player.onvolumechange=()=>{if(!movie.hidden&&!player.muted&&player.volume>0)soundHelp.hidden=true};
  player.onerror=()=>{if(!movie.hidden)showProblem()};
  screenBox.append(player)
@@ -43,6 +46,35 @@ const filmReady=reviewReady.then(()=>{
  prepareMovie();$('#play').hidden=false;
  document.dispatchEvent(new Event('filmready'))
 });
+let revealTimer;
+function revealExit(){
+ clearTimeout(revealTimer);
+ movie.setAttribute('data-interaction','');
+ revealTimer=setTimeout(()=>movie.removeAttribute('data-interaction'),1350)
+}
+function pauseState(paused){
+ if(movie.hidden)return;
+ movie.toggleAttribute('data-paused',paused);
+ screenBox.setAttribute('aria-label',paused?say('Reprendre','Resume'):say('Mettre en pause','Pause'));
+ if(!paused){clearTimeout(revealTimer);movie.removeAttribute('data-interaction')}
+}
+function togglePlayback(){
+ if(movie.hidden)return;
+ if(soundHelp.hasAttribute('data-play')){soundHelp.click();return}
+ if(!screenBox.hasAttribute('data-started')){revealExit();return}
+ const resume=movie.hasAttribute('data-paused');
+ if(embed)vimeo(resume?'play':'pause');
+ else if(resume)player.play().catch(showProblem);
+ else player.pause()
+}
+// The entire frame responds to a tap. Keep player chrome out of the picture.
+screenBox.onclick=togglePlayback;
+screenBox.onpointermove=e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))revealExit()};
+screenBox.onkeydown=e=>{
+ if(e.key===' '||e.key==='Enter'){
+  e.preventDefault();if(!e.repeat)togglePlayback()
+ }
+};
 function playerLoaded(){
  clearTimeout(loadTimer);screenBox.removeAttribute('data-loading');$('#problem').hidden=true
 }
@@ -72,19 +104,22 @@ function playPrompt(){
  soundHelp.setAttribute('data-play','');$('#unmute span').textContent=say('Lire avec le son','Play with sound');soundHelp.hidden=false
 }
 function playing(){
- if(movie.hidden||!waitingToPlay)return;
+ if(movie.hidden)return;
+ screenBox.setAttribute('data-started','');pauseState(false);
+ if(!waitingToPlay)return;
  clearTimeout(soundTimer);waitingToPlay=false;playerLoaded();
  if(soundHelp.hasAttribute('data-play'))soundHelp.hidden=true;
  $('#unmute span').textContent=say('Activer le son','Enable sound');
  soundHelp.removeAttribute('data-play');
- if(quietStart||retryingMuted)offerAudio()
+ if(quietStart||retryingMuted)offerAudio();
+ if(retryingMuted)revealExit()
 }
 function startWithSound(){
  clearTimeout(loadTimer);$('#problem').hidden=true;
  screenBox.setAttribute('data-loading','');
  loadTimer=setTimeout(showProblem,15000);
  // Some browsers require a tap after a mic-triggered transition.
- clearTimeout(soundTimer);waitingToPlay=true;soundTimer=setTimeout(playPrompt,2300);
+ clearTimeout(soundTimer);waitingToPlay=true;soundTimer=setTimeout(playPrompt,6100);
  vimeo('setMuted',quietStart);vimeo('play');if(!quietStart)vimeo('getVolume')
 }
 function soundState(muted,volume){
@@ -109,11 +144,12 @@ window.addEventListener('message',e=>{
  if(m?.event==='ready'||m?.method==='ping'){
   if(playerReady)return;
   playerReady=true;vimeo('setLoop',false);
-  for(const name of ['playing','timeupdate','volumechange','ended','error'])vimeo('addEventListener',name);
+  for(const name of ['playing','pause','timeupdate','volumechange','ended','error'])vimeo('addEventListener',name);
   if(!movie.hidden)startWithSound();
   return
  }
  if(movie.hidden||!m)return;
+ if(m.event==='pause'&&screenBox.hasAttribute('data-started'))pauseState(true);
  if(m.event==='playing'){
   playing();playerLoaded();
   if(checkAudio&&!retryingMuted)vimeo('getMuted')
@@ -155,15 +191,17 @@ function play(){
   checkAudio=!quietStart;
   if(!player)mountVimeo();
   if(playerReady)startWithSound();
-  else{screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,12000)}
+  else{screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,20000)}
  }else{
   player.muted=quietStart;player.currentTime=0;waitingToPlay=true;
-  screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,15000);soundTimer=setTimeout(playPrompt,2700);
+  screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,15000);soundTimer=setTimeout(playPrompt,6100);
   player.play().then(playing).catch(e=>{if(e.name==='NotAllowedError')mutedFallback();else if(e.name!=='AbortError')showProblem()})
  }
- $('#stop').focus({preventScroll:true})
+ pauseState(false);screenBox.focus({preventScroll:true})
 }
 function hideMovie(){
+ clearTimeout(revealTimer);movie.removeAttribute('data-paused');movie.removeAttribute('data-interaction');
+ screenBox.removeAttribute('data-started');
  clearTimeout(soundTimer);waitingToPlay=false;soundHelp.removeAttribute('data-play');$('#unmute span').textContent=say('Activer le son','Enable sound');
  playerLoaded();soundHelp.hidden=true;checkAudio=false;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -177,6 +215,5 @@ function goBack(){
  restoreCard();$(game?'#catalog':'#play').focus({preventScroll:true})
 }
 $('#play').onclick=play;$('#stop').onclick=goBack;$('#replay').onclick=play;$('#return').onclick=goBack;
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.hidden)goBack()});
-window.addEventListener('pagehide',()=>{if(!movie.hidden)goBack()});
-
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.hidden){e.preventDefault();goBack()}});
+window.addEventListener('pagehide',()=>{if(!movie.hidden){hideMovie();end.hidden=false}});

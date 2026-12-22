@@ -41,17 +41,17 @@ const completed=new Set(read('seen').split(',').filter(Boolean).map(Number).filt
 const mark=[1.29,1.22,.71,2.1,2.22,1.45,1.98,1.65,1.93,.62];
 let holdTimer,cutTimer,offlineTimer,tickTimer;
 let bufferedURL,preloadRequest,idle,take,still,wished=false,serial=0,audio=null,sfx=null,muted=false;
+let micWanted=false,ignoreTapUntil=0;
 let micMode='off',notice='',lastDevice='',quietTimer=0,staleTap=false;
 const label=(el,text)=>el.setAttribute('aria-label',text);
 function movieText(){
  const film=preview?say('Voir l’extrait','Watch teaser'):say('Voir la démo','Watch reel');
  $('#play span').textContent=film;
  label(movie,preview?say('Extrait','Teaser'):'Showreel');
- $('.filmhead .title').textContent='SOUPIIR  /  '+(preview?say('Extrait','Teaser'):'Showreel');
  $('#openFilm').textContent=preview?say('Ouvrir l’extrait ↗','Open teaser ↗'):say('Ouvrir sur Vimeo ↗','Open on Vimeo ↗');
  $('#unmute span').textContent=soundHelp.hasAttribute('data-play')?say('Lire avec le son','Play with sound'):say('Activer le son','Enable sound');
  label($('#stop'),say('Fermer la vidéo','Close film'));
- $('.filmfoot a').textContent=$('#end a').textContent=say('Visiter le site ↗','Visit the site ↗');
+ $('#end a').textContent=say('Visiter le site ↗','Visit the site ↗');
  $('.last .reset').textContent=say('Bonne année 2027.','Happy 2027.');
  $('.last h2').textContent=say('On respire.','Room to breathe.');
  $('#encore').textContent=say('Jouer aux dix scènes','Play all ten scenes');
@@ -67,7 +67,6 @@ function micCopy(){
   missing:say('Aucun micro détecté.','No microphone found.'),
   unsupported:say('Ouvrez ce lien dans votre navigateur.','Open this link in your browser.'),
   silent:say('Aucun signal. Vérifiez le micro.','No signal. Check the mic.'),
-  idle:say('Micro coupé après deux minutes.','Mic off after two minutes.'),
   disconnected:say('Micro déconnecté.','Mic disconnected.'),
   busy:say('Micro déjà utilisé.','Microphone busy.'),
   noanswer:say('Délai dépassé. Réessayez.','Timed out. Try again.'),
@@ -80,13 +79,16 @@ function micCopy(){
  $('#settings').textContent=say('Réglages ↗','Mic settings ↗');
  $('#sources span').textContent=say('Changer de micro ▾','Switch mic ▾');
  label(choice,say('Choix du micro','Choose microphone'));
- $('#micLabel').textContent=live?say('Micro activé','Mic on'):on?say('Annuler','Cancel'):say('Activer le micro','Enable mic');
+ $('#micLabel').textContent=live?say('Micro activé','Mic on'):micMode==='prep'?say('Réglage…','Calibrating…'):on?say('Annuler','Cancel'):say('Activer le micro','Enable mic');
  label(mic,live?say('Micro activé. Couper le micro','Mic on. Turn mic off'):on?say('Annuler','Cancel'):say('Activer le micro','Enable mic'));
  mic.setAttribute('aria-pressed',String(live));
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  card.dataset.micState=micMode;
+ picture.setAttribute('aria-disabled',String(on||mode!=='ready'));
+ label(picture,on?nameOf(scene):nameOf(scene)+' — '+say('Passer en 2027 sans micro','Enter 2027 without a mic'));
  $('#prompt').textContent=game?say('Jouer sans micro','Play without mic'):say('ou sans micro','or skip the mic');
  const heading=mode==='flight'?(wished?say('Bonne année 2027.','Happy 2027.'):''):
+   micMode==='prep'?say('Un instant…','One moment…'):
    live?say('Soufflez doucement.','Breathe out gently.'):
    game?say('Encore un soupir ?','One more sigh?'):say('À un soupir de 2027.','One sigh to go.');
  if($('#cue').textContent!==heading)$('#cue').textContent=heading
@@ -96,7 +98,6 @@ function labels(){
  document.title=say('À un soupir de 2027 — SOUPIIR','One sigh to go — SOUPIIR 2027');
  label($('#langs'),say('Langue','Language'));
  for(const code of languages)$('#'+code).setAttribute('aria-pressed',String(lang===code));
- label(picture,nameOf(scene)+' — '+say('Passer en 2027 sans micro','Enter 2027 without a mic'));
  label($('#prev'),say('Scène précédente','Previous scene'));label($('#next'),say('Scène suivante','Next scene'));
  label($('#catalog'),say('Choisir une scène','Pick a scene'));
  $('#position').textContent=num(scene)+' / 10';$('#shot').textContent=nameOf(scene);
@@ -145,6 +146,8 @@ const meterScale=[.32,.68,.85,1,.77,.53,.27];
 const input=microphone({
  state(v,reason){
   micMode=v;
+  if(v==='prep'||v==='listening')micWanted=true;
+  if(reason)micWanted=false;
   if(reason==='suspended'&&audio){
    audio.close().catch(()=>{});audio=null
   }
@@ -165,11 +168,20 @@ const input=microphone({
  },
  nudge(){if(!notice&&mode==='ready')note('weak',2300)},
  signal(ok){if(!ok)note('silent');else if(notice==='silent')note('')},
- canListen:()=>mode==='ready'&&!card.hidden&&!gallery.open&&!help.open,
+ canListen:()=>!document.hidden&&mode==='ready'&&!card.hidden&&!gallery.open&&!help.open,
  fire:()=>trigger(true)
 });
 function listen(){if(mode!=='ready'||card.hidden)return;input.listen(enableAudio(),lastDevice);if(!game)primeMovie()}
-mic.onclick=()=>{if(input.active)input.close();else listen()};
+// Remember the choice only within this visit. Release the hardware during
+// the film and when hidden, then re-open it when the card becomes active.
+function restoreMic(){
+ if(micWanted&&!input.active&&!document.hidden&&!card.hidden&&mode==='ready')listen()
+}
+function turnOff(){micWanted=false;input.close()}
+mic.onclick=e=>{
+ e.stopPropagation();ignoreTapUntil=performance.now()+500;
+ if(input.active)turnOff();else listen()
+};
 choice.onchange=()=>{lastDevice=choice.value;input.close();listen()};
 $('#settings').onclick=()=>{
  const app=/Instagram|FBAN|FBAV|GSA\/|; wv\)|WhatsApp|Snapchat|LinkedIn/.test(navigator.userAgent)||window.top!==window;
@@ -258,7 +270,7 @@ function showScene(index){
  };
  picture.classList.remove('fresh');picture.replaceChildren(idle,still,take);void picture.offsetWidth;picture.classList.add('fresh');
  foley=fetch(path+'.mp3',{credentials:'same-origin'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
- labels();if(game&&input.active)input.rearm();resumeLoop()
+ labels();if(input.active)input.rearm();else restoreMic();resumeLoop()
 }
 function trigger(actual=false){
  if(mode!=='ready'||card.hidden||gallery.open||help.open||document.hidden)return false;
@@ -314,7 +326,7 @@ function goTo(i){
 }
 function openGallery(){
  if(mode!=='ready'||gallery.open)return;
- idle.pause();if(input.active)input.close();
+ idle.pause();
  if(embed&&player&&movie.hidden){screenBox.replaceChildren();player=null;playerReady=false}
  $('#tiles').replaceChildren(...all.map(i=>{
   const button=document.createElement('button'),fig=document.createElement('figure'),img=new Image(),id=document.createElement('span');
@@ -328,19 +340,20 @@ function openGallery(){
  $('#progress').textContent=String(completed.size).padStart(2,'0')+' / 10';
  gallery.showModal()
 }
-gallery.onclose=()=>{if(!gallery.open){$('#tiles').replaceChildren();resumeLoop()}};
+gallery.onclose=()=>{if(!gallery.open){$('#tiles').replaceChildren();if(input.active)input.rearm();resumeLoop()}};
 $('#dismissGallery').onclick=()=>gallery.close();
 $('#shuffle').onclick=()=>goTo(roll(all.filter(i=>i!==scene)));
 $('#catalog').onclick=openGallery;$('#prev').onclick=()=>goTo(scene-1);$('#next').onclick=()=>goTo(scene+1);
 $('#more').onclick=()=>{
  if(!game){openGallery();return}
- input.close();game=false;picture.style.visibility='';showScene(first)
+ game=false;picture.style.visibility='';showScene(first)
 };
 $('#encore').onclick=()=>{goBack();openGallery()};
-$('#sigh').onclick=()=>trigger(false);
-picture.onclick=e=>{if(e.detail&&staleTap)return;trigger(false)};
+$('#sigh').onclick=()=>{if(!['prep','request'].includes(micMode))trigger(false)};
+function tapEnabled(){return !input.active&&!staleTap&&performance.now()>=ignoreTapUntil}
+picture.onclick=()=>{if(tapEnabled())trigger(false)};
 card.addEventListener('click',e=>{
- if(e.target.closest('button,a,select,label,nav,#guidance')||staleTap)return;
+ if(e.target.closest('button,a,select,label,nav,#guidance')||!tapEnabled())return;
  trigger(false)
 });
 let origin=null;
@@ -352,10 +365,10 @@ picture.addEventListener('pointerup',e=>{
  if(Math.abs(x)>46&&Math.abs(x)>Math.abs(y)*1.3){staleTap=true;setTimeout(()=>staleTap=false,380);goTo(scene+(x<0?1:-1))}
 });
 window.addEventListener('keydown',e=>{
- if(card.hidden||gallery.open||help.open||e.altKey||e.ctrlKey||e.metaKey||e.target===choice)return;
- if(e.key==='Escape'){if(input.active)input.close();else if(game)$('#more').click()}
+ if(e.defaultPrevented||card.hidden||gallery.open||help.open||e.altKey||e.ctrlKey||e.metaKey||e.target===choice)return;
+ if(e.key==='Escape'){if(input.active)turnOff();else if(game)$('#more').click()}
  if(game&&mode==='ready'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();goTo(scene+(e.key==='ArrowRight'?1:-1))}
- if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();trigger(false)}
+ if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();if(tapEnabled())trigger(false)}
 });
 function suspend(){
  if(input.active)input.close();
@@ -364,7 +377,7 @@ function suspend(){
 document.addEventListener('visibilitychange',()=>{
  if(card.hidden)return;
  if(document.hidden){suspend();return}
- if(mode==='ready')resumeLoop();
+ if(mode==='ready'){resumeLoop();restoreMic()}
  else if(take.ended||take.error||picture.style.visibility==='hidden')finishScene();
  else take.play().catch(failSoft)
 });
