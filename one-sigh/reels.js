@@ -40,7 +40,7 @@ const mic=$('#mic'),choice=$('#inputChoice'),bars=[...document.querySelectorAll(
 const completed=new Set(read('seen').split(',').filter(Boolean).map(Number).filter(i=>all.includes(i)));
 const mark=[1.29,1.22,.71,2.1,2.22,1.45,1.98,1.65,1.93,.62];
 let holdTimer,cutTimer,offlineTimer,tickTimer,afterTap=0;
-let idle,take,still,wished=false,serial=0,audio=null,sfx=null,muted=false;
+let bufferedURL,preloadRequest,idle,take,still,wished=false,serial=0,audio=null,sfx=null,muted=false;
 let micMode='off',notice='',lastDevice='',quietTimer=0,staleTap=false;
 const label=(el,text)=>el.setAttribute('aria-label',text);
 function movieText(){
@@ -183,6 +183,8 @@ for(const d of [gallery,help])d.onclick=e=>{if(e.target===d)d.close()};
 // Separate native loops keep 2027 out of sight even when timers are throttled.
 function stopTimers(){[holdTimer,cutTimer,offlineTimer,tickTimer].forEach(clearTimeout)}
 function detachFootage(){
+ preloadRequest?.abort();preloadRequest=null;
+ if(bufferedURL){URL.revokeObjectURL(bufferedURL);bufferedURL=null}
  for(const v of [idle,take]){
   if(!v)continue;
   v.onended=v.onplaying=v.onerror=v.ontimeupdate=null;
@@ -197,10 +199,10 @@ function counter(s){
  if(clock.textContent===s)return;
  clock.textContent=s;clock.classList.remove('tick');void clock.offsetWidth;clock.classList.add('tick')
 }
-function video(src,previous){
+function video(src,previous,defer=false){
  const v=previous||document.createElement('video');v.muted=v.defaultMuted=true;v.playsInline=true;
  v.setAttribute('muted','');v.setAttribute('playsinline','');
- v.preload='auto';v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;v.src=src;return v
+ v.preload=defer?'none':'auto';v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;v.src=src;return v
 }
 function resumeLoop(){
  if(mode==='ready'&&!card.hidden&&!document.hidden&&!reduced.matches&&!gallery.open)idle.play().catch(()=>{})
@@ -221,7 +223,17 @@ function showScene(index){
  const path='takes/'+num(scene);
  still=new Image();still.alt='';still.fetchPriority='high';still.src=path+'.webp';
  idle=video(path+'-loop.mp4',idle);idle.loop=true;
- take=video(path+'.mp4',take);take.className='action';
+ take=video(path+'.mp4',take,game);take.className='action';
+ // In the game the same decoder switches clips often. Buffer one complete
+ // release locally so a stalled range request cannot interrupt the reveal.
+ if(game&&window.AbortController&&URL.createObjectURL){
+  preloadRequest=new AbortController();
+  fetch(path+'.mp4',{signal:preloadRequest.signal}).then(r=>r.ok?r.blob():null).then(file=>{
+   if(!file?.size||rev!==serial||mode!=='ready')return;
+   bufferedURL=URL.createObjectURL(file);
+   take.src=bufferedURL;take.preload='auto'
+  }).catch(()=>{}) // A tap can still start the regular URL.
+ }
  idle.onplaying=()=>{if(serial===rev)still.style.visibility='hidden'};
  take.onplaying=()=>{
   if(serial!==rev||mode!=='flight'||take.classList.contains('playing'))return;
@@ -233,7 +245,13 @@ function showScene(index){
  };
  take.ontimeupdate=()=>{if(serial===rev&&mode==='flight'&&take.currentTime>=mark[scene])wish()};
  take.onended=()=>{if(rev===serial)finishScene()};
- take.onerror=()=>{if(rev===serial&&mode==='flight')failSoft()};
+ take.onerror=()=>{
+  if(rev!==serial)return;
+  if(bufferedURL){
+   URL.revokeObjectURL(bufferedURL);bufferedURL=null;take.src=path+'.mp4';
+   if(mode==='flight')take.play().catch(()=>{if(rev===serial)failSoft()})
+  }else if(mode==='flight')failSoft()
+ };
  picture.classList.remove('fresh');picture.replaceChildren(idle,still,take);void picture.offsetWidth;picture.classList.add('fresh');
  foley=fetch(path+'.mp3',{credentials:'same-origin'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
  labels();resumeLoop()
@@ -241,6 +259,7 @@ function showScene(index){
 function trigger(actual=false){
  if(mode!=='ready'||card.hidden||gallery.open||help.open||document.hidden)return false;
  const rev=serial;
+ if(game&&!bufferedURL)preloadRequest?.abort();
  start=performance.now();mode='flight';card.dataset.phase=mode;
  picture.setAttribute('aria-disabled','true');$('#console').inert=true;$('#langs').inert=true;
  clearTimeout(tickTimer);
@@ -296,7 +315,7 @@ function openGallery(){
  if(embed&&player&&movie.hidden){screenBox.replaceChildren();player=null;playerReady=false}
  $('#tiles').replaceChildren(...all.map(i=>{
   const button=document.createElement('button'),fig=document.createElement('figure'),img=new Image(),id=document.createElement('span');
-  img.alt='';img.src='takes/'+num(i)+'.webp';fig.append(img);
+  img.alt='';img.src='takes/thumb/'+num(i)+'.webp';fig.append(img);
   id.textContent=num(i);id.className='num';
   button.append(fig,id,document.createTextNode(nameOf(i)));
   button.classList.toggle('done',completed.has(i));button.classList.toggle('current',game&&scene===i);
@@ -306,7 +325,7 @@ function openGallery(){
  $('#progress').textContent=String(completed.size).padStart(2,'0')+' / 10';
  gallery.showModal()
 }
-gallery.onclose=resumeLoop;
+gallery.onclose=()=>{if(!gallery.open){$('#tiles').replaceChildren();resumeLoop()}};
 $('#dismissGallery').onclick=()=>gallery.close();
 $('#shuffle').onclick=()=>goTo(roll(all.filter(i=>i!==scene)));
 $('#catalog').onclick=openGallery;$('#prev').onclick=()=>goTo(scene-1);$('#next').onclick=()=>goTo(scene+1);
