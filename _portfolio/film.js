@@ -70,54 +70,20 @@ function preview(node,delay=700){
 function gestures(node,change,signal){
   let start;
   node.addEventListener('touchstart',e=>{
-    start=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;
+    start=e.touches.length===1&&!e.target.closest('input')?[e.touches[0].clientX,e.touches[0].clientY]:null;
   },{passive:true,signal});
   node.addEventListener('touchend',e=>{
     if(!start)return;
     const x=e.changedTouches[0].clientX-start[0],y=e.changedTouches[0].clientY-start[1];
-    if(Math.abs(x)>34&&Math.abs(x)>Math.abs(y)*1.35)change(x>0?-1:1);
+    if(Math.abs(x)>34&&Math.abs(x)>Math.abs(y)*1.35){
+      if(e.cancelable)e.preventDefault();
+      change(x>0?-1:1);
+    }
     start=null;
-  },{passive:true,signal});
-}
-function dive(signal){
-  if(quiet())return;
-  const spread=$('.spread'),lock=$('.lock'),band=$('.triptych'),area=$('.dive'),canvas=$('canvas',lock);
-  const ctx=canvas.getContext('2d'),frames=Array(68),portrait=matchMedia('(max-aspect-ratio: 1/1)');
-  let last=-1,frame=0,inside=false;
-  function load(n){
-    if(n<0||n>=frames.length||frames[n])return;
-    const im=new Image();
-    frames[n]=im;
-    im.onload=update;
-    im.src='/v55/frames/'+String(n+1).padStart(3,'0')+'.webp';
-  }
-  function draw(){
-    frame=0;
-    if(!inside||signal.aborted)return;
-    const block=portrait.matches?band:lock;
-    const box=(portrait.matches?spread:area).getBoundingClientRect();
-    const length=box.height-block.offsetHeight;
-    if(length<1)return;
-    const amount=(parseFloat(getComputedStyle(block).top)-box.top)/length;
-    const i=Math.round(67*Math.max(0,Math.min(1,amount)));
-    load(i);
-    for(let k=1;k<=10;k++){load(i+k);load(i-k)}
-    if(frames[i]?.naturalWidth&&i!==last){ctx.drawImage(frames[i],0,0,640,360);last=i}
-  }
-  function update(){if(inside&&!signal.aborted&&!frame)frame=requestAnimationFrame(draw)}
-  const observer=new IntersectionObserver(entries=>{
-    inside=entries[0].isIntersecting;
-    if(inside)update();
-  },{rootMargin:'90% 0px'});
-  observer.observe(spread);
-  addEventListener('scroll',update,{passive:true,signal});
-  addEventListener('resize',update,{signal});
-  signal.addEventListener('abort',()=>{
-    observer.disconnect();cancelAnimationFrame(frame);frames.forEach(f=>f.onload=null);frames.length=0;
-  });
+  },{passive:false,signal});
 }
 function playerSrc(m){
-  const q=new URLSearchParams({autoplay:'1',title:'0',byline:'0',portrait:'0',dnt:'1',playsinline:'1',autopause:'1',controls:'1'});
+  const q=new URLSearchParams({autoplay:'1',title:'0',byline:'0',portrait:'0',dnt:'1',playsinline:'1',autopause:'1',controls:'1',transparent:'0'});
   if(m.h)q.set('h',m.h);
   return 'https://player.vimeo.com/video/'+(m.embedId||m.id)+'?'+q;
 }
@@ -130,11 +96,20 @@ function display(m){
 }
 let group=[],position=0,parentProject,seriesName;
 const panel=$('#screen');
+let returnTo=null;
+function pauseStage(){
+ for(const v of $$('video,audio',stage))v.pause();
+}
 function present(items,at,label,p){
   stopPreview();
   group=items;position=at;seriesName=label;parentProject=p;
   if(p&&items[at]!==p.main)audience.hit('extras',p.url);
-  if(!viewer.open)viewer.showModal();
+  if(!viewer.open){
+    returnTo=document.activeElement;
+    pauseStage();
+    viewer.showModal();
+    $('[data-close]',viewer).focus({preventScroll:true});
+  }
   showMedia(0);
 }
 function showMedia(step){
@@ -143,7 +118,10 @@ function showMedia(step){
   const m=group[position];
   const title=group.length===1&&parentProject&&parentProject.main===m?parentProject.title:(m.title||seriesName);
   $('#label').textContent=title;
+  panel.style.setProperty('--film-r',Number(m.r)||16/9);
   panel.innerHTML=display(m);
+  const local=$('video',panel);
+  if(local&&m.silent)local.loop=true;
   const frame=$('iframe',panel);
   if(frame&&window.Vimeo?.Player&&parentProject){
     try{
@@ -151,24 +129,41 @@ function showMedia(step){
       audience.film(sdk,m!==parentProject.main,()=>frame.isConnected,parentProject.url);
     }catch{}
   }
+  panel.classList.toggle('portraitPrint',(parentProject?.n===9&&!m.id)||m.project==='balencaiga');
   panel.classList.toggle('still',!(m.id||m.mp4||m.music));
   const controls=$('#controls'),was=controls.contains(document.activeElement)?document.activeElement?.dataset?.step:null;
-  const fallback=parentProject?'<button class="shareMedia" data-share>Share</button>':'';
+  const fallback=m.project?`<a href="/work/${esc(m.project)}/">View project ↗</a>`:parentProject?'<button class="shareMedia" data-share>Share</button>':'';
   controls.innerHTML=group.length>1?`<button data-step="-1">Previous</button><div class="status">${position+1} / ${group.length} ${fallback}</div><button data-step="1">Next</button>`:`<span></span>${fallback}<span></span>`;
-  if(was)$(`[data-step="${was}"]`,controls)?.focus();
+  if(was)$(`[data-step="${was}"]`,controls)?.focus({preventScroll:true});
   const element=panel.firstElementChild;
   if(m.mp4||m.music)($('video,audio',panel)).addEventListener('error',()=>{
     if(element.isConnected)panel.innerHTML=image(m.src,title,'eager');
   },{once:true});
 }
-viewer.addEventListener('close',()=>{panel.replaceChildren();group=[];parentProject=null});
+viewer.addEventListener('close',()=>{
+ if(viewer.open)return;
+ panel.replaceChildren();group=[];parentProject=null;
+ if(returnTo?.isConnected)returnTo.focus({preventScroll:true});
+ returnTo=null;
+});
 viewer.addEventListener('keydown',e=>{
   if(e.target.matches('input,video,audio,iframe'))return;
   if(e.key==='ArrowRight')showMedia(1);
   if(e.key==='ArrowLeft')showMedia(-1);
 });
-panel.addEventListener('click',()=>{if(panel.classList.contains('still'))showMedia(1)});
-gestures(panel,step=>{if(panel.classList.contains('still'))showMedia(step)});
+panel.addEventListener('click',e=>{if(e.target===panel)viewer.close()});
+let touchOrigin;
+panel.addEventListener('touchstart',e=>{
+ touchOrigin=e.touches.length===1&&(!window.visualViewport||visualViewport.scale<=1)&&!e.target.closest('audio,video,input')?
+  [e.touches[0].clientX,e.touches[0].clientY]:null;
+},{passive:true});
+panel.addEventListener('touchend',e=>{
+ if(!touchOrigin||!e.changedTouches.length)return;
+ const x=e.changedTouches[0].clientX-touchOrigin[0],y=e.changedTouches[0].clientY-touchOrigin[1];
+ touchOrigin=null;
+ if(y>70&&y>Math.abs(x)*1.5)viewer.close();
+ else if(group.length>1&&Math.abs(x)>46&&Math.abs(x)>Math.abs(y)*1.4)showMedia(x<0?1:-1);
+},{passive:true});
 function signature(){
   const logo=$('.brand'),video=$('video',logo);
   video.onplaying=()=>logo.classList.add('writing');
@@ -224,7 +219,7 @@ function hero(active){
     const p=getProject(n);
     const [title,subtitle,spine]=({
       6:['Bleu Mort','Short film','Bleu Mort'],
-      0:['QoQa','Otty','QoQa']
+      0:['QoQa — Otty','Ads','QoQa']
     })[n]||[esc(p.title),cats[p.cat],esc(p.title)];
     return `<article class="cut${open?' open':''}" style="--pos:${focal[n]||"50%"}" data-i="${i}" data-preview="${n}">
       ${image(pic(p),subjects[n],'eager',open?'fetchpriority="high"':'')}
@@ -240,9 +235,9 @@ function hero(active){
 const mobileOrder=[5,4,1,0,3,6,9,13,7,8,10,12];
 const mobileEdit=[...portfolioInfo.selected].sort((a,b)=>mobileOrder.indexOf(a.n)-mobileOrder.indexOf(b.n));
 const shortNames={0:'QoQa — Otty',3:'DJ Snake × Don Toliver',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue'};
-const briefNames={0:'QoQa',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted',12:'Drake',7:'Pippin'};
+const briefNames={0:'QoQa — Otty',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted',12:'Drake',7:'Pippin'};
 function teaserPicture(priority){
-  return `<div class="picture">${image('/showreel/one-more-cover.webp?v=loop2','One More',priority?'eager':'lazy',priority?'fetchpriority="high"':'')}<video class="motion" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video></div>`;
+  return `<div class="picture">${image('/showreel/one-more-cover.webp?v=cut24','One More',priority?'eager':'lazy',priority?'fetchpriority="high"':'')}<video class="motion" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video></div>`;
 }
 function swan(slide=false){
   return `<article class="${slide?'slide':'tile'} teaser" data-preview="one" aria-label="One More — Showreel, coming soon">
@@ -253,8 +248,8 @@ function swan(slide=false){
 function mobileHero(slot){
   const frames=featured.map(n=>{
     if(n===null)return swan(true);
-    const p=getProject(n),title=n===0?'QoQa':p.title;
-    const label=n===0?'Otty':'Short film';
+    const p=getProject(n),title=p.title;
+    const label=n===0?'Ads':'Short film';
     return `<article class="slide" data-preview="${p.n}">
       <div class="picture">${image(pic(p),subjects[n],'eager')}</div>
       <a href="${href(p)}" class="slideTitle" aria-label="Explore ${esc(p.title)}">
@@ -310,16 +305,46 @@ function sample(p){
 function indexPage(state){
   return `<h1 class="sr">Project index</h1>${filters(state.filter,true)}<div id="results">${indexBody(state.filter)}</div>${footer()}`;
 }
-const research = BOOK.flatMap((s,group)=>s.items.map((m,i)=>({...m,group,title:s.name,number:i+1})));
-const initialBook=Array.from({length:Math.max(...BOOK.map(s=>s.items.length))},(_,j)=>research.map((m,i)=>m.number===j+1?i:null).filter(n=>n!==null)).flat();
-function wall(order){
-  return order.map((k,i)=>{
-    const m=research[k];
-    return `<button class="folio" data-book="${i}" aria-label="View ${esc(m.title)} ${m.number}">${image(m.src,m.title,i<6?'eager':'lazy')}${m.mp4?'<span class="mini">'+play+'</span>':''}<span class="paper">${esc(m.title)}</span></button>`;
-  }).join('');
+const sketches=portfolioInfo.sketchbook;
+const research=sketches.flatMap((s,group)=>s.items.map((m,i)=>({...m,group,title:s.name,project:s.project,number:i+1})));
+const bookOrder=Array.from({length:Math.max(...sketches.map(s=>s.items.length))},(_,j)=>research.map((m,i)=>m.number===j+1?i:null).filter(n=>n!==null)).flat();
+// Keep tall photographs in pairs so a narrow print never occupies a full
+// row on its own. The viewer follows the same sequence as the wall.
+function pairPages(order){
+ const a=order.slice();
+ for(let i=0;i<a.length;i++){
+   if((research[a[i]].r||1)>1.3)continue;
+   const j=a.findIndex((k,n)=>n>i&&(research[k].r||1)<=1.3);
+   if(j>0){a.splice(i+1,0,a.splice(j,1)[0]);i++}
+ }
+ return a;
 }
+const initialBook=pairPages(bookOrder);
+const pocket=matchMedia('(max-width:700px)');
+function wall(order){
+ let ratio=0,row='',html='',columns=0;
+ const target=pocket.matches?1.66:3.85;
+ function finish(){
+   if(row)html+=`<div class="bookRow" style="--row:${ratio}">${row}</div>`;
+   ratio=0;row='';columns=0;
+ }
+ order.forEach((k,i)=>{
+   const m=research[k],r=m.r||1;
+   if(ratio&&(pocket.matches?(r>1.3||ratio>1.3||columns===2):ratio+r/2>target))finish();
+   row+=`<button class="folio" style="flex:${r} 1 0%" data-book="${i}" aria-label="View ${esc(m.title)} ${m.number}">${image(m.src,m.title,i<4?'eager':'lazy')}${m.mp4?'<span class="mini">'+play+'</span>':''}<span class="paper">${esc(m.title)}</span></button>`;
+   ratio+=r;columns++;
+ });
+ finish();
+ return html;
+}
+pocket.addEventListener('change',()=>{
+ if(!$('.wall'))return;
+ const mark=$$('.folio').find(f=>f.getBoundingClientRect().bottom>innerHeight*.35)?.dataset.book;
+ $('.wall').innerHTML=wall(view.order);
+ if(scrollY>250&&mark)$(`[data-book="${mark}"]`)?.scrollIntoView({block:'center'});
+});
 function sketchbook(state){
-  return `<section class="book"><header class="spreadTitle"><h1>Sketchbook</h1>
+  return `<section class="book"><header class="spreadTitle"><h1>Sketchbook<sup>${research.length}</sup></h1>
     <button id="shuffle"><svg viewBox="0 0 28 28" stroke="currentColor" stroke-width="1.5" width="23" height="23" fill="none" aria-hidden="true"><path d="M4 3h16v16H4z" transform="rotate(-17 12 11)" fill="#090909"/><path d="M8 8h16v16H8z" transform="rotate(9 16 16)" fill="#090909"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg>Shuffle</button></header>
     <div class="wall">${wall(state.order)}</div></section>${footer()}`;
 }
@@ -328,7 +353,7 @@ function studio(){
     <video src="grey.mp4" poster="grey.webp" preload="none" muted playsinline loop aria-hidden="true"></video>
     <div class="manifest"><p>${esc(STUDIO[0])}</p>${CONTACT}</div>
     <div class="prose">${STUDIO.slice(1).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>
-  </article><a class="booklink" href="/sketchbook/"><span>Sketchbook</span><div>${[0,2,4,6].map(i=>image(BOOK[i].items[0].src)).join('')}</div></a>`;
+  </article><a class="booklink" href="/sketchbook/"><span>Sketchbook</span><div>${[0,2,3,4].map(i=>image(sketches[i].items[0].src)).join('')}</div></a>`;
 }
 
 // Project spreads
@@ -349,18 +374,305 @@ function chapter(p,s,opts={}){
         ${m.title&&(action||opts.titles)?`<span class="caption"><span>${esc(m.title)}</span><small>${time(m.s)}</small></span>`:''}</button>`;
     }).join('')}</div></section>`;
 }
-function allChapters(p){return p.sections.map((_,i)=>chapter(p,i)).join('')}
-function bleu(p){
-  const frame=(set,at)=>`<button data-set="${set}" data-at="${at}" aria-label="View Bleu Mort sequence">${image(p.sections[set].items[at].src)}</button>`;
-  return `<div class="spread"><div class="triptych">
-    <div class="pair">${frame(0,1)}${frame(0,2)}</div>
-    <div class="dive"><div class="lock">${image('/v55/frames/033.webp','A circle of dancers at the waterline')}
-      <canvas width="640" height="360" aria-hidden="true"></canvas></div></div>
-    <div class="pair">${frame(1,4)}${frame(1,1)}</div>
-  </div></div>
-  <div class="whale">${frame(1,7)}</div>
-  <details><summary>All sequences <sup>16</sup></summary>${allChapters(p)}</details>`;
+// A cut is addressed by its original position, even when the edit groups
+// material from several chapters. No new history entry for an insert.
+const num=i=>String(i).padStart(2,'0');
+const expandIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>';
+const pauseIcon='<svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M11 9h4v16h-4zM19 9h4v16h-4z"/></svg>';
+const arrows=()=>[-1,1].map(n=>`<button data-turn="${n}" aria-label="${n===1?'Next':'Previous'}"><svg aria-hidden="true" viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 11h27M20 2l9 9-9 9"/></svg></button>`).join('');
+function refs(p,sets=p.sections.map((_,s)=>s)){
+ return sets.flatMap(s=>p.sections[s].items.map((m,i)=>({s,i,m})));
 }
+function frameButton({m,s,i},label){
+ return `<button type="button" class="plate" data-set="${s}" data-at="${i}" aria-label="${m.id?'Play':'View'} ${esc(m.title||label)}">${image(m.src,m.title||label)}${m.id?'<span class="mini">'+play+'</span>':''}</button>`;
+}
+function inlineClip({s,i,m},label,compact=false){
+ return `<div class="inlineClip${compact?' smallClip':''}" style="--r:${m.r};--px:${m.natural||m.w||640}px" data-source="${esc(m.mp4)}">
+   <button class="toggleClip" aria-label="Play ${esc(label)}">${image(m.src,label)}
+    <video muted playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
+    <span class="clipMark">${play}</span>
+   </button>
+   <button class="expandClip" aria-label="Expand ${esc(label)}" data-set="${s}" data-at="${i}">${expandIcon}</button>
+  </div>`;
+}
+function atlas(p,series,title,cols){
+ if(!series.length)return '';
+ const size=cols||Math.min(series.length,series[0].m.r<1.1?(series.length%5===0?5:series.length%3===0&&series.length<=9?3:4):(series.length%3===0?3:2));
+ return `<section class="chapter atlas ${series[0].m.r<1.1?'upright':''}" style="--size:${size}">
+  <h2>${esc(title)}</h2><div class="atlasGrid">${series.map((ref,k)=>{
+   const {m}=ref,name=title+' '+num(k+1);
+   return m.mp4?inlineClip(ref,name,true):`<div class="mount" style="--r:${m.r}">${frameButton(ref,name)}</div>`;
+  }).join('')}</div></section>`;
+}
+function listening(p,i){
+ const m=p.sections[i].items[0];
+ return `<section class="chapter listening"><div>${frameButton({s:i,i:0,m},m.title)}</div>
+ <div><small>Original soundtrack</small><h2>${esc(m.title)}</h2>
+ <audio controls preload="metadata" aria-label="${esc(m.title)}" src="${esc(m.music)}"></audio>${portfolioInfo.sound(p)}</div></section>`;
+}
+function reelEdit(p,series,title,{scrub=false,lead=null}={}){
+ const first=lead||series[0].m;
+ return `<section class="chapter editor ${scrub?'dive':''}" data-reel="${esc(series.map(r=>r.s+'-'+r.i).join(','))}" style="--r:${first.r}">
+   <div class="plateHeader"><h2>${esc(title)}</h2><div><span class="readout">01 / ${num(series.length)}</span>${arrows()}</div></div>
+   <div class="projector">
+    ${inlineClip({...series[0],m:first},title)}
+    <div class="playhead"><input type="range" min="0" max="1000" value="0" aria-label="Scrub through the shot"></div>
+   </div>
+   <div class="frames" aria-label="Choose a shot">${series.map(({m,s,i},k)=>`<button data-shot="${k}" data-chapter="${s}" aria-label="Shot ${k+1}" aria-pressed="${!k}">${image(m.src)}</button>`).join('')}</div>
+  </section>`;
+}
+function bleu(p){
+ const shots=refs(p);
+ // The long takes are preserved in order beneath a separate full-resolution
+ // prologue. A visitor can stop at an exact frame without scroll capture.
+ return `<div class="spread">${reelEdit(p,[{s:0,i:0,m:shots[0].m}],'At the waterline',{scrub:true,lead:{src:'plates/6-14.jpg',r:16/9,mp4:'preview/2/hd/6.mp4',natural:1920}})}
+ ${atlas(p,[1,2,3,4,0,5,6,7].map(i=>shots[i]),'Above',4)}
+ <section class="chapter comparison crossing"><h2><span>Surface</span><span>Underwater</span></h2>
+  <div class="wipe">${image('plates/6-88.jpg','A circle of dancers from below')}${image('plates/6-100.jpg','A circle of dancers from above')}
+   <span aria-hidden="true"></span>
+   <input type="range" min="0" max="100" value="48" aria-label="Move between the two sides of the waterline">
+  </div>
+ </section>
+ ${atlas(p,shots.slice(8),'Below',4)}</div>`;
+}
+function look(p,set,k){
+ const items=refs(p,[set]);
+ return `<div class="pairing">${frameButton(items[k*2+1],'Look '+num(k+1))}${inlineClip(items[k*2],'Movement '+num(k+1))}</div>`;
+}
+function collection(p){
+ return p.sections.map((section,set)=>{
+  const choices=refs(p,[set]).filter(({m})=>!m.mp4);
+  return `<section class="chapter collection" data-drop="${set}">
+   <div class="plateHeader"><h2>${esc(section.name)}</h2><div><span class="readout">01 / 05</span>${arrows()}</div></div>
+   <div class="looks">${look(p,set,0)}</div>
+   <div class="frames">${choices.map(({m},i)=>`<button data-shot="${i}" aria-label="Look ${i+1}" aria-pressed="${!i}">${image(m.src)}</button>`).join('')}</div>
+  </section>`;
+ }).join('');
+}
+function spreads(p){
+ return p.sections.map((g,s)=>{
+   const all=refs(p,[s]);
+   return `<section class="chapter issue" data-issue="${s}">
+    <div class="plateHeader"><h2>Issue ${num(s+1)}</h2><div><span class="readout">01 / 05</span>${arrows()}</div></div>
+    <div class="sheets">${all.filter((_,k)=>k%2===0).map((a,k)=>`<div class="pairing" ${k?'hidden':''}>${frameButton(a,'Print '+(k+1))}${frameButton(all[k*2+1],'Plate '+(k+1))}</div>`).join('')}</div>
+    <div class="frames">${all.filter((_,k)=>k%2===0).map(({m},k)=>`<button data-shot="${k}" aria-label="Spread ${k+1}" aria-pressed="${!k}">${image(m.src)}</button>`).join('')}</div>
+   </section>`;
+ }).join('');
+}
+function trackList(p,title){
+ const tracks=refs(p,[0]);
+ return `<section class="chapter tracklist"><h2>${esc(title)}</h2>${tracks.map(({s,i,m})=>`<button data-set="${s}" data-at="${i}"><small>${num(i+1)}</small>${image(m.src)}<span>${esc(m.title)}</span><small>${time(m.s)}</small>${play}</button>`).join('')}</section>`;
+}
+function summer(p){
+ // The two old contact sheets repeat nineteen photographs. Keep the one
+ // outtake that did not feature in the original thematic selection.
+ const edit=refs(p,[0,1,2,3,4]),published=new Set(edit.map(x=>x.m.src));
+ const outtakes=refs(p,[5,6]).filter(a=>!published.has(a.m.src));
+ return listening(p,2)+atlas(p,refs(p,[0]),'At the box office',3)+
+  atlas(p,refs(p,[1]),'The posters',2)+atlas(p,refs(p,[3]),'The heatwave',5)+
+  atlas(p,[...refs(p,[4]),...outtakes],'Behind the scenes',4);
+}
+function extras(p){
+ const all=refs(p);
+ if(!all.length){
+  const frames=sketches.find(g=>g.project===p.url)?.items||[];
+  if(frames.length<2)return '';
+  const theme={7:'The haircut',14:'Dreamberry',16:'Signal loss',25:'In flight',29:'Petals',32:'Flies',49:'Office hours',50:'Smoke'};
+  return `<section class="chapter contactSheet"><h2>${esc(theme[p.n]||'Film stills')}</h2><div class="stills" style="--plates:${frames.length}">${frames.map((m,i)=>`<button data-grab="${i}" aria-label="View film still ${i+1}">${image(m.src,p.title+' — '+num(i+1))}</button>`).join('')}</div></section>`;
+ }
+ const filmstrips={5:'Shots',8:'Shorts',13:'Gold in motion',15:'In the corridor',18:'Her in motion',19:'Gestures',21:'Him in motion',22:'In the cracks',45:'On the shelves'};
+ if(filmstrips[p.n]){
+   if(p.n===5)return reelEdit(p,[2,4,0,1,3,5,6,7,8,9].map(i=>all[i]),filmstrips[p.n]);
+   return reelEdit(p,all,filmstrips[p.n]);
+ }
+ switch(p.n){
+  case 0:return qoqa(p);
+  case 1:return idle(p);
+  case 3:return snake(p);
+  case 4:case 20:return atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5);
+  case 6:return bleu(p);
+  case 9:return collection(p);
+  case 11:return chapter(p,0)+atlas(p,refs(p,[1]),'In the garden',4);
+  case 12:return trackList(p,'The listening session')+atlas(p,refs(p,[1,2]),'Artwork',4);
+  case 17:return trackList(p,'Alba');
+  case 26:return chapter(p,0)+p.sections.slice(1).map((g,j)=>atlas(p,refs(p,[j+1]),g.name)).join('');
+  case 27:return atlas(p,refs(p,[0]),'The shore',2)+atlas(p,refs(p,[1]),'The water',2);
+  case 28:return atlas(p,all.filter(a=>!a.m.mp4),'Fragments',3)+atlas(p,all.filter(a=>a.m.mp4),'In motion',4);
+  case 31:case 36:case 53:return chapter(p,0,{cols:p.n===53?3:2});
+  case 33:return atlas(p,refs(p,[0]),'Collection I',3)+atlas(p,refs(p,[1]),'Collection II',3);
+  case 39:return listening(p,0)+atlas(p,refs(p,[1,2]),'Stills',5);
+  case 42:return atlas(p,refs(p,[0]),'Reflections',5)+atlas(p,refs(p,[1]),'Echoes',5);
+  case 48:return spreads(p);
+  case 51:return summer(p);
+  case 55:return p.sections.slice(0,5).map((g,i)=>atlas(p,refs(p,[i]),i?g.name:'Plates',i?null:3)).join('');
+ }
+ const themes={
+  10:['Stills','In motion'],24:['Stills','Sequences'],30:['Plumage','Flight'],
+  37:['Stills','Sequences'],38:['Stills','On the floor'],44:['Forms','In motion'],46:['Stills','In motion']
+ };
+ if(themes[p.n]){
+  const [pictures,clips]=themes[p.n];
+  return atlas(p,all.filter(a=>!a.m.mp4),pictures)+atlas(p,all.filter(a=>a.m.mp4),clips);
+ }
+ const titles={23:'Windows',34:'Falling leaves',35:'Campaign stills',40:'Movements',41:'Portraits',43:'Field photographs',47:'Portraits',52:'Loops',54:'Postcards'};
+ return atlas(p,all,titles[p.n]||p.sections[0].name.split(' / ')[0]);
+}
+
+// One moving insert at a time. Avoid fetching an entire grid of MP4 files.
+function mountPlates(p,signal){
+ const watching=new Set(),ratios=new Map();
+ let active=null,preferred=null,raf=0;
+ const choose=node=>{
+   if(active&&active!==node)$('video',active)?.pause();
+   active=node;
+   if(!node)return;
+   const v=$('video',node);
+   if(!v.paused||node.dataset.pending)return;
+   if(!v.getAttribute('src')){
+     v.defaultMuted=true;v.muted=true;v.playsInline=true;
+     v.src=node.dataset.source;
+   }
+   if(v.ended)v.currentTime=0;
+   node.dataset.pending='1';
+   v.play().then(()=>{if(active!==node||signal.aborted)v.pause()}).catch(()=>{
+     if(active===node&&v.paused)node.dataset.paused='1';
+   }).finally(()=>{delete node.dataset.pending});
+ };
+ function sync(){
+   raf=0;
+   if(signal.aborted)return;
+   if(document.hidden||viewer.open||contact.open||$$('audio',stage).some(a=>!a.paused)){choose(null);return}
+   if(preferred?.isConnected&&ratios.get(preferred)>.18){choose(preferred.dataset.paused?null:preferred);return}
+   preferred=null;
+   if(quiet()){choose(null);return}
+   let pick=null,best=Infinity;
+   for(const node of watching){
+    if(!node.isConnected||ratios.get(node)<.36||node.dataset.paused)continue;
+    const r=node.getBoundingClientRect();
+    const distance=Math.abs((r.y+r.height*.5)-innerHeight*.53)+Math.abs((r.x+r.width*.5)-innerWidth*.5)*.12;
+    if(distance<best){best=distance;pick=node}
+   }
+   choose(pick);
+ }
+ function tick(){if(!raf)raf=requestAnimationFrame(sync)}
+ const observer=new IntersectionObserver(events=>{
+   for(const e of events)ratios.set(e.target,e.intersectionRatio);
+   tick();
+ },{threshold:[0,.18,.36,.48,.6,.75,.9,1]});
+ function stop(node){
+   if(!node)return;
+   if(node===active)choose(null);
+   if(node===preferred)preferred=null;
+   watching.delete(node);ratios.delete(node);observer.unobserve(node);
+   const v=$('video',node);
+   v.onloadedmetadata=v.ontimeupdate=v.onended=v.onplaying=v.onpause=v.onseeked=v.onerror=null;
+   v.pause();v.removeAttribute('src');v.load();
+ }
+ function attach(node){
+   const v=$('video',node),toggle=$('.toggleClip',node),mark=$('.clipMark',node);
+   v.loop=!node.closest('.editor:not(.dive)');
+   function state(on){
+     node.classList.toggle('running',on);
+     mark.innerHTML=on?pauseIcon:play;
+     toggle.setAttribute('aria-label',(on?'Pause ':'Play ')+$('img',node).alt);
+   }
+   v.onplaying=()=>{state(true);node.classList.add('loaded')};
+   v.onpause=()=>state(false);
+   v.onerror=()=>{state(false);node.classList.remove('loaded');node.dataset.paused='1'};
+   toggle.onclick=()=>{
+     preferred=node;
+     if(!v.paused){node.dataset.paused='1';choose(null)}
+     else{delete node.dataset.paused;choose(node);audience.hit('extras',p.url)}
+   };
+   node.onpointerenter=e=>{
+     if(e.pointerType==='mouse'&&!quiet()&&!node.dataset.paused){preferred=node;tick()}
+   };
+   node.onpointerleave=()=>{if(preferred===node&&!node.dataset.paused){preferred=null;tick()}};
+   watching.add(node);observer.observe(node);
+ }
+ for(const node of $$('.inlineClip'))attach(node);
+ for(const section of $$('.editor,.collection,.issue')){
+   const strip=$('.frames',section),buttons=$$('[data-shot]',strip);
+   const deck=section.dataset.reel?.split(',').map(pair=>{
+    const [s,i]=pair.split('-').map(Number);return {s,i,m:p.sections[s].items[i]};
+   });
+   const slider=$('input',section),isDive=section.classList.contains('dive');
+   const screen=$('.looks,.projector,.sheets',section);
+   let pos=0,scrubbing=false;
+   const progress=t=>{
+     slider.style.setProperty('--pos',t*100+'%');slider.value=Math.round(t*1000);
+   };
+   function show(i,manual=true){
+     pos=(i+buttons.length)%buttons.length;
+     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===pos)));
+     $('.readout',section).textContent=num(pos+1)+' / '+num(buttons.length);
+     const b=buttons[pos];
+     const delta=b.getBoundingClientRect().left-strip.getBoundingClientRect().left+(b.offsetWidth-strip.offsetWidth)/2;
+     strip.scrollBy({left:delta,behavior:quiet()?'instant':'smooth'});
+     if(section.classList.contains('issue')){
+       $$('.pairing',section).forEach((el,k)=>el.hidden=k!==pos);return;
+     }
+     stop($('.inlineClip',section));
+     if(deck){
+       const cut=deck[pos];
+       const img=$('.inlineClip',section);
+       img.outerHTML=inlineClip(cut,'Shot '+num(pos+1));
+       progress(0);
+     }else screen.innerHTML=look(p,+section.dataset.drop,pos);
+     const node=$('.inlineClip',section);
+     attach(node);track();
+     if(manual){
+       preferred=node;
+       if(!quiet())choose(node);
+       audience.hit('extras',p.url);
+     }
+   }
+   function track(){
+    if(!slider)return;
+    const node=$('.inlineClip',section),v=$('video',node);
+    v.ontimeupdate=()=>{if(!scrubbing&&v.duration)progress(v.currentTime/v.duration)};
+    if(!isDive)v.onended=()=>{if(active===node&&!quiet()&&!signal.aborted)show(pos+1,false);else{node.dataset.paused='1';v.pause()}};
+   }
+   track();
+   if(slider){
+     slider.onpointerdown=()=>{scrubbing=true};
+     slider.onpointercancel=slider.onpointerup=slider.onblur=()=>{scrubbing=false};
+     slider.oninput=()=>{
+       const node=$('.inlineClip',section),v=$('video',node),t=slider.value/1000;
+       preferred=node;node.dataset.paused='1';choose(null);progress(t);
+       const seek=()=>{if(v.duration)v.currentTime=Math.max(0,t*(v.duration-.04))};
+       if(v.readyState)seek();
+       else{v.onloadedmetadata=seek;if(!v.getAttribute('src')){v.preload='auto';v.src=node.dataset.source}}
+       v.onseeked=()=>{if(v.readyState>=2)node.classList.add('loaded')};
+     };
+   }
+   if(isDive)continue;
+   for(const b of $$('[data-turn]',section))b.onclick=()=>show(pos+Number(b.dataset.turn));
+   buttons.forEach((b,i)=>b.onclick=()=>show(i));
+   gestures(screen,step=>show(pos+step),signal);
+   section.addEventListener('keydown',e=>{
+    if(e.target.matches('input'))return;
+    if(['ArrowRight','ArrowLeft'].includes(e.key)){
+     e.preventDefault();show(pos+(e.key==='ArrowRight'?1:-1));buttons[pos].focus({preventScroll:true});
+    }
+   },{signal});
+ }
+ for(const audio of $$('audio',stage)){
+   audio.addEventListener('play',()=>{choose(null);audience.hit('extras',p.url)},{signal});
+   audio.addEventListener('pause',tick,{signal});
+ }
+ for(const modal of [viewer,contact]){
+  modal.addEventListener('toggle',tick,{signal});
+  modal.addEventListener('close',tick,{signal});
+ }
+ document.addEventListener('visibilitychange',tick,{signal});
+ reduced.addEventListener('change',tick,{signal});
+ signal.addEventListener('abort',()=>{
+   observer.disconnect();cancelAnimationFrame(raf);
+   for(const node of watching)stop(node);
+ });
+}
+
 function snake(p){
   return `<section class="chapter comparison">
      <h2><span>On set</span><span>Final cut</span></h2>
@@ -369,7 +681,7 @@ function snake(p){
        <input type="range" min="0" max="100" value="48" aria-label="Reveal the set or the final cut">
      </div>
    </section>
-   ${chapter(p,1,{cols:5})}${chapter(p,0)}${chapter(p,2)}${chapter(p,3)}`;
+   ${atlas(p,refs(p,[1]),'Title treatments',5)}${chapter(p,0)}${atlas(p,refs(p,[2]),'From the set',2)}${chapter(p,3)}`;
 }
 const matches=[0,1,2,4,5,6,7];
 function printToFilm(n){
@@ -396,13 +708,14 @@ function idle(p){
   </section>`;
 }
 function detail(p){
-  const special=({0:qoqa,1:idle,3:snake,6:bleu})[p.n];
+
   const next=getProject(editOrder[(editOrder.indexOf(p.n)+1)%editOrder.length]);
   const feature=selectedCut||p.main;
-  const frame=selectedCut?.src||([0,1,3,6,13].includes(p.n)?p.cover:feature?.src||p.cover);
+  const frame=selectedCut?.src||portfolioInfo.poster(p);
+  const ratio=selectedCut?.r||({30:.8,41:.8,44:.8,46:.8,55:.75325})[p.n]||feature?.r||16/9;
   return `<article class="project" data-project="${p.n}">
     <div class="screening${feature&&feature.r<1?' tall':''}">
-      <button ${feature?'data-play="'+p.n+'"':'data-set="0" data-at="0"'} aria-label="${feature?'Play':'View'} ${esc(p.title)}" style="--r:${feature?.r||1.7778}">
+      <button ${feature?'data-play="'+p.n+'"':'data-set="0" data-at="0"'} aria-label="${feature?'Play':'View'} ${esc(p.title)}" style="--r:${ratio}">
         ${image(frame,p.title,'eager','fetchpriority="high"')}
         ${feature?'<span class="cue">'+play+'</span>':''}
       </button>
@@ -411,9 +724,9 @@ function detail(p){
       <div class="filmActions"><button id="share" data-share>Share</button><button data-scroll="about">${p.n===1?'Episodes':p.n===3?'On set':p.n===0?'Campaign':p.n===6?'Explore':'Project'}</button></div></div>
     <div class="intro" id="about">
       <h1>${esc(p.title).replace(' — ','<br>')}</h1>
-      <div><p>${esc(p.desc||p.title)}</p>${credits(p)}${portfolioInfo.press(p)||''}</div>
+      <div><p>${esc(p.desc||p.title)}</p>${credits(p)}${portfolioInfo.press(p)||''}${[39,51].includes(p.n)?'':portfolioInfo.sound(p)}</div>
     </div>
-    ${special?special(p):allChapters(p)}
+    ${extras(p)}
     <div class="continue">
       <a href="${href(next)}" class="next" data-preview="${next.n}">
         <div class="picture">${image(pic(next))}</div><div class="nextTitle"><small>Next project</small><span>${esc(next.title)}</span></div>
@@ -529,7 +842,7 @@ function mountTeaser(signal){
   film.defaultMuted=film.muted=true;
   // Buffer this small, silent clip once. A few decoders otherwise discard
   // queued frames when they seek over HTTP at the end of each cycle.
-  const source='/showreel/one-more-preview.mp4?v=loop2';
+  const source='/showreel/one-more-preview.mp4?v=cut24';
   let requested=false;
   function direct(){
     if(signal.aborted)return;
@@ -553,7 +866,7 @@ function mountTeaser(signal){
         // Seek as the final eased pose is presented, before the decoder drains.
         const frame=(_,info)=>{
           if(signal.aborted||film.loop)return;
-          if(!film.paused&&info.mediaTime>=film.duration-.04)film.currentTime=0;
+          if(!film.paused&&info.mediaTime>=film.duration-.048)film.currentTime=0;
           film.requestVideoFrameCallback(frame);
         };
         film.requestVideoFrameCallback(frame);
@@ -734,10 +1047,8 @@ function render(reflow=false){
   }
   if(section==='index')connectRows();
   if(section==='studio'&&!quiet())$('.studio video').play().catch(()=>{});
-  if(p?.n===6){
-    if(quiet())$('.spread').classList.add('stillSpread');else dive(signal);
-  }
-  if(p?.n===3){
+  if(p)mountPlates(p,signal);
+  if(p?.n===3||p?.n===6){
     const range=$('.wipe input');
     range.oninput=()=>range.parentElement.style.setProperty('--split',range.value+'%');
   }
@@ -748,7 +1059,9 @@ function render(reflow=false){
     const deepLink=s.get('section');
     let node;
     if(deepLink!==null&&/^\d+$/.test(deepLink)){
-      node=$('button[data-set="'+Number(deepLink)+'"]')?.closest('.chapter');
+      const n=Number(deepLink);
+      node=$(`[data-set="${n}"],[data-chapter="${n}"],[data-issue="${n}"]`)?.closest('.chapter');
+      if(!node)node=$('.chapter');
       if(node?.closest('details'))node.closest('details').open=true;
     }else if(['#about','#details'].includes(location.hash))node=$('#about');
     else if(location.hash==='#extras')node=$('.chapter,.spread');
@@ -795,7 +1108,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
   const d=b.dataset;
-  if('contact' in d){stopPreview();contact.showModal()}
+  if('contact' in d){stopPreview();if(activeProject)pauseStage();contact.showModal()}
   else if('close' in d)b.closest('dialog').close();
   else if('share' in d)shareProject(b,viewer.open?parentProject:activeProject);
   else if('step' in d)showMedia(+d.step);
@@ -804,10 +1117,27 @@ document.addEventListener('click',e=>{
     const p=getProject(+d.play);
     if(p?.main)present([p===activeProject&&selectedCut||p.main],0,p.title,p);
   }else if('set' in d){
-    const set=activeProject.sections[+d.set];present(set.items,+d.at,set.name,activeProject);
+    const set=activeProject.sections[+d.set],item=set.items[+d.at],chapter=b.closest('.chapter');
+    if(chapter?.classList.contains('dive')){
+      present([{...item,src:portfolioInfo.poster(activeProject),mp4:'preview/2/hd/6.mp4',title:'At the waterline'}],0,activeProject.title,activeProject);
+    }else if(chapter?.classList.contains('atlas')){
+      const members=$$('button[data-set]',chapter).map(button=>activeProject.sections[+button.dataset.set].items[+button.dataset.at]);
+      present(members,members.indexOf(item),$('h2',chapter).textContent,activeProject);
+    }else if(chapter?.classList.contains('collection')){
+      const members=set.items.filter(t=>!!t.mp4===!!item.mp4);
+      present(members,members.indexOf(item),set.name,activeProject);
+    }else if(chapter?.classList.contains('editor')){
+      const members=chapter.dataset.reel.split(',').map(pair=>{
+        const [i,j]=pair.split('-').map(Number);return activeProject.sections[i].items[j];
+      });
+      present(members,members.indexOf(item),activeProject.title,activeProject);
+    }else present(set.items,+d.at,set.name,activeProject);
+  }else if('grab' in d){
+    const group=sketches.find(g=>g.project===activeProject.url);
+    present(group.items,+d.grab,activeProject.title,activeProject);
   }else if('book' in d)present(view.order.map(i=>research[i]),+d.book,'Sketchbook');
   else if(b.id==='shuffle'){
-    view.order=shuffled(view.order);$('.wall').innerHTML=wall(view.order);
+    view.order=pairPages(shuffled(view.order));$('.wall').innerHTML=wall(view.order);
   }else if('pair' in d){
     for(const choice of $$('[data-pair]'))choice.setAttribute('aria-pressed',String(choice===b));
     $('.prints').innerHTML=printToFilm(+d.pair);

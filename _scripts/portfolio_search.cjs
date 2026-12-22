@@ -11,10 +11,12 @@ function portfolioSearch(works, studio, cards, book=[]) {
   const snake = 'dj-snake-don-toliver-something-wrong';
   const leoFilm = 'https://www.youtube.com/watch?v=pIwvxkCZusY';
   const references = {
+    'bekar-alba': [['Album on Spotify ↗','https://open.spotify.com/album/63jS0Pw5PqB2xXHJVvwTFl']],
     'leos-gift': [['Full film on YouTube', leoFilm]],
     [snake]: [
       ['Berlin Music Video Awards 2026 · Nominee', 'https://www.berlinmva.com/news/best-ai-2025-nominees-2/'],
-      ['Watch on YouTube', 'https://www.youtube.com/watch?v=ArCazzdOKRo']
+      ['Watch on YouTube', 'https://www.youtube.com/watch?v=ArCazzdOKRo'],
+      ['Listen on Spotify ↗','https://open.spotify.com/track/32lmc59jcCFmVTqWBu1qwM']
     ],
     qoqa: [
       ['Campaign coverage · persoenlich.com', 'https://persoenlich.com/kategorie-werbung/qoqa-schickt-die-otter-gang-ins-rennen']
@@ -100,6 +102,69 @@ function portfolioSearch(works, studio, cards, book=[]) {
     ['cambrure-le-cran','cambrure-eaux-pales'],
     ['him','her']
   ];
+  const posterFiles={"1":"folio/1.webp","3":"folio/3.webp","5":"folio/5.webp","6":"folio/6.webp","7":"folio/7.webp","8":"folio/8.webp","10":"folio/10.webp","11":"folio/11.webp","12":"folio/12.webp","13":"folio/13.webp","14":"folio/14.webp","15":"folio/15.webp","16":"folio/16.webp","17":"folio/17.webp","18":"folio/18.webp","19":"folio/19.webp","20":"folio/20.webp","21":"folio/21.webp","22":"folio/22.webp","23":"folio/23.webp","24":"folio/24.webp","25":"folio/25.webp","26":"folio/26.webp","27":"folio/27.webp","28":"folio/28.webp","29":"folio/29.webp","32":"folio/32.webp","33":"plates/33-53.jpg","35":"folio/35.webp","36":"plates/36-9.jpg","37":"folio/37.webp","38":"folio/38.webp","39":"folio/39.webp","40":"folio/40.webp","42":"folio/42.webp","43":"folio/43.webp","45":"folio/45.webp","47":"plates/47-11.jpg","49":"folio/49.webp","50":"plates/50-19.jpg","52":"folio/52.webp","53":"plates/53-40.jpg","54":"plates/54-41.jpg","9":"plates/9-2.jpg","30":"images/p42_09.avif","34":"plates/34-21.jpg","41":"images/p73_02.avif","44":"images/p47_06.avif","46":"images/p65_02.avif","48":"images/p35_01.avif","51":"images/p85_01.avif","55":"edition/cs24.avif","31":"plates/31-37.jpg","0":"preview/2/wide/0.webp","4":"plates/4-19.jpg"};
+  const poster=p=>posterFiles[p.n]||p.main?.src||p.cover;
+  const releases={
+  "lile-bleue-ete": [
+    "L’Île Bleue",
+    "https://music.apple.com/us/album/l%C3%AEle-bleue-single/1862612757"
+  ],
+  "lile-bleue-le-jardin": [
+    "L’Île Bleue",
+    "https://music.apple.com/us/album/l%C3%AEle-bleue-single/1862612757"
+  ],
+  "lile-bleue-automne": [
+    "L’Île Bleue",
+    "https://music.apple.com/us/album/l%C3%AEle-bleue-single/1862612757"
+  ],
+  "her": [
+    "Her",
+    "https://music.apple.com/us/album/her-single/1862833480"
+  ],
+  "him": [
+    "Him",
+    "https://music.apple.com/us/album/him-ep/1862611983"
+  ],
+  "spine-sigh-side": [
+    "Spine Sigh Side",
+    "https://music.apple.com/us/album/spine-sigh-side-single/1762169997"
+  ],
+  "enfants-des-lendemains": [
+    "Enfants des lendemains",
+    "https://music.apple.com/us/album/enfants-des-lendemains-original-motion-picture-soundtrack/1764545582"
+  ],
+  "again": [
+    "Again",
+    "https://music.apple.com/us/album/again-original-motion-picture-soundtrack-single/1761684280"
+  ],
+  "the-echo-of-the-sigh": [
+    "The Echo of the Sigh",
+    "https://music.apple.com/us/album/the-echo-of-the-sigh-single/1761677205"
+  ],
+  "lost-taipe-004693": [
+    "Lost Taipe #004693",
+    "https://music.apple.com/us/album/lost-taipe-004693-original-motion-picture-soundtrack/1750931993"
+  ],
+  "last-summer-in-soupiir-city": [
+    "Last Summer in Soupiir City",
+    "https://music.apple.com/us/album/last-summer-in-soupiir-city-original-motion-picture/1744150568"
+  ],
+  "endless-maze": [
+    "Endless Maze",
+    "https://music.apple.com/us/album/endless-maze-single/1764040683"
+  ],
+  "sushi-iro": [
+    "Sushi.iro",
+    "https://music.apple.com/us/album/sushi-iro-single/1792425333"
+  ]
+};
+  function sound(p){
+    const release=releases[p.url];
+    if(!release)return '';
+    const [title,url]=release;
+    const search='https://open.spotify.com/search/'+encodeURIComponent('Soupiir '+title);
+    return '<div class="soundtrack"><span>Soundtrack</span>'+outside(['Search Spotify ↗',search])+outside(['Apple Music ↗',url])+'</div>';
+  }
   function press(p) {
     const links = (references[p.url] || []).map(outside);
     const related = series.find(group => group.includes(p.url)) || [];
@@ -141,6 +206,91 @@ function portfolioSearch(works, studio, cards, book=[]) {
   function orderedWorks(category) {
     return index.filter(p=>category==='all'||p.cat===category);
   }
+  // The edit follows the public catalogue only. Negative numbers are HD frame
+  // grabs. The other numbers select stills from the project's published media.
+  const plates=[
+    [6,[0,5,11,7,1,15,12,8,2]],
+    [4,[13,12,9,7,3,14,1,8]],
+    [0,[0,-2,1,-1,17,15,21]],
+    [5,[2,1,4,7,9,8,0]],
+    [9,[2,7,12,17,4,8,1,16]],
+    [1,[-1,-3,2,-2,5]],
+    [3,[2,0,-1,11,3,6,1,-2]],
+    [7,[-1,-2,-3]],
+    [13,[7,0,3,1,6,4]],
+    [10,[5,13,9,14,7,1,0]],
+    [8,[4,0,11,12,6,2]],
+    [12,[5,7,3,0,6,15,2]],
+    [14,[-1,-3,-2]],
+    [29,[-1,-2]],
+    [50,[-2,-1]],
+    [49,[-1,-2]],
+    [11,[9,7,1,11,14,16]],
+    [15,[6,5,0,2,1]],
+    [16,[-2,-3,-1]],
+    [17,[0,9,3,5]],
+    [18,[6,0,2,4,3]],
+    [19,[4,0,3,5]],
+    [20,[8,4,1,5,0,3]],
+    [21,[3,7,2,9,8]],
+    [22,[4,1,5,0]],
+    [23,[4,3,1]],
+    [24,[6,17,13,2,9,8,11]],
+    [25,[-1,-2]],
+    [26,[0,10,3,7,1]],
+    [27,[3,1,6,16,5,11,15,19]],
+    [28,[4,0,7,10,1,13]],
+    [30,[5,19,10,3,7]],
+    [31,[-1,-2]],
+    [32,[-1,-2]],
+    [33,[2,11,6,5,1]],
+    [34,[3,0,4]],
+    [35,[1,3,4]],
+    [36,[1,0]],
+    [37,[8,17,5,0,13,2,19]],
+    [38,[3,9,8]],
+    [39,[8,1,6,7]],
+    [40,[2,1,3]],
+    [41,[6,8,4]],
+    [42,[1,3,0,6]],
+    [43,[5,4,2,7]],
+    [44,[3,4,0,9]],
+    [45,[3,6,0,5]],
+    [46,[11,0,7,5]],
+    [47,[2,10,5]],
+    [48,[15,5,7,18]],
+    [51,[6,11,9,18]],
+    [52,[2,3,8,9]],
+    [53,[-1,-3,-2]],
+    [54,[6,2,0,4]],
+    [55,[2,14,8,22,31,17,27,6,24]]
+  ];
+  const seen=new Set(),studies=[];
+  const selectedIds=new Set(plates.map(([id])=>id));
+  for(const [id,picks] of [...works.filter(p=>!selectedIds.has(p.n)).map(p=>[p.n,[]]),...plates]){
+    const p=byNumber.get(id);
+    if(!p)continue;
+    const pool=p.sections.flatMap(section=>section.items);
+    const items=[];
+    for(const n of picks){
+      const m=n<0?{src:'sketchbook/stills/'+id+'-'+(-n)+'.webp',r:16/9}:pool[n];
+      if(!m?.src||seen.has(m.src))continue;
+      seen.add(m.src);
+      items.push({src:m.src,r:m.r||16/9});
+    }
+    if(!items.length&&p.cover)items.push({src:p.cover,r:16/9});
+    if(items.length)studies.push({name:p.title,project:p.url,items});
+  }
+  // The format of the fashion prints differs from that of their export mattes.
+  // Keep the intended framing and use the 1080p film stills for the dance study.
+  for(const g of studies){
+    if(g.project==='bleu-mort'){
+      g.items=[88,40,75,142,14,100,169,25,130,157].map(t=>({src:'plates/6-'+t+'.jpg',r:16/9}));
+    }
+    if(g.project==='balencaiga')g.items.forEach(m=>m.r=9/16);
+    if(g.project==='lile-bleue-ete')g.items.unshift({src:posterFiles[4],r:9/16});
+  }
+  const sketchbook=[...studies,...book];
   function selection(path) {
     if(path==='/')return selected;
     if(path==='/work/')return index;
@@ -153,7 +303,7 @@ function portfolioSearch(works, studio, cards, book=[]) {
     const path = pathFor(p);
     const video = {
       '@type':'VideoObject','@id':root+path+'#film',name:p.title,
-      description:cards[path][1] || p.desc,thumbnailUrl:absolute(m.src),
+      description:cards[path][1] || p.desc,thumbnailUrl:absolute(poster(p)),
       uploadDate:uploads[m.id],duration:'PT'+Math.round(m.s)+'S',
       embedUrl:'https://player.vimeo.com/video/'+m.id+'?h='+m.h+'&dnt=1',
       url:root+path, mainEntityOfPage:{'@id':root+path+'#page'},publisher:{'@id':org['@id']}
@@ -193,12 +343,12 @@ function portfolioSearch(works, studio, cards, book=[]) {
         ]
       };
       if (video) page.mainEntity = video;
-      page.primaryImageOfPage = {'@type':'ImageObject',contentUrl:absolute(video ? work.main.src : work.cover),caption:work.title};
+      page.primaryImageOfPage = {'@type':'ImageObject',contentUrl:absolute(poster(work)),caption:work.title};
       if (references[work.url]) page.citation = references[work.url].map(pair=>pair[1]);
     } else if (isStudio(path)) {
       page.mainEntity = {'@id':org['@id']};
     } else if(path==='/sketchbook/'){
-      page.mainEntity={'@type':'ItemList',itemListElement:book.map((s,i)=>({
+      page.mainEntity={'@type':'ItemList',itemListElement:sketchbook.map((s,i)=>({
         '@type':'ListItem',position:i+1,name:s.name,image:absolute(s.items[0].src)
       }))};
     } else if (path !== '/showreel/') {
@@ -220,12 +370,12 @@ function portfolioSearch(works, studio, cards, book=[]) {
       const player = video ? '<noscript><iframe title="'+escape(video.name)+'" src="'+escape(video.embedUrl)+'" allowfullscreen></iframe></noscript>'
         : '<noscript><img src="'+escape(absolute(p.cover))+'" alt="'+escape(p.title)+'"></noscript>';
       content = '<h1>'+escape(p.title)+'</h1>'+player+'<p>'+escape(p.desc)+'</p>'+
-        (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p);
+        (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p)+sound(p);
     } else if (isStudio(path)) {
       content = '<h1>SOUPIIR</h1>'+bio()+contact;
     } else if(path==='/sketchbook/'){
-      content='<h1>Sketchbook</h1>'+book.map(s=>'<h2>'+escape(s.name)+'</h2><div class="book-fallback">'+
-        s.items.map(m=>'<img loading="lazy" src="'+escape(absolute(m.src))+'" alt="'+escape(s.name)+'">').join('')+'</div>').join('');
+      content='<h1>Sketchbook</h1>'+sketchbook.map(s=>'<h2>'+(s.project?link('/work/'+s.project+'/',s.name):escape(s.name))+'</h2><div class="book-fallback">'+
+        s.items.slice(0,1).map(m=>'<img loading="lazy" src="'+escape(absolute(m.src))+'" alt="'+escape(s.name)+'">').join('')+'</div>').join('');
     } else if (path === '/showreel/') {
       content = '<h1>ONE MORE</h1><p>Showreel · Coming soon</p>';
     } else {
@@ -235,7 +385,7 @@ function portfolioSearch(works, studio, cards, book=[]) {
     }
     return '<article class="portfolio-text"><nav aria-label="Portfolio">'+nav+'</nav>'+content+'</article>';
   }
-  return {bio,social,contact,press,schema,body,videoFor,orderedWorks,leads,selected};
+  return {bio,social,contact,press,sound,poster,schema,body,videoFor,orderedWorks,leads,selected,sketchbook};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = portfolioSearch;
