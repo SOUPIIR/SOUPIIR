@@ -1,6 +1,6 @@
 'use strict';
-// A single image surface for the card. The inline decoders never form
-// part of the visible frame, including on the cut from the loop to the take.
+// A single image surface for the card. The same canvas frames both loops, the
+// movement between them and the reaction to light pressure.
 function inline(video){
  video.playsInline=true;video.controls=false;video.disablePictureInPicture=true;
  video.disableRemotePlayback=true;video.tabIndex=-1;
@@ -11,7 +11,7 @@ function inline(video){
 const framing=(()=>{
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
  canvas.setAttribute('aria-hidden','true');
- let pressure=null,source=null,poster=null,index=0,cancel=null,revision=0;
+ let source=null,poster=null,index=0,revision=0;
  const limit=(v,min,max)=>Math.max(min,Math.min(v,max));
  function resize(){
   const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -21,9 +21,9 @@ const framing=(()=>{
   if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;paint()}
  }
  function paint(){
-  const image=pressure?.readyState>=2?pressure:source?.readyState>=2?source:poster;
+  const image=source||poster;
   if(!image)return;
-  const w=canvas.width,h=canvas.height,iw=image.videoWidth||image.naturalWidth,ih=image.videoHeight||image.naturalHeight;
+  const w=canvas.width,h=canvas.height,iw=image.videoWidth||image.naturalWidth||image.width,ih=image.videoHeight||image.naturalHeight||image.height;
   if(!iw||!ih||!w||!h)return;
   const ar=w/h,ratio=iw/ih;
   // Frame the subject around the paper and the last digit.
@@ -54,15 +54,18 @@ const framing=(()=>{
    if(shot===6){
     // Leave a few percent of sky on either side of the fitted pairs. Draw
     // modular negative space from the same moving sky, not a held image.
-    const inset=Math.round(.048*width),usable=width-2*inset;
+    const inset=Math.round(.024*width),usable=width-2*inset;
     for(const lower of [false,true]){
      const left=lower?divider:0,right=lower?1:divider;
      const sw=iw*(right-left);
      const sh=Math.min(ih,sw*ah/usable),sy=(ih-sh)*(lower&&width/ah<1.17?1:.45);
      const rh=Math.round(usable*sh/sw),ry=lower?mid+seam:mid-rh;
      ctx.drawImage(image,iw*left,sy,sw,sh,x+inset,ry,usable,rh);
-     ctx.drawImage(image,0,sy,iw*.018,sh,x,ry,inset,rh);
-     ctx.drawImage(image,iw*.98,sy,iw*.02,sh,x+inset+usable,ry,inset,rh);
+     const overscan=sw*inset/usable;
+     ctx.save();ctx.translate(2*x+width,0);ctx.scale(-1,1);
+     ctx.drawImage(image,iw*left,sy,overscan,sh,x+inset+usable,ry,inset,rh);
+     ctx.drawImage(image,iw*right-overscan,sy,overscan,sh,x,ry,inset,rh);
+     ctx.restore();
      if(!lower&&ry>0)ctx.drawImage(image,iw*left,0,sw,ih*.08,x,0,width,ry)
     }
     return
@@ -145,38 +148,15 @@ const framing=(()=>{
   cover(0,0,iw,ih,Math.round((w-dw)/2),top,dw,dh,.5,shot===2? .55:shot===8?1:.5)
 
  }
- const stop=()=>{++revision;cancel?.();cancel=null;pressure=source=poster=null};
+ const stop=()=>{++revision;source=poster=null};
  function start(n,still){
   stop();index=n;poster=still;
   const token=revision;
   resize();ctx.fillStyle='#090909';ctx.fillRect(0,0,canvas.width,canvas.height);
   if(still.complete)paint();else still.onload=()=>{if(token===revision&&!source)paint()}
  }
- function run(v){
-  cancel?.();source=v;
-  const token=++revision;
-  let previous=-1;
-  function tick(){
-   if(token!==revision)return;
-   if(previous!==v.currentTime&&v.readyState>=2){
-    previous=v.currentTime;if(!pressure)paint()
-   }
-   if(v.paused||v.ended)return;
-   if(v.requestVideoFrameCallback){
-    const handle=v.requestVideoFrameCallback(tick);
-    cancel=()=>v.cancelVideoFrameCallback(handle)
-   }else{
-    const handle=requestAnimationFrame(tick);
-    cancel=()=>cancelAnimationFrame(handle)
-   }
-  }
-  tick()
- }
+ function show(v){source=v;paint()}
  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
  window.addEventListener('resize',resize);
- function press(v){
-  if(v){pressure=v;paint()}
-  else if(pressure){pressure=null;paint()}
- }
- return {start,run,press,stop,canvas}
+ return {start,show,stop,canvas}
 })();

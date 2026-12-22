@@ -330,3 +330,12 @@ video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,vide
 @media(min-aspect-ratio:1/1){
  #card[data-take="02"] #actions{isolation:isolate}
 }
+
+/* After the second loop has settled, the film remains in frame. */
+#card[data-phase=after] #stage::after{opacity:.42}
+#card[data-phase=after] :is(#cue,#guidance){display:none}
+#card[data-phase=after] #console{bottom:calc(var(--base) + 60px);top:auto;left:50%}
+#card[data-phase=after] #sigh{display:none}
+#card[data-phase=after] #mic{background:transparent;color:#fff;text-shadow:0 1px 5px #000b;font-size:14px}
+#card[data-phase=after][data-quiet] #console{opacity:0;visibility:hidden}
+#card[data-phase=after] #strip{color:white;mix-blend-mode:normal;text-shadow:0 1px 4px #000}
