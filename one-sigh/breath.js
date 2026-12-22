@@ -86,11 +86,8 @@ function detector(){
   const broad=spread>(allowed==='gust' ? .014 : rms<.0022 ? .022 : .046);
   const gate=Math.max(.000042,floor+Math.max(.000014,floor*(allowed==='overHum' ? .115 : .185)));
   const high=allowed&&broad&&rms>=gate;
-  // Only the visual response starts at the old, near-silent threshold.
-  // Reserve the last part of the travel for a distinct, sustained puff.
-  // Soft, sustained air can release below the short-puff threshold.
-  // Keep the room-relative floor, voice veto and a falling envelope.
-  const release=Math.max(.00026,floor+Math.max(.000155,floor*(allowed==='overHum' ? .32 : .47)));
+  // Show the movement early. For a brief puff keep a stronger gate.
+  const release=Math.max(.000225,floor+Math.max(.000132,floor*(allowed==='overHum' ? .32 : .47)));
   const level=allowed&&broad&&rms>=gate ?
     clamp(.14+.86*Math.sqrt(clamp((rms-gate)/(release-gate)))):0;
   if(waiting){
@@ -106,7 +103,7 @@ function detector(){
   if(high){
    if(!rise)rise=ms;
    held+=dt;lost=0;
-   if(rms>Math.max(.000095,floor*1.30,floor+.000067))air+=dt;
+   if(rms>Math.max(.000062,floor*1.25,floor+.000033))air+=dt;
    if(allowed==='gust')gust+=dt;
    if(allowed==='overHum')hum+=dt;
    peak=Math.max(peak,rms)
@@ -121,7 +118,9 @@ function detector(){
   // not qualify just because the signal has crossed an absolute level.
   const excess=Math.max(.000012,peak-floor);
   const gusty=gust>=38,overHum=hum>=50;
-  const sustained=held>=222&&air>=142&&peak>=Math.max(.000145,floor+.000118,floor*(gusty?1.63:overHum?1.38:floor>.00065?1.46:1.72));
+  // A soft exhalation must persist, clear the room floor and recede.
+  // Keep the short transient and voice checks independent of this path.
+  const sustained=held>=195&&air>=114&&peak>=Math.max(.000096,floor+.000066,floor*(gusty?1.52:overHum?1.38:floor>.00065?1.42:1.72));
   const enough=sustained||peak>=Math.max(release,floor*(gusty?1.82:overHum?1.39:floor>.00065?1.51:1.72));
   const duration=gusty?88:overHum?132:peak>.008?132:104;
   const falling=rms<floor+excess*.65&&rms<peak*.88;

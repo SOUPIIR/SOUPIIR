@@ -49,11 +49,15 @@ const mic=$('#mic'),choice=$('#inputChoice'),bars=[...document.querySelectorAll(
 const again=$('#again');
 let holdTimer,cutTimer,offlineTimer,tickTimer;
 let track,still,wished=false,serial=0,audio=null,sfx=null,muted=false;
-let micWanted=false,ignoreTapUntil=0;
+let micWanted=false;
 let micMode='off',notice='',lastDevice='',quietTimer=0,staleTap=false;
 const label=(el,text)=>el.setAttribute('aria-label',text);
+function labelPicture(){
+ label(picture,game||mode!=='ready'?'Play '+(preview?'teaser':'showreel'):nameOf(scene)+' — Enter 2027')
+}
 function movieText(){
  const film=preview?'Teaser':'Showreel';
+ labelPicture();
  $('#play span').textContent=film;
  label(movie,film);
  $('#openFilm').textContent=preview?'Open teaser ↗':'Open on Vimeo ↗';
@@ -93,9 +97,8 @@ function micCopy(){
  mic.setAttribute('aria-pressed',String(live));
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  card.dataset.micState=micMode;
- picture.setAttribute('aria-disabled',String(on||mode==='flight'));
- label(picture,mode==='after'?'Another take':on?nameOf(scene):nameOf(scene)+' — '+'Enter 2027 without a mic');
- $('#prompt').textContent=mode==='after'?'Next':'Tap instead';
+ labelPicture();
+ $('#prompt').textContent=game?'Play scene':'Tap instead';
  $('#again span').textContent=live?'Breathe out again':'One more take';
  const heading=mode==='after'?'':mode==='flight'?(wished?lines[scene]:''):
    micMode==='prep'?'One moment…':
@@ -224,7 +227,7 @@ function restoreMic(){
 }
 function turnOff(){micWanted=false;input.close();revealCard()}
 mic.onclick=e=>{
- e.stopPropagation();ignoreTapUntil=performance.now()+500;
+ e.stopPropagation();
  clearTimeout(holdTimer);if(input.active)turnOff();else listen()
 };
 choice.onchange=()=>{lastDevice=choice.value;input.close();listen()};
@@ -271,7 +274,7 @@ function showScene(index,record=true){
  card.dataset.phase=mode;
  card.removeAttribute('data-cut');card.removeAttribute('data-wish');card.removeAttribute('data-quiet');
  card.toggleAttribute('data-game',game);$('#strip').hidden=!game;
- picture.removeAttribute('aria-disabled');$('#console').inert=false;
+ $('#console').inert=false;
  counter(reduced.matches?'23:59:60':'23:59:59');
  tickTimer=setTimeout(()=>{if(mode==='ready')counter('23:59:60')},900);
  const path='takes/'+media[scene];
@@ -311,7 +314,7 @@ function trigger(actual=false){
  clearTimeout(quietUI);card.removeAttribute('data-quiet');
  resetPull(true);
  card.querySelector('header').inert=true;card.querySelector('footer').inert=true;$('#strip').inert=true;
- picture.setAttribute('aria-disabled','true');$('#console').inert=true;
+ $('#console').inert=true;
  clearTimeout(tickTimer);
  if(!game){if(input.active)input.close();primeMovie()}
  if(!actual)enableAudio();
@@ -335,8 +338,8 @@ function finishScene(){
  if(mode!=='flight'||card.hasAttribute('data-cut')||document.hidden)return;
  clearTimeout(offlineTimer);clearTimeout(holdTimer);wish();
  if(game){
-  // Let the new year live for as long as the visitor likes. A fresh
-  // exhalation, a tap without the mic, or a swipe goes to the next take.
+  // The image opens the film. Keep the next take on its own control,
+  // a fresh exhalation or an intentional swipe.
   mode='after';card.dataset.phase=mode;
   card.querySelector('header').inert=false;card.querySelector('footer').inert=false;
   $('#strip').inert=false;$('#console').inert=false;
@@ -387,8 +390,8 @@ $('#more').onclick=openGallery;
 $('#backCard').onclick=()=>restoreCard(true);
 $('#encore').onclick=()=>goBack();
 again.onclick=()=>trigger(false);
-$('#sigh').onclick=()=>{if(!['prep','request'].includes(micMode))trigger(false)};
-// Once armed, leave the frame alone. Touching it only recalls navigation.
+$('#sigh').onclick=()=>trigger(false);
+// The mic and picture remain independent even when navigation fades out.
 let quietUI;
 function revealCard(){
  clearTimeout(quietUI);card.removeAttribute('data-quiet');
@@ -401,11 +404,19 @@ card.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&micMode==='l
 card.addEventListener('pointerdown',()=>{if(micMode==='listening')revealCard()});
 card.addEventListener('focusin',()=>{if(micMode==='listening')revealCard()});
 window.addEventListener('keydown',e=>{if(e.key==='Tab'&&micMode==='listening')revealCard()});
-function tapEnabled(){return !input.active&&!staleTap&&performance.now()>=ignoreTapUntil}
-picture.onclick=()=>{if(tapEnabled())trigger(false)};
+function activatePicture(){
+ if(staleTap||card.hidden||gallery.open||help.open||document.hidden)return;
+ // Only the opening pose needs a reveal. On returning from the film
+ // or while a take is playing, go straight to the film, never goTo().
+ if(!game&&mode==='ready')return trigger(false);
+ if(FILM.src)return play();
+ const rev=serial;
+ filmReady.then(()=>{if(serial===rev&&!card.hidden&&!document.hidden&&!gallery.open&&!help.open)play()})
+}
+picture.onclick=activatePicture;
 card.addEventListener('click',e=>{
- if(e.target.closest('button,a,select,label,nav,#guidance')||!tapEnabled())return;
- trigger(false)
+ if(e.target.closest('button,a,select,label,nav,#guidance'))return;
+ activatePicture()
 });
 // The same canvas follows the finger. Render the neighbouring pose with its
 // portrait crop so the incoming frame and the film share the same composition.
@@ -484,7 +495,7 @@ window.addEventListener('keydown',e=>{
  if(e.defaultPrevented||card.hidden||gallery.open||help.open||e.altKey||e.ctrlKey||e.metaKey||e.target===choice)return;
  if(e.key==='Escape'){if(input.active)turnOff();else if(game&&mode!=='flight')restoreCard(true)}
  if(game&&mode!=='flight'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();goTo(scene+(e.key==='ArrowRight'?1:-1))}
- if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();if(tapEnabled())trigger(false)}
+ if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();if(!e.repeat)activatePicture()}
 });
 function suspend(){
  if(mode==='ready')clearTimeout(holdTimer);
