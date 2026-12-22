@@ -252,12 +252,12 @@ function portfolioSearch(works, studio, cards, book=[]) {
     [13,[7,0,3,1,'island/wall/13-112.avif',4]],
     [10,[5,13,9,14,7,1,0]],
     [8,[7,0,11,12,6,2]],
-    [12,[5,7,3,0,6,15,2]],
+    [12,['sketchbook/frames/12-55.avif',7,3,'sketchbook/frames/12-7.avif',6,'sketchbook/frames/12-81.avif',2,'sketchbook/frames/12-62.avif']],
     [14,[-1,-3,-2]],
     [29,[-1,-2]],
     [50,[-2,-1]],
     [49,[-1,-2]],
-    [11,[9,7,1,3,5,12]],
+    [11,['sketchbook/frames/11-105.avif','sketchbook/frames/11-3.avif','sketchbook/frames/11-21.avif','sketchbook/frames/11-92.avif','sketchbook/frames/11-49.avif','sketchbook/frames/11-118.avif']],
     [15,[6,5,0,2,1]],
     [16,[-2,-3,-1]],
     [17,[0,9,3,5]],
@@ -267,20 +267,20 @@ function portfolioSearch(works, studio, cards, book=[]) {
     [21,[3,7,2,9,8]],
     [22,[4,1,5,0]],
     [23,[4,3,1]],
-    [24,[6,17,13,2,9,8,11]],
+    [24,[6,17,5,2,9,8,12]],
     [25,[-1,-2]],
     [26,[0,10,3,7,1]],
     [27,['island/wall/27-61.avif','island/wall/27-73.avif','island/wall/27-35.avif','island/wall/27-81.avif','island/wall/27-93.avif',11,'island/wall/27-112.avif','island/wall/27-164.avif']],
     [28,[4,2,6,10,8,12]],
     [30,[5,19,10,3,18]],
     [31,[-1,-2]],
-    [32,[-1,-2]],
+    [32,[-1,'sketchbook/frames/32-111.avif','sketchbook/frames/32-12.avif','sketchbook/frames/32-86.avif']],
     [33,[2,4,0,5,1]],
     [34,[3,0,4]],
     [35,[1,3,4]],
     [36,[1,0]],
     [37,[8,'island/wall/37-9.avif','island/wall/37-28.avif','island/wall/37-43.avif','island/wall/37-59.avif','island/wall/37-117.avif']],
-    [38,[3,9,8]],
+    [38,[3,4,8]],
     [39,[8,1,6,7]],
     [40,['island/wall/40-15.avif','island/wall/40-5.avif','island/wall/40-27.avif']],
     [41,[6,8,4]],
@@ -305,7 +305,7 @@ function portfolioSearch(works, studio, cards, book=[]) {
     const pool=p.sections.flatMap(section=>section.items);
     const items=[];
     for(const n of picks){
-      const m=typeof n==='string'?{src:n,r:id===40?5/3:16/9}:n<0?{src:'sketchbook/stills/'+id+'-'+(-n)+'.webp',r:16/9}:pool[n];
+      const m=typeof n==='string'?{src:n,r:({11:4/3,12:1440/778,40:5/3})[id]||16/9}:n<0?{src:'sketchbook/stills/'+id+'-'+(-n)+'.webp',r:16/9}:pool[n];
       if(!m?.src||seen.has(m.src))continue;
       seen.add(m.src);
       items.push({src:summerStills[m.id]||(id===20&&n===0?posterFiles[20]:m.src),r:m.r||16/9});
@@ -321,11 +321,12 @@ function portfolioSearch(works, studio, cards, book=[]) {
     }
     if(g.project==='balencaiga')g.items.forEach(m=>m.r=9/16);
     if(g.project==='lile-bleue-ete'){
-      g.items=[16,43,50,0,24,10,18,30,41,46,54].map(i=>summerPrints.find(m=>m.i===i));
-      g.items.splice(2,0,{src:posterFiles[4],r:9/16});
+      g.items=[16,43,35,50,0,27,10,18,30,41,46,54].map(i=>summerPrints.find(m=>m.i===i));
     }
   }
-  const sketchbook=[...studies,...book];
+  // These motion-blurred prints lose their subject when seen at tile size.
+  const excludedPrints=new Set(['images/p79_06.avif','images/p81_02.avif','images/p80_04.avif']);
+  const sketchbook=[...studies,...book.map(g=>({...g,items:g.items.filter(m=>!excludedPrints.has(m.src))}))];
   function selection(path) {
     if(path==='/')return selected;
     if(path==='/work/')return index;
