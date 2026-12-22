@@ -17,20 +17,24 @@
 <link rel="preconnect" href="https://player.vimeo.com">
 <link rel="icon" href="media/sign.webp">
 <link rel="preload" href="media/inter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="reels.css?v=37">
+<link rel="stylesheet" href="reels.css?v=38">
 <script defer src="film.js?v=17"></script>
-<script defer src="breath.js?v=34"></script>
-<script defer src="frame.js?v=35"></script>
+<script defer src="breath.js?v=38"></script>
+<script defer src="frame.js?v=38"></script>
 <script defer src="projection.js?v=34"></script>
-<script defer src="reels.js?v=34"></script>
+<script defer src="reels.js?v=38"></script>
 </head>
 <body>
 <main id="card" data-phase="ready" data-mic-state="off">
  <header>
   <a href="https://soupiir.com/" class="brand"><img class="signature" src="media/sign.webp" alt="SOUPIIR"></a>
-  <div id="clock"><span id="count" aria-hidden="true">23:59:59</span></div>
+  <span aria-hidden="true"></span>
   <div class="tools"><button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M3 9v4M8 5v12M13 1v20M18 5v12M23 9v4"/></svg></button><nav id="langs" aria-label="Language"><button id="fr" lang="fr" aria-label="Français">FR</button><button id="en" lang="en" aria-label="English">EN</button></nav></div>
  </header>
+ <div id="clock" aria-hidden="true">
+  <span id="year">202<span id="slot"><span id="yearRail"><span>6</span><span>7</span></span></span></span>
+  <span id="count">23:59:59</span>
+ </div>
  <section id="stage">
   <button id="picture" type="button" aria-describedby="cue"></button>
   <div id="strip" hidden>

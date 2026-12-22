@@ -262,3 +262,71 @@ video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,vide
  #card[data-take="02"][data-quiet] #mic{background:none;color:#fff;text-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
+/* A rolling last digit is the single indicator of how far the breath goes.
+   Keep the old clock jammed under the year until the take is released. */
+#clock{position:absolute;z-index:2;left:50%;top:max(2.45dvh,env(safe-area-inset-top));transform:translateX(-50%);flex-direction:column;pointer-events:none;color:white;overflow:visible;text-shadow:0 1px 5px #0006;transition:opacity .22s}
+#year{font:500 clamp(31px,3.55vw,65px)/1 Inter,Helvetica,Arial,sans-serif;letter-spacing:-.063em;font-variant-numeric:tabular-nums;display:flex}
+#slot{display:inline-block;height:1em;overflow:hidden;padding-right:.09em;margin-right:-.09em}
+#yearRail,#yearRail span{display:block;height:1em}
+#yearRail{animation:jam 2.58s cubic-bezier(.36,.03,.19,1) infinite;will-change:transform}
+#count{font-size:clamp(11px,.88vw,15px);letter-spacing:-.025em;transition:opacity .22s}
+@keyframes jam{0%,14%,88%,100%{transform:translateY(0)}27%{transform:translateY(-42%)}32%{transform:translateY(-30%)}39%{transform:translateY(-44%)}46%,56%{transform:translateY(-40%)}62%{transform:translateY(2%)}67%{transform:translateY(-6%)}74%{transform:translateY(0)}}
+#card[data-quiet] #count{opacity:0}
+#card[data-pull] #yearRail,#card[data-phase=flight] #yearRail{animation:none}
+#card[data-phase=flight] #yearRail{transform:translateY(-69%);transition:transform .28s cubic-bezier(.21,.7,.21,1)}
+#card[data-wish] #yearRail{transform:translateY(-100%);transition:transform .21s cubic-bezier(.13,.74,.12,1.21)}
+#card[data-wish] #clock{opacity:0;transition-delay:.55s}
+#card[data-cut] #clock{opacity:0;transition-delay:0s}
+#card[data-take="02"] #clock{mix-blend-mode:difference;text-shadow:none}
+#card[data-take="08"][data-phase=flight] #cue,#card[data-take="07"][data-phase=flight] #cue{display:none}
+#card:is([data-take="07"],[data-take="08"])[data-phase=flight] #stage::after{opacity:0}
+#card[data-take="07"][data-phase=flight] #clock{opacity:0;transition-delay:0s}
+@media (orientation:portrait){
+ #card:is([data-take="01"],[data-take="04"],[data-take="06"],[data-take="10"],[data-take="05"]) #console{bottom:calc(var(--base) + 42px)}
+ #card:is([data-take="01"],[data-take="03"],[data-take="04"],[data-take="06"],[data-take="10"],[data-take="05"]) #cue{font-size:22px}
+ #card:is([data-take="01"],[data-take="03"],[data-take="04"],[data-take="06"],[data-take="10"],[data-take="05"]):not([data-phase=flight]) #cue{display:none}
+ #card:not([data-take="02"]) #console{gap:9px}
+ #card:not([data-take="02"]) #guidance{bottom:calc(100% + 6px);top:auto}
+ #card:not([data-take="02"]):has(#message:not(:empty)) #guidance{background:#090909dc;width:auto;min-width:55vw;padding:4px 8px}
+ #card:is([data-take="05"],[data-take="09"]) #console{bottom:calc(var(--base) + 45px)}
+ #card[data-take="09"] #cue{display:none}
+ #card:not([data-take="02"]) #stage::after{background:linear-gradient(to bottom,#0007 0%,transparent 16%,transparent 70%,#0002 80%,#000d 100%)}
+ #card[data-phase=flight]:not([data-take="02"]) #stage::after{background:linear-gradient(transparent 84%,#000a)}
+ #card[data-take="02"] #console{top:clamp(98px,17dvh,28vw + 76px)}
+}
+@media(max-height:700px){#clock{top:max(1.6dvh,env(safe-area-inset-top))}#year{font-size:28px}#count{font-size:10px;padding-block:2px}}
+@media(max-height:540px) and (orientation:landscape){
+ #clock{top:max(1.5dvh,env(safe-area-inset-top))}
+ #year{font-size:26px}
+ #card:not([data-take="02"]):not([data-phase=flight]) #cue{display:none}
+}
+@media(min-aspect-ratio:1/1){
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #console{left:18%;bottom:calc(var(--base) + 62px)}
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #cue{font-size:clamp(20px,2.1vw,43px)}
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #guidance{max-width:32vw}
+}
+@media(min-aspect-ratio:1/1) and (max-width:930px){
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #console{left:22%;bottom:calc(var(--base) + 40px)}
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #actions{gap:8px}
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #mic{font-size:14px;padding:0 1em}
+}
+@media(min-aspect-ratio:1/1) and (max-width:655px){
+ #card:is([data-take="07"],[data-take="08"],[data-take="09"]) #console{left:50%;bottom:calc(var(--base) + 37px)}
+}
+@media(prefers-reduced-motion:reduce){#yearRail{transform:none!important}#card[data-wish] #yearRail{transform:translateY(-100%)!important}}
+/* Keep the invitation in the same footprint once permission is granted. */
+@media(orientation:portrait),(max-height:540px){
+ #card[data-mic-state=listening][data-phase=ready]:not([data-quiet]) #console{flex-direction:row-reverse;gap:12px}
+ #card[data-mic-state=listening][data-phase=ready]:not([data-quiet]) #cue{display:block;font-size:clamp(16px,4.7vw,22px)}
+ #card[data-mic-state=listening][data-phase=ready] #sigh{display:none}
+}
+@supports(mix-blend-mode:difference){
+ #card[data-take="02"][data-phase=flight] #console{color:#fff}
+}
+#card[data-take="08"] #cue,#card[data-take="07"] #cue{font-size:clamp(23px,2.1vw,40px)}
+@media(orientation:portrait){
+ #card[data-take="08"] #console,#card[data-take="07"] #console{bottom:calc(var(--base) + 56px)}
+}
+@media(min-aspect-ratio:1/1){
+ #card[data-take="02"] #actions{isolation:isolate}
+}
