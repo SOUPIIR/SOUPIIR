@@ -123,9 +123,14 @@ figure img{display:block;width:100%;height:100%;object-fit:cover;transition:tran
 #screen video,#screen iframe{display:block;color-scheme:dark;background:#000;width:100%;height:100%;border:0;object-fit:contain;outline:0;pointer-events:none}
 /* Only the photographic 16:9 aperture is shown. Extra black space inside
    the embed keeps its outside edges clear of the picture at any rotation. */
-#screen iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.7777778dvh);height:calc(min(56.25vw,100dvh) + 240px);clip-path:inset(120px 0);pointer-events:none}
+#screen iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.7777778dvh);height:calc(min(56.25vw,100dvh) + 240px);pointer-events:none}
 #screen:not([data-started])>*{opacity:0}
 #screen::after{content:'';position:absolute;inset:0;pointer-events:auto}
+/* WebKit can draw a light, fractional seam on the inside of a video layer.
+   Mask its overscan in the parent, including half-pixel edges on rotation. */
+#screen:has(iframe)::after{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(min(100vw,177.7777778dvh) - 4px);height:calc(min(56.25vw,100dvh) - 6px);box-shadow:0 0 0 120vmax #000;pointer-events:none}
+#screen[data-started] iframe{animation:project .12s .12s ease-out both}
+@keyframes project{from{opacity:0}to{opacity:1}}
 #screen:focus-visible{outline:none}
 video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-timeline,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none!important}
 #screen canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
