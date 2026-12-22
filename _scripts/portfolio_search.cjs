@@ -110,23 +110,12 @@ function portfolioSearch(works, studio, cards) {
     }
     return links.length ? '<div class="project-sources">'+links.join('')+'</div>' : '';
   }
-  const french = [
-    "SOUPIIR est un studio créatif français, quelque part entre un laboratoire, un mirage et un plateau de tournage. Il mêle le réel et l’irréel, la poésie et le code, le chaos et la précision.",
-    "Nous croisons les formats et les techniques, mêlant prises de vues réelles, images de synthèse, intelligence artificielle et design pour créer des univers visuels à la fois précis et imprévisibles. Des clips aux publicités, des capsules culturelles aux campagnes expérimentales, nous créons des expériences visuelles fortes et inattendues. Une seule règle, surprendre l’œil et toucher quelque chose de plus profond.",
-    "SOUPIIR vient du mot français « soupir ». Un souffle. Une pause. Un glitch dans le système. Un espace entre deux battements où des choses étranges peuvent apparaître.",
-    "Des icônes mondiales aux talents underground, nous collaborons avec des artistes, des acteurs de la culture et des marques. DJ Snake, Don Toliver, Bekar, Matt Huncke, Sens Unik, Mino Collective…",
-    "Le style ? Il mute. Souvent cinématographique sans cinéma, poétique sans poèmes, beau sans demander la permission. Un mélange de peau et d’algorithme. De fantômes, de couleurs, de bruit et de silence. De cette chose qu’on a vue une fois et qu’on n’arrive pas tout à fait à décrire."
-  ];
-  const isStudio = path => path === '/studio/' || path === '/fr/studio/';
-  const language = fr => fr
-    ? '<a class="studio-language" href="/studio/" lang="en" hreflang="en" data-route>English</a>'
-    : '<a class="studio-language" href="/fr/studio/" lang="fr" hreflang="fr" data-route>Français</a>';
-  const bio = (fr = false, layout = false) => {
-    const lines = fr ? french : studio;
+  const isStudio = path => path === '/studio/';
+  const bio = (layout = false) => {
     const paragraphs = copy => copy.map(line => '<p>'+escape(line)+'</p>').join('');
-    if (!layout) return paragraphs(lines);
-    return '<div class="studio-lead"><h1>'+escape(lines[0])+'</h1>'+contact+'</div>'+
-      '<div class="manifesto">'+paragraphs(lines.slice(1))+'</div>';
+    if (!layout) return paragraphs(studio);
+    return '<div class="studio-lead"><h1>'+escape(studio[0])+'</h1>'+contact+'</div>'+
+      '<div class="manifesto">'+paragraphs(studio.slice(1))+'</div>';
   };
   const org = {
     '@type':'Organization', '@id':root+'/#studio', name:'SOUPIIR', url:root+'/',
@@ -198,9 +187,8 @@ function portfolioSearch(works, studio, cards) {
   function schema(path) {
     const [name,description,image] = cards[path];
     const work = byPath.get(path);
-    const fr = path === '/fr/studio/';
     const page = {
-      inLanguage:fr ? 'fr' : 'en',
+      inLanguage:'en',
       '@type':work ? 'WebPage' : isStudio(path) ? 'AboutPage' : 'CollectionPage',
       '@id':root+path+'#page',url:root+path,name,description,image:absolute(image),
       isPartOf:{'@id':site['@id']},publisher:{'@id':org['@id']}
@@ -227,8 +215,7 @@ function portfolioSearch(works, studio, cards) {
         }))
       };
     }
-    const entity = fr ? {...org,description:french[0]} : org;
-    return {'@context':'https://schema.org','@graph':[entity,site,page]};
+    return {'@context':'https://schema.org','@graph':[org,site,page]};
   }
   // The same titles, credits, links and text as the interactive view. This
   // document works before the player loads and when scripts are unavailable.
@@ -242,8 +229,7 @@ function portfolioSearch(works, studio, cards) {
       content = '<h1>'+escape(p.title)+'</h1>'+player+'<p>'+escape(p.desc)+'</p>'+
         (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p);
     } else if (isStudio(path)) {
-      const fr = path === '/fr/studio/';
-      content = '<h1>SOUPIIR</h1>'+language(fr)+bio(fr)+contact;
+      content = '<h1>SOUPIIR</h1>'+bio()+contact;
     } else if (path === '/showreel/') {
       content = '<h1>Final Cut v4b</h1><p>Showreel · Coming soon</p>';
     } else {
@@ -253,7 +239,7 @@ function portfolioSearch(works, studio, cards) {
     }
     return '<article class="portfolio-text"><nav aria-label="Portfolio">'+nav+'</nav>'+content+'</article>';
   }
-  return {bio,language,social,contact,press,schema,body,videoFor,orderedWorks};
+  return {bio,social,contact,press,schema,body,videoFor,orderedWorks};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = portfolioSearch;

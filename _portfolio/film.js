@@ -9,16 +9,6 @@ const noMotion=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia(
 const blocked=()=>noMotion.matches||navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
 /* SHARE_ROUTES */
 const portfolioInfo=portfolioSearch(WORK,STUDIO,SHARE_ROUTES);
-// Keep explicit language URLs intact. Choose only the destination of the Studio link.
-function studioLanguage(){
- try {
-  const saved=localStorage.getItem('soupiir-language');
-  if(saved==='en'||saved==='fr')return saved
- } catch {}
- const languages=navigator.languages?.length?navigator.languages:[navigator.language];
- return languages.map(lang=>lang?.split('-')[0].toLowerCase()).find(lang=>lang==='fr'||lang==='en')||'en'
-}
-const studioPath=()=>studioLanguage()==='fr'?'/fr/studio/':'/studio/';
 const categoryPaths={all:'/',ads:'/ads/',short:'/shorts/',music:'/music/'};
 const urlFor=(p,cat='all',list=false)=>{
  if(p)return '/work/'+p.url+'/';
@@ -32,17 +22,6 @@ function setShareMeta(path){
  if(!item){document.title='404 — SOUPIIR';return}
  const [title,desc,photo,alt]=item, image=new URL(photo,'https://soupiir.com').href, address='https://soupiir.com'+path;
  document.title=title;
- const fr=path==='/fr/studio/';
- document.documentElement.lang=fr?'fr':'en';
- document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(el=>el.remove());
- if(path==='/studio/'||fr){
-  for(const lang of ['en','fr','x-default']){
-   const alternate=document.createElement('link');
-   alternate.rel='alternate';alternate.hreflang=lang;
-   alternate.href='https://soupiir.com'+(lang==='fr'?'/fr/studio/':'/studio/');
-   document.head.append(alternate)
-  }
- }
  const graph=document.getElementById('portfolio-schema');
  if(graph&&graph.dataset.page!==path){
   graph.textContent=JSON.stringify(portfolioInfo.schema(path));
@@ -51,7 +30,7 @@ function setShareMeta(path){
  for(const [rel,href] of Object.entries({canonical:address,image_src:image})){
   const link=$('link[rel="'+rel+'"]');if(link)link.href=href
  }
- const fields={'og:locale':fr?'fr_FR':'en_US','description':desc,'og:title':title,'og:description':desc,'og:url':address,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'twitter:title':title,'twitter:description':desc,'twitter:image':image,'twitter:image:alt':alt,'twitter:url':address};
+ const fields={'og:locale':'en_US','description':desc,'og:title':title,'og:description':desc,'og:url':address,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'twitter:title':title,'twitter:description':desc,'twitter:image':image,'twitter:image:alt':alt,'twitter:url':address};
  for(const [k,v] of Object.entries(fields)){
   const tag=document.head.querySelector('meta['+(k.startsWith('og:')?'property':'name')+'="'+k+'"]');
   if(tag)tag.content=v
@@ -62,8 +41,7 @@ function routeState(){
  const path=location.pathname.replace(/\/index\.html$/,'/'),legacy=path==='/';
  const film=path.match(/^\/work\/([a-z0-9-]+)\/$/)?.[1]||(legacy?s.get('film'):null);
  const reel=path==='/showreel/';
- const fr=path==='/fr/studio/'||(legacy&&s.has('studio')&&studioLanguage()==='fr');
- const studio=reel||fr||path==='/studio/'||legacy&&s.has('studio');
+ const studio=reel||path==='/studio/'||legacy&&s.has('studio');
  const index=path==='/work/'||legacy&&s.get('view')==='index';
  const cat=Object.keys(categoryPaths).find(k=>k!=='all'&&categoryPaths[k]===path);
  const ok=Object.hasOwn(SHARE_ROUTES,path)&&(!film||SHARE_ROUTES['/work/'+film+'/']);
@@ -76,14 +54,14 @@ function routeState(){
   history.replaceState(history.state,'',path+(s.size?'?'+s.toString():'')+location.hash)
  }
  current=WORK.find(p=>p.url===film);
- const canonical=reel?'/showreel/':fr?'/fr/studio/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
+ const canonical=reel?'/showreel/':studio?'/studio/':urlFor(current,category,listMode).split('?')[0];
  if(ok&&legacy&&(film||studio||index||cat||s.has('category'))){
    const url=new URL(studio?canonical:urlFor(current,category,listMode),location.origin);
    for(const [k,v] of s)if(!['film','category','studio','q','view'].includes(k))url.searchParams.append(k,v);
    history.replaceState({...history.state,context:{category,listMode}},'',url.pathname+url.search+location.hash)
  }
  if(ok)setShareMeta(canonical);
- return {s,studio,fr,reel,ok:ok&&(!film||!!current)}
+ return {s,studio,reel,ok:ok&&(!film||!!current)}
 }
 const audience=window.soupiirCounts||{hit(){},view(){},film(){},observe(){}};
 const play='<i class="play" aria-hidden="true"></i>';
@@ -116,10 +94,7 @@ function restore(){
    history.replaceState({sy:0},'','/');render()
  }
 }
-function tabs(studio,fr){
- $('#studio').href=studioPath();
- $('header .studio-language')?.remove();
- if(studio)$('header .contact').insertAdjacentHTML('beforebegin',portfolioInfo.language(fr));
+function tabs(studio){
  const index=listMode&&!current&&!studio;
  const view=current?'film':studio?'studio':index?'sheet':'home';
  document.body.dataset.view=view;
@@ -434,13 +409,13 @@ const studioReel={id:null,h:null,s:156,r:16/9,title:'Final Cut v4b — SOUPIIR',
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
 const reelEntry={n:99991,url:'showreel',title:'Final Cut v4b',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
-function about(fr=false){
+function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
  const drawings=BOOK.flatMap((s,series)=>s.items.map(m=>({...m,sourceTitle:s.name,series})));
  const pool=Array.from(new Map([...library,...drawings].map(m=>[m.src,m])).values());
- const bookName=fr?'Carnet d’essais':'Sketchbook';
+ const bookName='Sketchbook';
  sections=[{name:bookName,items:[]},{name:'Showreel',items:[studioReel]}];
- stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner">'+portfolioInfo.bio(fr,true)+'</div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>'+(fr?'Mélanger':'Shuffle')+'</button></div></div><div class="randomset"></div></section>';
+ stage.innerHTML='<section class="studio"><div class="backdrop"><video muted loop playsinline preload="none" aria-hidden="true" poster="/grey.webp" src="/grey.mp4"></video></div><div class="studioinner">'+portfolioInfo.bio(true)+'</div></section><section class="paper"><div class="paperhead"><h2>'+bookName+'</h2><div class="paperTools"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><g stroke-width="2.8" stroke-linecap="round"><path d="M7.8 9h.01M12 12h.01M16.2 15h.01"/></g></svg>Shuffle</button></div></div><div class="randomset"></div></section>';
  const bg=$('.backdrop video');
  if(!blocked()){bg.muted=true;bg.play().catch(()=>{})}
 
@@ -949,7 +924,7 @@ document.addEventListener('keydown',e=>{
   if(!entry?.controls||entry.controls.hidden)return;
   const rect=frame.getBoundingClientRect();
   if(rect.bottom>60&&rect.top<innerHeight){e.preventDefault();entry.skip(e.key==='ArrowLeft'?-10:10)}
- }else if(e.key==='Escape'&&(current||listMode||location.pathname==='/studio/'||location.pathname==='/fr/studio/'))restore()
+ }else if(e.key==='Escape'&&(current||listMode||location.pathname==='/studio/'))restore()
 });
 document.addEventListener('click',e=>{
  const home=e.target.closest('[data-home]');
@@ -960,19 +935,6 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-route]');
  if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
  e.preventDefault();
- if(a.matches('.studio-language')){
-  try{localStorage.setItem('soupiir-language',a.hreflang)}catch{}
-  $('#studio').href=a.pathname;
-  const fr=a.hreflang==='fr';
-  history.replaceState(history.state,'',a.pathname+location.search+location.hash);
-  setShareMeta(a.pathname);
-  $('.studioinner').innerHTML=portfolioInfo.bio(fr,true);
-  sections[0].name=$('.paperhead h2').textContent=fr?'Carnet d’essais':'Sketchbook';
-  $('#shuffle').lastChild.textContent=fr?'Mélanger':'Shuffle';
-  a.outerHTML=portfolioInfo.language(fr);
-  if(!e.detail)$('header .studio-language').focus({preventScroll:true});
-  return
- }
  if(a.matches('.tile a,.projector,.frame')){
   const cell=a.closest('[data-n]');
   window.lastOpenedSlot=a.classList.contains('projector')?'hero':a.classList.contains('frame')?'frame':'tile';
@@ -998,7 +960,7 @@ function lockReel(){
 new MutationObserver(lockReel).observe(stage,{subtree:true,attributes:true,attributeFilter:['data-n']});
 function render(autoplay=false){
  coverObserver?.disconnect();
- const was=document.body.dataset.view,old=current, {s,studio,fr,reel,ok}=routeState();
+ const was=document.body.dataset.view,old=current, {s,studio,reel,ok}=routeState();
  const plan=soupiirMotion.before(old,current,!studio&&ok,was,listMode);
  projection?.dispose();projection=null;
  railObservers.splice(0).forEach(o=>o.disconnect());
@@ -1008,10 +970,10 @@ function render(autoplay=false){
 
  works=portfolioInfo.orderedWorks(category);
  if(!current&&!studio&&(category==='short'||category==='all'))works.unshift(reelEntry);
- tabs(studio,fr);
+ tabs(studio);
  if(reel&&ok){history.replaceState({sy:0},'','/');render(false);return}
  if(!ok){show404()}
- else if(current)project(current,autoplay);else if(studio)about(fr);else grid();
+ else if(current)project(current,autoplay);else if(studio)about();else grid();
  if(stage.querySelector('.gallery,.index,.project,.studio'))audience.view(current?.url||(studio?'studio':listMode?'index':category==='all'?'home':category));
  if(current && s.get('section')){
    const sec=Number(s.get('section')),button=Array.from(document.querySelectorAll('button[data-sec]')).find(el=>+el.dataset.sec===sec);

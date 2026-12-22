@@ -14,18 +14,13 @@ window.soupiirCounts=(()=>{
   notice.addEventListener('click',e=>{
    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
    e.preventDefault();
-   const fr=document.documentElement.lang==='fr';
    const dialog=document.createElement('dialog');
    dialog.id='privacy';
    dialog.setAttribute('aria-labelledby','privacy-heading');
-   const title=fr?'Confidentialité':'Privacy';
-   const copy=fr?'Nous regroupons les visites, les clics et les lectures par mois et par projet. Le compteur ne conserve aucun identifiant de visiteur. Les films sont hébergés sur Vimeo.':'We count visits, clicks and plays by month and project. The counter stores no visitor ID. Films are hosted on Vimeo.';
-   const label=fr?'Inclure mes visites dans les statistiques':'Include my visits in anonymous counts';
-   const info=fr?'En savoir plus':'How it works (FR)';
-   const close=fr?'Fermer':'Close';
-   dialog.innerHTML='<form method="dialog"><h2 id="privacy-heading">'+title+'</h2><button aria-label="'+close+'" autofocus>×</button></form>'+
-    '<p>'+copy+'</p><label><input type="checkbox">'+label+'</label>'+
-    '<a target="_blank" rel="noopener noreferrer">'+info+'</a>';
+   dialog.innerHTML='<form method="dialog"><h2 id="privacy-heading">Privacy</h2><button aria-label="Close" autofocus>×</button></form>'+
+    '<p>We count visits, clicks and plays by month and project. The counter stores no visitor ID. Films are hosted on Vimeo.</p>'+
+    '<label><input type="checkbox">Include my visits in anonymous counts</label>'+
+    '<a target="_blank" rel="noopener noreferrer">How it works</a>';
    dialog.querySelector('a').href=notice.href;
    const box=dialog.querySelector('input');
    box.checked=!off;

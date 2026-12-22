@@ -106,11 +106,9 @@ def record(path,title,desc,p=None):
         image=p['cover'] if p else '/share/soupiir.jpg'
         if not image.startswith(('https://','/')):image='/'+image
     alt=p['title']+' — SOUPIIR' if p else 'The SOUPIIR signature on a close-up of jewelled braces'
-    if path=='/fr/studio/':alt='Signature de SOUPIIR sur un gros plan de dents ornées de bijoux'
     cards[path]=[title,description(desc),image,alt]
 record('/','SOUPIIR — Creative & Production Studio','SOUPIIR is a French creative and production studio. Commercials, music videos and short films, including work for DJ Snake, Don Toliver, Bekar and QoQa.')
 record('/studio/','Studio — SOUPIIR','SOUPIIR is a French creative studio somewhere between a lab, a mirage, and a film set. It blends the real and the unreal, poetry and code, chaos and precision.')
-record('/fr/studio/','SOUPIIR — Studio de création et de production audiovisuelle','SOUPIIR est un studio créatif français, quelque part entre un laboratoire, un mirage et un plateau de tournage. Films publicitaires, clips et courts métrages.')
 cards['/showreel/']=['Final Cut v4b — SOUPIIR','Studio showreel · Coming soon.','/showreel/one-more.jpg','Final Cut v4b — SOUPIIR']
 record('/work/','Film and project index — SOUPIIR','Explore the films, music videos, campaigns and photography of SOUPIIR, a French creative and production studio.')
 for cat,label,desc in [('ads','Commercials','Campaign films and photography by SOUPIIR, including the character work for QoQa and the seasonal collections of L’Île Bleue.'),
@@ -123,7 +121,7 @@ film_descriptions={
     '1115807096':'Something Wrong, a music video for DJ Snake and Don Toliver. SOUPIIR turns a warehouse into a medieval battlefield.',
     '1205415698':'Idle Kings is a series of six short films by SOUPIIR. A parked car, a man waiting and a kingdom that spans a few streets. Watch the complete series.',
     '1184535771':'Bleu Mort, a short dance film by SOUPIIR. The tide recedes, leaving a group of dancers on the shore.',
-    '1219541741':'Pour la collection été de L’Île Bleue, SOUPIIR mêle prises de vues réelles et images générées. Une série de films de mode entre jardin et piscine.',
+    '1219541741':'For L’Île Bleue’s summer collection, SOUPIIR blends live action and generated imagery in a series of fashion films set in the garden and by the pool.',
     '1140364649':'Le Jardin, a fashion film by SOUPIIR for L’Île Bleue. Watch the film, La Gloriette and the accompanying collection of images.',
     '1141474299':'The autumn collection from L’Île Bleue. Short fashion films by SOUPIIR, set among the dunes in the changing light.',
     '1146256025':'Léo’s Gift, a Christmas short film by SOUPIIR. In a city where every delivery arrives on time, a child is waiting for something no machine can bring.',
@@ -134,7 +132,7 @@ film_descriptions={
 formats={
     'qoqa':'Campaign films','idle-kings':'Six short films','air-france-wemby':'Concept film',
     'dj-snake-don-toliver-something-wrong':'Music video','bleu-mort':'Dance film',
-    'lile-bleue-ete':'Film de mode','lile-bleue-le-jardin':'Fashion film','lile-bleue-automne':'Fashion film',
+    'lile-bleue-ete':'Fashion film','lile-bleue-le-jardin':'Fashion film','lile-bleue-automne':'Fashion film',
     'drake-lost-tapes':'Deep Pockets at Le Grand Rex','bekar-alba':'Album visuals',
     'say-it-with-your-chest-not-like-this':'Personal film','mugler':'Concept film',
     'leos-gift':'Christmas short film','a-ghost-tribute':'Sigh of Love',
@@ -142,7 +140,7 @@ formats={
     'cambrure-le-cran':'Music video','cambrure-eaux-pales':'Music video',
     'la-ruse-skinny-bitch':'Music video','everything-liquid-no-signal':'Music video',
     'kilem-baskets-de-coureur':'Music video','alain-feat-gengar-pixel':'Music video',
-    'we-fuck-then-fade':'Court métrage','enfants-des-lendemains':'Court métrage',
+    'we-fuck-then-fade':'Short film','enfants-des-lendemains':'Short film',
     'beauty-interrupted':'Moving beauty editorials','sushi-iro':'Six short films',
     'eau-de-toilette':'Perfume concept film','supermarket':'Supermarket'
 }
@@ -182,11 +180,6 @@ def head(path):
     props={'description':desc,'og:site_name':'SOUPIIR','og:type':'website','og:locale':'en_US',
            'og:title':title,'og:description':desc,'og:url':canonical,'og:image':url,
            'og:image:secure_url':url,'og:image:alt':alt}
-    if path in ('/studio/','/fr/studio/'):
-        for lang,variant in [('en','/studio/'),('fr','/fr/studio/'),('x-default','/studio/')]:
-            lines.append('<link rel="alternate" hreflang="'+lang+'" href="'+origin+variant+'">')
-    if path=='/fr/studio/':
-        props['og:locale']='fr_FR'
     if image.startswith('/share/'):
         props.update({'og:image:width':'1200','og:image:height':'630','og:image:type':'image/jpeg'})
     props.update({'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':desc,
@@ -205,7 +198,7 @@ subprocess.run(['node','--check',str(bundle)],check=True)
 import hashlib
 def versioned(page):
     page=page.replace('<!-- SOCIAL_ICONS -->',render_result['social'])
-    for asset in ('film.js','work.js','audience.js','player.js','projection.js','motion.js','gestures.js','signature.js','film.css','motion.css','cinema.css'):
+    for asset in ('film.js','work.js','seek.js','audience.js','player.js','projection.js','motion.js','gestures.js','signature.js','film.css','motion.css','cinema.css'):
         h=hashlib.sha256((dest/asset).read_bytes()).hexdigest()[:12]
         page=page.replace('/'+asset+'?v=share','/'+asset+'?v='+h)
     return page
@@ -214,13 +207,25 @@ assert template.count('<!-- SHARE_HEAD -->')==1
 (dest/'404.html').write_text(versioned((src/'404.html').read_text()))
 def page_at(path):
     html_page=template.replace('<!-- SHARE_HEAD -->',head(path)).replace('<!-- PORTFOLIO_TEXT -->',rendered[path]['body'])
-    if path=='/fr/studio/':
-        html_page=html_page.replace('<html lang="en">','<html lang="fr">',1)
     return html_page
 for path in cards:
     f=dest/path.strip('/')/'index.html'
     f.parent.mkdir(parents=True,exist_ok=True)
     f.write_text(page_at(path))
+
+# Preserve old Studio links, query parameters and fragments. GitHub Pages
+# serves static files, so also supply an immediate no-script redirect.
+legacy_studio = dest/'fr/studio/index.html'
+legacy_studio.parent.mkdir(parents=True,exist_ok=True)
+legacy_studio.write_text("""<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Studio — SOUPIIR</title>
+<link rel="canonical" href="https://soupiir.com/studio/">
+<script>location.replace('/studio/'+location.search+location.hash)</script>
+<meta http-equiv="refresh" content="0;url=/studio/">
+</head><body><a href="/studio/">Studio — SOUPIIR</a></body></html>
+""")
 
 # Old pages keep their public links and metadata. Translate only in the browser,
 # preserving any specific cut or carousel that the original URL addressed.

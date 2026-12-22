@@ -1,6 +1,6 @@
 'use strict';
 // Seek by intent, not by the number of completed round-trips to the iframe.
-function soupiirSeek(sdk,controls,enabled,fr=false){
+function soupiirSeek(sdk,controls,enabled){
  let duration=Infinity,at=0,target=null,timer,expiry,lastSent=null;
  const valid=n=>Number.isFinite(n)&&n>=0;
  const setLength=n=>{if(valid(n)&&n>0)duration=n};
@@ -42,7 +42,7 @@ function soupiirSeek(sdk,controls,enabled,fr=false){
  for(const delta of [-10,10]){
   const b=document.createElement('button');
   b.type='button';
-  b.title=fr?(delta<0?'Reculer de 10 secondes':'Avancer de 10 secondes'):(delta<0?'Back 10 seconds':'Forward 10 seconds');
+  b.title=delta<0?'Back 10 seconds':'Forward 10 seconds';
   b.setAttribute('aria-label',b.title);
   b.setAttribute('aria-keyshortcuts',delta<0?'ArrowLeft':'ArrowRight');
    b.innerHTML='<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'+(delta>0?' transform="translate(28 0) scale(-1 1)"':'')+'><path d="M5 10a10.6 10.6 0 1 1-1 9M5 4v6h6"/></g><text x="14" y="18.2" fill="currentColor" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="10">10</text></svg>';
