@@ -9,7 +9,9 @@ base, dest = (Path(s).resolve() for s in sys.argv[1:])
 src = base / '_portfolio'
 assert base != dest and (dest/'index.html').is_file()
 feed = json.load(sys.stdin)
-catalog = {str(v['id']):v for v in feed['videos']}
+# A private Vimeo setting alone does not remove local previews or stale Jekyll routes.
+held_id='1206078561'
+catalog = {str(v['id']):v for v in feed['videos'] if str(v['id'])!=held_id}
 old_home = (dest/'index.html').read_text()
 order = list(dict.fromkeys(re.findall(r'<div\s+class="grid-item-mosaic[^"]*"[^>]*data-id="([^"]+)"',old_home)))
 assert len(order)>1, 'No Showcase grid, preserving the previous release'
@@ -29,6 +31,7 @@ def make_film(v):
     assert re.fullmatch(r'https://i\.vimeocdn\.com/[A-Za-z0-9/_.=?&%-]+',thumb)
     return dict(id=str(v['id']),h=v.get('hash') or '',title=v['title'],src=thumb,r=16/9,s=0)
 for i,mid in enumerate(order):
+    if mid==held_id:continue
     v=catalog.get(mid,{})
     tags=v.get('tags_slugs') or []
     p=loops.get(mid) or next((by_group[t] for t in tags if t in by_group),None)
@@ -131,7 +134,7 @@ film_descriptions={
 }
 # These describe the work on each page. Vimeo categories stay untouched.
 formats={
-    'qoqa':'Campaign films','idle-kings':'Six short films','air-france-wemby':'Concept film',
+    'qoqa':'Campaign films','idle-kings':'Six short films',
     'dj-snake-don-toliver-something-wrong':'Music video','bleu-mort':'Dance film',
     'lile-bleue-ete':'Fashion film','lile-bleue-le-jardin':'Fashion film','lile-bleue-automne':'Fashion film',
     'drake-lost-tapes':'Deep Pockets at Le Grand Rex','bekar-alba':'Album visuals',
@@ -146,7 +149,6 @@ formats={
     'eau-de-toilette':'Perfume concept film','supermarket':'Supermarket'
 }
 film_descriptions.update({
-    '1206078561':'Air France — Wemby, a concept film by SOUPIIR. An unusually long shadow falls across the sand.',
     '1085327947':'Mugler, a concept film by SOUPIIR. A flash of orange hair against a cloud of black smoke.',
     '1085410388':'Drake — Deep Pockets. Visuals by SOUPIIR for the fifth anniversary of Dark Lane Demo Tapes at Le Grand Rex, Paris, presented by MINO and Views.',
     '1072766882':'Amy — Sigh of Love opens A Ghost Tribute, a monochrome series by SOUPIIR exploring music and memory through generative imagery.',
@@ -320,6 +322,24 @@ if mid.is_dir() and not any('preview/2/mid/' in f.read_text(errors='replace')
             (dest/'peeks'/f.name).is_file() and (dest/'preview/2/hd'/f.name).is_file()]
     print('SOUPIIR redundant preview bytes:',sum(f.stat().st_size for f in unused))
     for f in unused:f.unlink()
+# Exclude the retired film's direct URLs and all generated preview sizes.
+# The numbered project assets have stable IDs, independent of gallery positions.
+paths={'work/air-france-wemby/index.html','videos/air-france-wemby/index.html',
+       'air-france-wemby/index.html','share/air-france-wemby.jpg','grid/2.webp',
+       'peeks/2.mp4','v5/projection/2.mp4','v5/reels/2.mp4'}
+for route,video_id in feed['routes']:
+    if str(video_id)==held_id and route.startswith('/videos/'):
+        paths.add(route.strip('/')+'/index.html')
+for rel in paths:
+    target=(dest/rel).resolve()
+    assert dest in target.parents
+    if target.is_file():target.unlink()
+for f in dest.rglob('*'):
+    if not f.is_file():continue
+    rel=f.relative_to(dest).as_posix()
+    if (held_id in f.name or 'air-france-wemby' in f.name or
+        re.fullmatch(r'preview/2/[^/]+/2[.](?:webp|mp4|avif|jpg)',rel)):
+        f.unlink()
 size=sum(f.stat().st_size for f in dest.rglob('*') if f.is_file())
 print('SOUPIIR public byte size',size,'media',len(written)+1)
 if size>950000000:raise SystemExit('Pages size budget exceeded')

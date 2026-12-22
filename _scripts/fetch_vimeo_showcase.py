@@ -43,6 +43,9 @@ def fetch_vimeo_videos(api_key: str, showcase_id: str):
             uri_last = v["uri"].split("/")[-1]
             parts = uri_last.split(":")
             video_id = parts[0]
+            # Hold the retired cut out of all public exports until its replacement is approved.
+            if video_id == "1206078561":
+                continue
             video_hash = parts[1] if len(parts) > 1 else ""
 
             thumbnail_mobile = ""

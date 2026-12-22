@@ -75,7 +75,6 @@ function portfolioSearch(works, studio, cards, book=[]) {
     '1184535771': '2026-04-19T12:17:47+00:00',
     '1184948175': '2026-04-20T20:27:22+00:00',
     '1205415698': '2026-06-29T10:19:06+00:00',
-    '1206078561': '2026-07-01T08:54:03+00:00',
     '1219541741': '2026-08-19T13:23:26+00:00',
     '1253603211': '2026-12-08T13:54:52+00:00'
   };
@@ -135,9 +134,9 @@ function portfolioSearch(works, studio, cards, book=[]) {
   const byNumber=new Map(works.map(p=>[p.n,p]));
   const leads=[0,6].map(n=>byNumber.get(n)).filter(p=>p?.main);
   const recent=works.filter(p=>p.n>=1000);
-  const grid=[5,2,4,1,3,9,13,10,7,12,8].map(n=>byNumber.get(n)).filter(Boolean);
+  const grid=[5,4,1,3,9,13,10,7,12,8].map(n=>byNumber.get(n)).filter(Boolean);
   const selected=[...leads,...recent,...grid];
-  const indexOrder=[5,0,2,1,4,6,3,13,9,10,7,12,8];
+  const indexOrder=[5,0,4,1,6,3,13,9,10,7,12,8];
   const index=[...new Set([...recent,...indexOrder.map(n=>byNumber.get(n)).filter(Boolean),...works])];
   function orderedWorks(category) {
     return index.filter(p=>category==='all'||p.cat===category);

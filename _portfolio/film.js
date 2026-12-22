@@ -237,10 +237,10 @@ function hero(active){
   }).join('')}</section>`;
 }
 // The two playable features stay reachable by scrolling on touch screens.
-const mobileOrder=[5,2,1,4,0,6,3,9,13,10,12,7,8];
+const mobileOrder=[5,4,1,0,3,6,9,13,7,8,10,12];
 const mobileEdit=[...portfolioInfo.selected].sort((a,b)=>mobileOrder.indexOf(a.n)-mobileOrder.indexOf(b.n));
 const shortNames={0:'QoQa — Otty',3:'DJ Snake × Don Toliver',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue'};
-const briefNames={0:'QoQa',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted',2:'Air France',12:'Drake',7:'Pippin'};
+const briefNames={0:'QoQa',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted',12:'Drake',7:'Pippin'};
 function teaserPicture(priority){
   return `<div class="picture">${image('/showreel/one-more-cover.webp?v=loop2','One More',priority?'eager':'lazy',priority?'fetchpriority="high"':'')}<video class="motion" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video></div>`;
 }
