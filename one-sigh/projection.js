@@ -82,7 +82,7 @@ function revealExit(){
 function pauseState(paused){
  if(movie.hidden)return;
  movie.toggleAttribute('data-paused',paused);
- screenBox.setAttribute('aria-label',paused?say('Reprendre','Resume'):say('Mettre en pause','Pause'));
+ screenBox.setAttribute('aria-label',paused?'Resume':'Pause');
  if(!paused){clearTimeout(revealTimer);movie.removeAttribute('data-interaction')}
 }
 function togglePlayback(){
@@ -116,7 +116,7 @@ function showProblem(){
 let soundTimer=0,waitingToPlay=false,quietStart=false,retryingMuted=false;
 function offerAudio(){
  soundHelp.removeAttribute('data-play');
- $('#unmute span').textContent=say('Activer le son','Enable sound');
+ $('#unmute span').textContent='Enable sound';
  soundHelp.hidden=false
 }
 function mutedFallback(){
@@ -131,7 +131,7 @@ function playPrompt(){
  clearTimeout(soundTimer);
  if(movie.hidden||!waitingToPlay||!$('#problem').hidden)return;
  screenBox.removeAttribute('data-loading');
- soundHelp.setAttribute('data-play','');$('#unmute span').textContent=say('Lire avec le son','Play with sound');soundHelp.hidden=false
+ soundHelp.setAttribute('data-play','');$('#unmute span').textContent='Play with sound';soundHelp.hidden=false
 }
 function playing(){
  if(movie.hidden)return;
@@ -139,7 +139,7 @@ function playing(){
  if(!waitingToPlay)return;
  clearTimeout(soundTimer);waitingToPlay=false;playerLoaded();
  if(soundHelp.hasAttribute('data-play'))soundHelp.hidden=true;
- $('#unmute span').textContent=say('Activer le son','Enable sound');
+ $('#unmute span').textContent='Enable sound';
  soundHelp.removeAttribute('data-play');
  if(quietStart||retryingMuted)offerAudio();
  if(retryingMuted)revealExit()
@@ -238,7 +238,7 @@ function play(){
 function hideMovie(){
  clearTimeout(revealTimer);movie.removeAttribute('data-paused');movie.removeAttribute('data-interaction');
  screenBox.removeAttribute('data-started');
- clearTimeout(soundTimer);waitingToPlay=false;soundHelp.removeAttribute('data-play');$('#unmute span').textContent=say('Activer le son','Enable sound');
+ clearTimeout(soundTimer);waitingToPlay=false;soundHelp.removeAttribute('data-play');$('#unmute span').textContent='Enable sound';
  playerLoaded();soundHelp.hidden=true;checkAudio=false;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(embed){screenBox.replaceChildren();player=null;playerReady=false}

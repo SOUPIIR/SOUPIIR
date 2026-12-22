@@ -32,7 +32,9 @@ function airFilter(rate,size){
   if(topBin!==humBin||topBin*hzPerBin>200||top<full*.25){
    humSince=ms;humBin=topBin
   }
-  if(rumble>full*.86&&top<rumble*.43&&topBin*hzPerBin<215&&ms>=veto)return 'gust';
+  // Air close to a phone can be highly bass-heavy. A single loud
+  // pitch bin cannot qualify, nor can a stable hum in the same bin.
+  if(rumble>full*.78&&top<rumble*.51&&topBin*hzPerBin<192&&ms-humSince<105&&ms>=veto)return 'gust';
   if(ms-humSince>320&&topBin*hzPerBin<200&&mid>.055*full&&midPeak<.095*mid)return 'overHum';
   const concentrated=low>.68*full;
   const periodicity=concentrated ? .385 : .51;
@@ -110,9 +112,9 @@ function detector(){
    peak=Math.max(peak,rms)
   }else lost+=dt;
   if(!allowed&&rms>gate&&!(gust>=48&&rms<peak*.73)){
-   // After a clear gust one low, periodic window may be wind across
+   // A brief periodic window in a sustained breath may be wind across
    // the capsule. Longer periodic runs must still cancel the candidate.
-   if(gust>=36&&lost<=32)return idle;
+   if((gust>=36&&lost<=32||held>=160&&air>=120&&lost<=50)&&rms>floor*1.52)return idle;
    clear();return idle
   }
   // A breath swells and recedes. A gain jump, even a large one, does

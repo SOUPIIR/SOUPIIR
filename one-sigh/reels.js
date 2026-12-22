@@ -4,35 +4,14 @@ const options=new URLSearchParams(location.search);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const read=(k,fallback='')=>{try{return localStorage.getItem('oneSigh.'+k)||fallback}catch{return fallback}};
 const save=(k,v)=>{try{localStorage.setItem('oneSigh.'+k,v)}catch{}};
-const languages=['fr','en'];
-function locale(){
- const chosen=[options.get('lang'),read('lang')].find(v=>languages.includes(v));
- if(chosen)return chosen;
- // Local timezone handles travel. Language breaks ties in multilingual regions.
- const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
- const tags=(navigator.languages?.length?navigator.languages:[navigator.language||'en']).map(s=>s.toLowerCase());
- const primary=tags[0],preferred=tags.map(s=>s.split('-')[0]).find(s=>languages.includes(s));
- if(/^(Europe\/(Paris|Monaco)|America\/(Guadeloupe|Martinique|Cayenne|Miquelon|Marigot|St_Barthelemy)|Indian\/(Reunion|Mayotte)|Pacific\/(Noumea|Tahiti|Marquesas|Gambier|Wallis))$/.test(zone))return 'fr';
- if(/^(Europe\/(Brussels|Zurich|Luxembourg|Andorra)|America\/(Toronto|Montreal|Moncton|Halifax|Blanc-Sablon|Vancouver|Edmonton|Winnipeg|Iqaluit)|Africa\/|Indian\/Mauritius)/.test(zone))return preferred||'en';
- if(/^(Europe\/(London|Dublin)|America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit)|Australia\/|Pacific\/(Auckland|Honolulu)|Asia\/(Tokyo|Singapore|Hong_Kong))/.test(zone))return 'en';
- if(/-(fr|mc|gp|mq|re|gf|pf|nc|yt)$/.test(primary))return 'fr';
- if(/-(us|gb|ie|au|nz)$/.test(primary))return 'en';
- return preferred||'en'
-}
-let lang=locale();
-const say=(fr,en)=>lang==='fr'?fr:en;
-const titlePairs=[['L’affiche','The poster'],['Le dossard','The bib'],['Le jury','The judges'],['Le départ','Departures'],['Sur le fil','Photo finish'],['Le journal','The paper'],['Le relais','The relay'],['La fanfare','The brass band'],['Le mouton noir','Black sheep'],['Heures sup.','Overtime']];
+const titles=[
+ 'The poster','The runner','The judges','Departures','Photo finish',
+ 'The paper','The relay','The brass band','Black sheep','Overtime'
+];
 const lines=[
- ['Place à la suite.','On with the show.'],
- ['À votre rythme.','At your own pace.'],
- ['À l’unanimité.','Unanimous.'],
- ['Il était temps.','About time.'],
- ['D’un souffle.','By a nose.'],
- ['Édition spéciale.','Special edition.'],
- ['On refait surface.','Up for air.'],
- ['En toute discrétion.','Quietly, of course.'],
- ['On a recompté.','We counted twice.'],
- ['Le dernier éteint.','Last one out.']
+ 'On with the show.','At your own pace.','Unanimous.','About time.',
+ 'By a nose.','In other news.','Up for air.','Quietly, of course.',
+ 'We counted twice.','Last one out.'
 ];
 const media=['01','02','03','04-flap','05','06-paper','07-pool','08-lift','08','10-office'];
 const thumbnail=i=>'takes/thumb/'+media[i]+'.webp';
@@ -43,8 +22,8 @@ function pose(i){
  }
  return poses.get(i)
 }
-const all=titlePairs.map((_,i)=>i),num=i=>String(i+1).padStart(2,'0');
-const nameOf=i=>say(...titlePairs[i]);
+const all=titles.map((_,i)=>i),num=i=>String(i+1).padStart(2,'0');
+const nameOf=i=>titles[i];
 const roll=a=>a[Math.floor(Math.random()*a.length)];
 // Keep track of presented takes separately from successful reveals.
 // Explicit selections count too. Opening the contact sheet does not.
@@ -74,85 +53,79 @@ let micWanted=false,ignoreTapUntil=0;
 let micMode='off',notice='',lastDevice='',quietTimer=0,staleTap=false;
 const label=(el,text)=>el.setAttribute('aria-label',text);
 function movieText(){
- const film=preview?say('Extrait','Teaser'):'Showreel';
+ const film=preview?'Teaser':'Showreel';
  $('#play span').textContent=film;
- label(movie,preview?say('Extrait','Teaser'):'Showreel');
- $('#openFilm').textContent=preview?say('Ouvrir l’extrait ↗','Open teaser ↗'):say('Ouvrir sur Vimeo ↗','Open on Vimeo ↗');
- $('#unmute span').textContent=soundHelp.hasAttribute('data-play')?say('Lire avec le son','Play with sound'):say('Activer le son','Enable sound');
- label($('#stop'),say('Fermer et jouer une autre prise','Close and play another take'));
- $('#stop span').textContent=say('Autre prise','Next take');
+ label(movie,film);
+ $('#openFilm').textContent=preview?'Open teaser ↗':'Open on Vimeo ↗';
+ $('#unmute span').textContent=soundHelp.hasAttribute('data-play')?'Play with sound':'Enable sound';
+ label($('#stop'),'Close and play another take');
+ $('#stop span').textContent='Another take';
  $('#end a').textContent='soupiir.com ↗';
  $('.last .reset').textContent='2027';
- $('.last h2').textContent=say('Une belle année à vous.','Here’s to a good year.');
- $('#encore').textContent=say('Jouer une autre prise →','Play another take →');
- $('#replay').textContent=say('Revoir le film','Watch again');
- $('#return').textContent=say('Retour à la carte','Back to the card')
+ $('.last h2').textContent='Here’s to a good year.';
+ $('#encore').textContent='Play another take →';
+ $('#replay').textContent='Watch again';
+ $('#return').textContent='Back to the card'
 }
 document.addEventListener('filmready',movieText);
 function micCopy(){
  const live=micMode==='listening',on=micMode!=='off';
  const err={
-  request:say('Autorisez le micro. Aucun enregistrement.','Allow mic access. Nothing is recorded.'),
-  denied:say('Micro bloqué.','Mic blocked.'),blocked:say('Micro bloqué.','Mic blocked.'),
-  missing:say('Aucun micro détecté.','No microphone found.'),
-  unsupported:say('Ouvrez ce lien dans votre navigateur.','Open this link in your browser.'),
-  silent:say('Aucun signal. Vérifiez le micro.','No signal. Check the mic.'),
-  disconnected:say('Micro déconnecté.','Mic disconnected.'),
-  busy:say('Micro déjà utilisé.','Microphone busy.'),
-  noanswer:say('Délai dépassé. Réessayez.','Timed out. Try again.'),
-  suspended:say('Son interrompu. Réactivez le micro.','Audio paused. Enable the mic again.'),
-  unavailable:say('Micro indisponible.','Microphone unavailable.'),
-  weak:say('Un peu plus longtemps.','A little longer.')
+  request:'Allow mic access. Nothing is recorded.',
+  denied:'Mic blocked.',blocked:'Mic blocked.',
+  missing:'No microphone found.',
+  unsupported:'Open this link in your browser.',
+  silent:'No signal. Check the mic.',
+  disconnected:'Mic disconnected.',
+  busy:'Microphone busy.',
+  noanswer:'Timed out. Try again.',
+  suspended:'Audio paused. Enable the mic again.',
+  unavailable:'Microphone unavailable.',
+  weak:'A little longer.'
  };
  $('#message').textContent=err[notice]||'';
  $('#settings').hidden=!['denied','blocked','unsupported','unavailable','busy'].includes(notice);
- $('#settings').textContent=say('Réglages ↗','Mic settings ↗');
- $('#sources span').textContent=say('Changer de micro ▾','Switch mic ▾');
- label(choice,say('Choix du micro','Choose microphone'));
- $('#micLabel').textContent=live?say('Micro activé','Mic on'):micMode==='prep'?say('Réglage…','Calibrating…'):on?say('Annuler','Cancel'):game?say('Jouer au micro','Play with mic'):say('Activer le micro','Enable mic');
- label(mic,live?say('Micro activé. Couper le micro','Mic on. Turn mic off'):on?say('Annuler','Cancel'):game?say('Jouer au micro','Play with mic'):say('Activer le micro','Enable mic'));
+ $('#settings').textContent='Mic settings ↗';
+ $('#sources span').textContent='Switch mic ▾';
+ label(choice,'Choose microphone');
+ $('#micLabel').textContent=live?'Mic on':micMode==='prep'?'Calibrating…':on?'Cancel':game?'Play with mic':'Turn on mic';
+ label(mic,live?'Mic on. Turn mic off':on?'Cancel':game?'Play with mic':'Turn on mic');
  mic.setAttribute('aria-pressed',String(live));
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  card.dataset.micState=micMode;
  picture.setAttribute('aria-disabled',String(on||mode==='flight'));
- label(picture,mode==='after'?say('Prise suivante','Next take'):on?nameOf(scene):nameOf(scene)+' — '+say('Passer en 2027 sans micro','Enter 2027 without a mic'));
- $('#prompt').textContent=mode==='after'?say('Suivante','Next'):say('Sans micro','Skip mic');
- $('#again span').textContent=live?say('Soufflez encore','Sigh again'):say('Encore une','One more');
- const heading=mode==='after'?'':mode==='flight'?(wished?say(...lines[scene]):''):
-   micMode==='prep'?say('Un instant…','One moment…'):
-   live?say('Un soupir suffit.','Just a sigh.'):
-   game?'':say('À un soupir de 2027.','One sigh to go.');
+ label(picture,mode==='after'?'Another take':on?nameOf(scene):nameOf(scene)+' — '+'Enter 2027 without a mic');
+ $('#prompt').textContent=mode==='after'?'Next':'Tap instead';
+ $('#again span').textContent=live?'Breathe out again':'One more take';
+ const heading=mode==='after'?'':mode==='flight'?(wished?lines[scene]:''):
+   micMode==='prep'?'One moment…':
+   live?'Breathe out.':
+   game?'':'One sigh to go.';
  if($('#cue').textContent!==heading)$('#cue').textContent=heading
 }
 function labels(){
- document.documentElement.lang=lang;
- document.title=say('À un soupir de 2027 — SOUPIIR','One sigh to go — SOUPIIR 2027');
- label($('#langs'),say('Langue','Language'));
- for(const code of languages)$('#'+code).setAttribute('aria-pressed',String(lang===code));
- label($('#prev'),say('Scène précédente','Previous scene'));label($('#next'),say('Scène suivante','Next scene'));
- label($('#catalog'),say('Choisir une scène','Pick a scene'));
+ label($('#prev'),'Previous scene');label($('#next'),'Next scene');
+ label($('#catalog'),'Pick a scene');
  $('#position').textContent=nameOf(scene);
- $('#again span').textContent=say('Encore une','One more');
- label(again,say('Jouer une autre prise','Play another take'));
+ label(again,'Play another take');
  $('#backCard').hidden=!game;
- $('#backCard').textContent=say('La carte','The card');
- $('#more .txt').textContent=game?completed.size+' / 10':say('Jouer les 10 prises','Play all 10');
+ $('#backCard').textContent='The card';
+ $('#more .txt').textContent=game?completed.size+' / 10':'Play all 10';
  $('#more').setAttribute('aria-haspopup','dialog');
- label($('#more'),game?say('Toutes les prises, '+completed.size+' sur 10 jouées','All takes, '+completed.size+' of 10 played'):say('Jouer les dix prises','Play all ten takes'));
- label($('#sound'),muted?say('Activer le son','Sound on'):say('Couper le son','Mute'));
+ label($('#more'),game?'All takes, '+completed.size+' of 10 played':'Play all ten takes');
+ label($('#sound'),muted?'Sound on':'Mute');
  $('#sound').setAttribute('aria-pressed',String(!muted));
- $('#galleryTitle').textContent=say('Dix prises','Ten takes');
- $('#galleryHint').textContent=say('Un soupir par prise.','One sigh per take.');
- $('#status').textContent=game?nameOf(scene)+say('. Prise ','. Take ')+num(scene)+say(' sur dix.',' of ten.'):'';
+ $('#galleryTitle').textContent='Ten takes';
+ $('#galleryHint').textContent='One sigh per take.';
+ $('#status').textContent=game?nameOf(scene)+'. Take '+num(scene)+' of ten.':'';
 
- label($('#dismissGallery'),say('Fermer','Close'));
- $('#shuffle').textContent=say('Jouer au hasard →','Shuffle →');
- label($('#help .close'),say('Fermer','Close'));
- $('#helpTitle').textContent=say('Le micro','Mic settings');
- $('#retry').textContent=say('Réessayer','Try again');$('#dismiss').textContent=say('Continuer sans micro','Continue without mic');
+ label($('#dismissGallery'),'Close');
+ $('#shuffle').textContent='Play at random →';
+ label($('#help .close'),'Close');
+ $('#helpTitle').textContent='Mic settings';
+ $('#retry').textContent='Try again';$('#dismiss').textContent='Continue without mic';
  micCopy();movieText()
 }
-for(const code of languages)$('#'+code).onclick=()=>{lang=code;save('lang',code);labels()};
 function enableAudio(){
  try{
   if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)();
@@ -229,7 +202,7 @@ const input=microphone({
  devices(devices,id){
   $('#sources').hidden=devices.length<2;
   choice.replaceChildren();
-  if(!id)choice.add(new Option(say('Par défaut','Default'),''));
+  if(!id)choice.add(new Option('Default',''));
   devices.forEach((v,i)=>choice.add(new Option(v.label||'Mic '+(i+1),v.deviceId)));
   choice.value=id
  },
@@ -258,10 +231,10 @@ choice.onchange=()=>{lastDevice=choice.value;input.close();listen()};
 $('#settings').onclick=()=>{
  const app=/Instagram|FBAN|FBAV|GSA\/|; wv\)|WhatsApp|Snapchat|LinkedIn/.test(navigator.userAgent)||window.top!==window;
  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
- $('#steps').textContent=app?say('Ouvrez ce lien dans Safari ou Chrome depuis le menu de l’application.','Open this link in Safari or Chrome from the app menu.'):
-  apple?say('Dans Safari, ouvrez le menu de la page, puis les réglages du site. Pour le microphone, choisissez « Autoriser ».','In Safari, open the page menu, then Website Settings. Set Microphone to Allow.'):
-  say('Ouvrez les paramètres du site à côté de la barre d’adresse. Autorisez le micro pour soupiir.com.','Open site settings beside the address bar. Allow microphone access for soupiir.com.');
- $('#systemHelp').textContent=say('Vérifiez aussi l’accès de votre navigateur au micro dans les réglages de l’appareil. Le souffle est analysé sur place, sans enregistrement.','Also check the microphone permission for your browser in device settings. Your breath is analysed on this device. Nothing is recorded.');
+ $('#steps').textContent=app?'Open this link in Safari or Chrome from the app menu.':
+  apple?'In Safari, open the page menu, then Website Settings. Set Microphone to Allow.':
+  'Open site settings beside the address bar. Allow microphone access for soupiir.com.';
+ $('#systemHelp').textContent='Also check the microphone permission for your browser in device settings. Your breath is analysed on this device. Nothing is recorded.';
  help.showModal()
 };
 $('#retry').onclick=()=>{help.close();lastDevice='';listen()};
@@ -298,7 +271,7 @@ function showScene(index,record=true){
  card.dataset.phase=mode;
  card.removeAttribute('data-cut');card.removeAttribute('data-wish');card.removeAttribute('data-quiet');
  card.toggleAttribute('data-game',game);$('#strip').hidden=!game;
- picture.removeAttribute('aria-disabled');$('#console').inert=false;$('#langs').inert=false;
+ picture.removeAttribute('aria-disabled');$('#console').inert=false;
  counter(reduced.matches?'23:59:60':'23:59:59');
  tickTimer=setTimeout(()=>{if(mode==='ready')counter('23:59:60')},900);
  const path='takes/'+media[scene];
@@ -338,7 +311,7 @@ function trigger(actual=false){
  clearTimeout(quietUI);card.removeAttribute('data-quiet');
  resetPull(true);
  card.querySelector('header').inert=true;card.querySelector('footer').inert=true;$('#strip').inert=true;
- picture.setAttribute('aria-disabled','true');$('#console').inert=true;$('#langs').inert=true;
+ picture.setAttribute('aria-disabled','true');$('#console').inert=true;
  clearTimeout(tickTimer);
  if(!game){if(input.active)input.close();primeMovie()}
  if(!actual)enableAudio();
@@ -366,7 +339,7 @@ function finishScene(){
   // exhalation, a tap without the mic, or a swipe goes to the next take.
   mode='after';card.dataset.phase=mode;
   card.querySelector('header').inert=false;card.querySelector('footer').inert=false;
-  $('#strip').inert=false;$('#console').inert=false;$('#langs').inert=false;
+  $('#strip').inert=false;$('#console').inert=false;
   again.hidden=false;labels();
   if(input.active)input.rearm();else restoreMic();
   revealCard()
@@ -400,7 +373,7 @@ function openGallery(){
   const played=completed.has(i);
   button.classList.toggle('seen',played);
   id.textContent=num(i);id.className='num';
-  button.append(fig,id,title);label(button,num(i)+' — '+nameOf(i)+(played?say(', déjà jouée',', played'):''));
+  button.append(fig,id,title);label(button,num(i)+' — '+nameOf(i)+(played?', played':''));
   button.classList.toggle('current',game&&scene===i);
   button.onclick=()=>goTo(i);return button
  }));
