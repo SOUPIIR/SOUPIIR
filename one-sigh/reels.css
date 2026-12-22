@@ -248,4 +248,12 @@ video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,vide
 @media(min-height:541px) and (orientation:landscape) and (max-aspect-ratio:13/10){
  #card[data-take="02"] #console{left:66%;top:12dvh}
 }
+/* When the runner's arm crosses the type, reverse the ink locally. */
+@supports (mix-blend-mode:difference){
+ #card[data-take="02"] header,#card[data-take="02"] #console{mix-blend-mode:difference;color:#fff;text-shadow:none}
+ #card[data-take="02"] .signature{filter:brightness(0) invert(1)}
+ #card[data-take="02"] #cue,#card[data-take="02"] #sigh,#card[data-take="02"] #guidance{text-shadow:none}
+ #card[data-take="02"] #mic{background:#fff;color:#000}
+ #card[data-take="02"][data-quiet] #mic{background:none;color:#fff;text-shadow:none}
+}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
