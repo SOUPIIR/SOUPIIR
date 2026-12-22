@@ -518,6 +518,41 @@ function mountTeaser(signal){
   if(!film)return;
   let visible=false;
   film.defaultMuted=film.muted=true;
+  // Buffer this small, silent clip once. A few decoders otherwise discard
+  // queued frames when they seek over HTTP at the end of each cycle.
+  const source='/showreel/one-more-preview.mp4?v=loop2';
+  let requested=false;
+  function direct(){
+    if(signal.aborted)return;
+    film.loop=true;
+    film.src=source;
+    sync();
+  }
+  async function prepare(){
+    requested=true;
+    try{
+      const response=await fetch(source,{signal});
+      if(!response.ok||response.status===206)throw Error('Incomplete preview');
+      const data=await response.blob();
+      if(signal.aborted)return;
+      const local=URL.createObjectURL(data);
+      signal.addEventListener('abort',()=>URL.revokeObjectURL(local),{once:true});
+      film.loop=false;
+      film.src=local;
+      film.addEventListener('ended',sync,{signal});
+      if(film.requestVideoFrameCallback){
+        // Seek as the final eased pose is presented, before the decoder drains.
+        const frame=(_,info)=>{
+          if(signal.aborted||film.loop)return;
+          if(!film.paused&&info.mediaTime>=film.duration-.04)film.currentTime=0;
+          film.requestVideoFrameCallback(frame);
+        };
+        film.requestVideoFrameCallback(frame);
+      }
+    }catch{return direct()}
+    sync();
+  }
+
   const sync=()=>{
     if(signal.aborted)return;
     if(!visible||document.hidden||contact.open||viewer.open||quiet()){
@@ -525,11 +560,15 @@ function mountTeaser(signal){
       if(quiet())film.classList.remove('visible');
       return;
     }
-    if(!film.hasAttribute('src'))film.src='/showreel/one-more-preview.mp4?v=loop2';
+    if(!requested)return prepare();
+    if(!film.hasAttribute('src'))return;
     if(film.paused)film.play().catch(()=>{});
   };
   film.onplaying=()=>film.classList.add('visible');
-  film.onerror=()=>film.classList.remove('visible');
+  film.onerror=()=>{
+    film.classList.remove('visible');
+    if(film.src.startsWith('blob:'))direct();
+  };
   const observer=new IntersectionObserver(events=>{
     const row=events[events.length-1];
     visible=row.isIntersecting&&row.intersectionRatio>.15;
