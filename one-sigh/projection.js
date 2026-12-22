@@ -8,7 +8,7 @@ function vimeo(method,value){
 }
 function mountVimeo(){
  const iframe=document.createElement('iframe');
- iframe.title=FILM.title;iframe.allow='autoplay';iframe.tabIndex=-1;iframe.setAttribute('aria-hidden','true');
+ iframe.title=FILM.title;iframe.allow='autoplay; fullscreen \'none\'; picture-in-picture \'none\'';iframe.setAttribute('inert','');iframe.tabIndex=-1;iframe.setAttribute('aria-hidden','true');
  iframe.src=embed;iframe.onload=()=>{if(player===iframe)vimeo('ping')};
  playerReady=false;player=iframe;screenBox.replaceChildren(iframe)
 }
@@ -22,19 +22,46 @@ function prepareMovie(){
  if(/^https:\/\/(?:www\.)?vimeo\.com\//.test(src)){
   const [id,hash]=new URL(src).pathname.split('/').filter(Boolean);
   const opts=new URLSearchParams(hash?{h:hash}:{});
-  for(const [key,value] of Object.entries({dnt:1,controls:0,keyboard:0,loop:0,title:0,portrait:0,byline:0,transparent:0,autoplay:0,muted:0,playsinline:1,preload:'metadata'}))opts.set(key,value);
+  for(const [key,value] of Object.entries({dnt:1,controls:0,progress_bar:0,play_button_position:'bottom',fullscreen:0,volume:0,quality_selector:0,chapters:0,pip:0,autopip:0,chromecast:0,airplay:0,speed:0,badge:0,keyboard:0,loop:0,title:0,portrait:0,byline:0,transparent:0,autoplay:0,muted:0,playsinline:1,preload:navigator.connection?.saveData?'metadata':'auto'}))opts.set(key,value);
   embed=vimeoOrigin+'/video/'+id+'?'+opts;
   // Prepare the player without playing anything behind the card.
   const network=navigator.connection;
   if(new URLSearchParams(location.search).get('more')!=='1'&&!network?.saveData&&!['slow-2g','2g'].includes(network?.effectiveType)&&!document.hidden)mountVimeo();
   return
  }
- player=document.createElement('video');player.setAttribute('aria-label',FILM.title);player.setAttribute('playsinline','');
+ player=document.createElement('video');inline(player);player.setAttribute('aria-label',FILM.title);player.setAttribute('playsinline','');
  player.preload='none';player.controls=false;player.disablePictureInPicture=true;player.tabIndex=-1;player.playsInline=true;player.src=src;player.onended=finished;
  player.onplaying=playing;player.onpause=()=>{if(!player.ended)pauseState(true)};
  player.onvolumechange=()=>{if(!movie.hidden&&!player.muted&&player.volume>0)soundHelp.hidden=true};
  player.onerror=()=>{if(!movie.hidden)showProblem()};
- screenBox.append(player)
+ screenBox.append(player);projectLocal(player)
+}
+// Keep the local teaser on the same plain image surface as the takes.
+// The decoder can play inline without exposing its transport controls.
+function projectLocal(v){
+ const surface=document.createElement('canvas'),ctx=surface.getContext('2d',{alpha:false});
+ if(!ctx)return;
+ surface.setAttribute('aria-hidden','true');
+ v.className='decoder';screenBox.append(surface);
+ let ticket=0;
+ function draw(){
+  if(!v.videoWidth||v.readyState<2)return;
+  if(surface.width!==v.videoWidth||surface.height!==v.videoHeight){
+   surface.width=v.videoWidth;surface.height=v.videoHeight
+  }
+  ctx.drawImage(v,0,0)
+ }
+ v.addEventListener('playing',()=>{
+  const id=++ticket;
+  function paint(){
+   if(id!==ticket||movie.hidden||v.paused||v.ended)return;
+   draw();
+   if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(paint);
+   else requestAnimationFrame(paint)
+  }
+  paint()
+ });
+ v.addEventListener('pause',()=>{ticket++;draw()})
 }
 let preview=false;
 const filmReady=reviewReady.then(()=>{
@@ -61,7 +88,7 @@ function pauseState(paused){
 function togglePlayback(){
  if(movie.hidden)return;
  if(soundHelp.hasAttribute('data-play')){soundHelp.click();return}
- if(!screenBox.hasAttribute('data-started')){revealExit();return}
+ if(!screenBox.hasAttribute('data-started')){if(!$('#problem').hidden)goBack();else revealExit();return}
  const resume=movie.hasAttribute('data-paused');
  if(embed)vimeo(resume?'play':'pause');
  else if(resume)player.play().catch(showProblem);
@@ -69,7 +96,7 @@ function togglePlayback(){
 }
 // The entire frame responds to a tap. Keep player chrome out of the picture.
 screenBox.onclick=togglePlayback;
-screenBox.onpointermove=e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))revealExit()};
+screenBox.oncontextmenu=e=>e.preventDefault();
 screenBox.onkeydown=e=>{
  if(e.key===' '||e.key==='Enter'){
   e.preventDefault();if(!e.repeat)togglePlayback()
@@ -151,7 +178,13 @@ window.addEventListener('message',e=>{
  if(movie.hidden||!m)return;
  if(m.event==='pause'&&screenBox.hasAttribute('data-started'))pauseState(true);
  if(m.event==='playing'){
-  playing();playerLoaded();
+  // Keep the poster and any transient loading UI behind black until time advances.
+  if(!waitingToPlay)playing();
+  else{
+   clearTimeout(soundTimer);
+   if(soundHelp.hasAttribute('data-play'))soundHelp.hidden=true
+  }
+  playerLoaded();
   if(checkAudio&&!retryingMuted)vimeo('getMuted')
  }
  if(m.method==='getVolume'&&checkAudio&&!retryingMuted&&m.value===0){
@@ -169,7 +202,7 @@ window.addEventListener('message',e=>{
  }
  if(m.event==='timeupdate'&&m.data?.duration>1){
   const {duration,seconds}=m.data;
-  if(seconds>.01&&waitingToPlay){playing();playerLoaded()}
+  if(seconds>.01&&(waitingToPlay||!screenBox.hasAttribute('data-started'))){playing();playerLoaded()}
   if((cutoff&&seconds<.6)||seconds>=duration-.07)return finished();
   if(seconds>1.5)checkAudio=false;
   cutoff=seconds>duration-.65
