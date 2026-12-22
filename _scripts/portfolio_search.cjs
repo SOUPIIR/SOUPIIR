@@ -206,63 +206,95 @@ function portfolioSearch(works, studio, cards, book=[]) {
   function orderedWorks(category) {
     return index.filter(p=>category==='all'||p.cat===category);
   }
+  // The pool splash has two nearly identical exports. Use only one here.
+  const summerPrints=[43,0,10,50,54,51,52,53,30,31,32,28,29,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,33,34,35,36,37,38,39,40,41,42,44,45,46,47,48,49].map(i=>{
+    const f='p'+String(i).padStart(2,'0')+'.avif';
+    const r=({0:1,17:1753/2560,40:1858/2560,44:1760/2560,50:1823/2560})[i]||([4,14,22,23,37,38,39,42].includes(i)?1.5:2/3);
+    return {i,r,src:'island/prints/'+f,thumb:'island/proofs/'+f};
+  });
+  const summerStills={
+  "1141474674": "island/cuts/20-2.avif",
+  "1141474757": "island/cuts/20-4.avif",
+  "1141474878": "island/cuts/20-5.avif",
+  "1141475228": "island/cuts/20-7.avif",
+  "1141475469": "island/cuts/20-9.avif",
+  "1141475628": "island/cuts/20-1.avif",
+  "1141475765": "island/cuts/20-3.avif",
+  "1141475847": "island/cuts/20-6.avif",
+  "1141475946": "island/cuts/20-8.avif",
+  "1219541740": "island/cuts/4-11.avif",
+  "1219541742": "island/cuts/4-2.avif",
+  "1219541743": "island/cuts/4-5.avif",
+  "1219541969": "island/cuts/4-10.avif",
+  "1219542140": "island/cuts/4-12.avif",
+  "1219542422": "island/cuts/4-7.avif",
+  "1219542564": "island/cuts/4-6.avif",
+  "1219542907": "island/cuts/4-4.avif",
+  "1219543052": "island/cuts/4-13.avif",
+  "1219543268": "island/cuts/4-1.avif",
+  "1219543432": "island/cuts/4-3.avif",
+  "1219543704": "island/cuts/4-14.avif",
+  "1219543975": "island/cuts/4-8.avif",
+  "1219544363": "island/cuts/4-9.avif",
+  "1219660708": "island/cuts/4-15.avif"
+};
   // The edit follows the public catalogue only. Negative numbers are HD frame
   // grabs. The other numbers select stills from the project's published media.
   const plates=[
     [6,[0,5,11,7,1,15,12,8,2]],
-    [4,[13,12,9,7,3,14,1,8]],
+    [4,[0]],
     [0,[0,-2,1,-1,17,15,21]],
-    [5,[2,1,4,7,9,8,0]],
-    [9,[2,7,12,17,4,8,1,16]],
+    [5,[2,1,4,'island/wall/5-39.avif','island/wall/5-45.avif','island/wall/5-73.avif',3]],
+    [9,[3,7,13,17,5,9,1,15]],
     [1,[-1,-3,2,-2,5]],
-    [3,[2,0,-1,11,3,6,1,-2]],
+    [3,[2,0,-1,11,3,5,1,-2]],
     [7,[-1,-2,-3]],
-    [13,[7,0,3,1,6,4]],
+    [13,[7,0,3,1,'island/wall/13-112.avif',4]],
     [10,[5,13,9,14,7,1,0]],
-    [8,[4,0,11,12,6,2]],
+    [8,[7,0,11,12,6,2]],
     [12,[5,7,3,0,6,15,2]],
     [14,[-1,-3,-2]],
     [29,[-1,-2]],
     [50,[-2,-1]],
     [49,[-1,-2]],
-    [11,[9,7,1,11,14,16]],
+    [11,[9,7,1,3,5,12]],
     [15,[6,5,0,2,1]],
     [16,[-2,-3,-1]],
     [17,[0,9,3,5]],
     [18,[6,0,2,4,3]],
     [19,[4,0,3,5]],
-    [20,[8,4,1,5,0,3]],
+    [20,[9,5,1,2,0,3]],
     [21,[3,7,2,9,8]],
     [22,[4,1,5,0]],
     [23,[4,3,1]],
     [24,[6,17,13,2,9,8,11]],
     [25,[-1,-2]],
     [26,[0,10,3,7,1]],
-    [27,[3,1,6,16,5,11,15,19]],
-    [28,[4,0,7,10,1,13]],
-    [30,[5,19,10,3,7]],
+    [27,['island/wall/27-61.avif','island/wall/27-73.avif','island/wall/27-35.avif','island/wall/27-81.avif','island/wall/27-93.avif',11,'island/wall/27-112.avif','island/wall/27-164.avif']],
+    [28,[4,2,6,10,8,12]],
+    [30,[5,19,10,3,18]],
     [31,[-1,-2]],
     [32,[-1,-2]],
-    [33,[2,11,6,5,1]],
+    [33,[2,4,0,5,1]],
     [34,[3,0,4]],
     [35,[1,3,4]],
     [36,[1,0]],
-    [37,[8,17,5,0,13,2,19]],
+    [37,[8,'island/wall/37-9.avif','island/wall/37-28.avif','island/wall/37-43.avif','island/wall/37-59.avif','island/wall/37-117.avif']],
     [38,[3,9,8]],
     [39,[8,1,6,7]],
-    [40,[2,1,3]],
+    [40,['island/wall/40-15.avif','island/wall/40-5.avif','island/wall/40-27.avif']],
     [41,[6,8,4]],
-    [42,[1,3,0,6]],
+    [42,['island/wall/42-70.avif','island/wall/42-6.avif','island/wall/42-51.avif','island/wall/42-80.avif']],
     [43,[5,4,2,7]],
-    [44,[3,4,0,9]],
+    [44,[6,4,1,9]],
     [45,[3,6,0,5]],
-    [46,[11,0,7,5]],
-    [47,[2,10,5]],
-    [48,[15,5,7,18]],
+    [46,[11,1,7,5]],
+    [47,[8,10,14]],
+    [48,[16,4,8,18]],
     [51,[6,11,9,18]],
-    [52,[2,3,8,9]],
+    [52,['island/wall/52-40.avif','island/wall/52-11.avif','island/wall/52-28.avif','island/wall/52-49.avif']],
     [53,[-1,-3,-2]],
-    [54,[6,2,0,4]],
+    [54,[2,4]],
     [55,[2,14,8,22,31,17,27,6,24]]
   ];
   const seen=new Set(),studies=[];
@@ -273,10 +305,10 @@ function portfolioSearch(works, studio, cards, book=[]) {
     const pool=p.sections.flatMap(section=>section.items);
     const items=[];
     for(const n of picks){
-      const m=n<0?{src:'sketchbook/stills/'+id+'-'+(-n)+'.webp',r:16/9}:pool[n];
+      const m=typeof n==='string'?{src:n,r:id===40?5/3:16/9}:n<0?{src:'sketchbook/stills/'+id+'-'+(-n)+'.webp',r:16/9}:pool[n];
       if(!m?.src||seen.has(m.src))continue;
       seen.add(m.src);
-      items.push({src:m.src,r:m.r||16/9});
+      items.push({src:summerStills[m.id]||(id===20&&n===0?posterFiles[20]:m.src),r:m.r||16/9});
     }
     if(!items.length&&p.cover)items.push({src:p.cover,r:16/9});
     if(items.length)studies.push({name:p.title,project:p.url,items});
@@ -285,10 +317,13 @@ function portfolioSearch(works, studio, cards, book=[]) {
   // Keep the intended framing and use the 1080p film stills for the dance study.
   for(const g of studies){
     if(g.project==='bleu-mort'){
-      g.items=[88,40,75,142,14,100,169,25,130,157].map(t=>({src:'plates/6-'+t+'.jpg',r:16/9}));
+      g.items=[88,40,75,142,14,100,169,25,130,157].map(t=>({src:'plates/6-'+t+'.jpg',thumb:'island/wall/6-'+t+'.avif',r:16/9}));
     }
     if(g.project==='balencaiga')g.items.forEach(m=>m.r=9/16);
-    if(g.project==='lile-bleue-ete')g.items.unshift({src:posterFiles[4],r:9/16});
+    if(g.project==='lile-bleue-ete'){
+      g.items=[16,43,50,0,24,10,18,30,41,46,54].map(i=>summerPrints.find(m=>m.i===i));
+      g.items.splice(2,0,{src:posterFiles[4],r:9/16});
+    }
   }
   const sketchbook=[...studies,...book];
   function selection(path) {
@@ -371,11 +406,12 @@ function portfolioSearch(works, studio, cards, book=[]) {
         : '<noscript><img src="'+escape(absolute(p.cover))+'" alt="'+escape(p.title)+'"></noscript>';
       content = '<h1>'+escape(p.title)+'</h1>'+player+'<p>'+escape(p.desc)+'</p>'+
         (p.credit.length ? '<dl class="credit">'+p.credit.map(([k,v])=>'<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl>' : '')+press(p)+sound(p);
+      if(p.n===4)content+='<h2>Photographs</h2><p>Mike Palace · <a href="https://18-55.fr/archive/lile-bleue/">18-55</a></p><noscript><div class="book-fallback">'+summerPrints.map((m,i)=>'<a href="'+absolute(m.src)+'"><img loading="lazy" src="'+absolute(m.thumb)+'" alt="L’Île Bleue, photograph '+(i+1)+'"></a>').join('')+'</div></noscript>';
     } else if (isStudio(path)) {
       content = '<h1>SOUPIIR</h1>'+bio()+contact;
     } else if(path==='/sketchbook/'){
       content='<h1>Sketchbook</h1>'+sketchbook.map(s=>'<h2>'+(s.project?link('/work/'+s.project+'/',s.name):escape(s.name))+'</h2><div class="book-fallback">'+
-        s.items.slice(0,1).map(m=>'<img loading="lazy" src="'+escape(absolute(m.src))+'" alt="'+escape(s.name)+'">').join('')+'</div>').join('');
+        '<noscript>'+s.items.slice(0,1).map(m=>'<img loading="lazy" src="'+escape(absolute(m.thumb||m.src))+'" alt="'+escape(s.name)+'">').join('')+'</noscript>'+'</div>').join('');
     } else if (path === '/showreel/') {
       content = '<h1>ONE MORE</h1><p>Showreel · Coming soon</p>';
     } else {
@@ -385,7 +421,7 @@ function portfolioSearch(works, studio, cards, book=[]) {
     }
     return '<article class="portfolio-text"><nav aria-label="Portfolio">'+nav+'</nav>'+content+'</article>';
   }
-  return {bio,social,contact,press,sound,poster,schema,body,videoFor,orderedWorks,leads,selected,sketchbook};
+  return {bio,social,contact,press,sound,poster,schema,body,videoFor,orderedWorks,leads,selected,sketchbook,summerPrints,summerStills};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = portfolioSearch;

@@ -33,7 +33,7 @@ function setShareMeta(path){
  }
 }
 
-const highQuality=new Set([0,1,3,5,6,9,13,48]);
+const highQuality=new Set([0,1,3,5,6,9,11,13,20,48]);
 let moving=null,previewClock,previewNode;
 function stopPreview(){
   clearTimeout(previewClock);
@@ -43,6 +43,9 @@ function stopPreview(){
 function preview(node,delay=700){
   if(!node || node.dataset.preview==='one' || quiet() || previewNode===node)return;
   stopPreview();
+  // The cut for Été is a centre crop of a vertical film. Hold the full
+  // commissioned artwork, including the girl and the tiger, in wide tiles.
+  if(node.dataset.preview==='4')return;
   previewNode=node;
   previewClock=setTimeout(()=>{
     if(!node.isConnected||document.hidden||viewer.open||contact.open||quiet()){stopPreview();return}
@@ -92,7 +95,7 @@ function display(m){
   if(m.id)return `<iframe title="${esc(m.title||'Film')}" src="${esc(playerSrc(m))}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
   if(m.music)return `<div class="record">${image(m.src,m.title,'eager')}<audio src="${fileURL(m.music)}" controls autoplay></audio></div>`;
   if(m.mp4)return `<video src="${fileURL(m.mp4)}" poster="${esc(m.src)}" controls playsinline autoplay ${m.silent?'muted':''}></video>`;
-  return image(m.src,m.title,'eager');
+  return image(m.src,m.title||seriesName,'eager');
 }
 let group=[],position=0,parentProject,seriesName;
 const panel=$('#screen');
@@ -116,6 +119,14 @@ function showMedia(step){
   if(!group.length)return;
   position=(position+step+group.length)%group.length;
   const m=group[position];
+  if(group===island&&step){
+    const rail=$('#prints'),node=rail?.children[position];
+    if(node){
+      const a=rail.getBoundingClientRect(),b=node.getBoundingClientRect();
+      if(b.left<a.left-1||b.right>a.right+1)rail.scrollLeft+=b.left-a.left;
+      returnTo=node;
+    }
+  }
   const title=group.length===1&&parentProject&&parentProject.main===m?parentProject.title:(m.title||seriesName);
   $('#label').textContent=title;
   panel.style.setProperty('--film-r',Number(m.r)||16/9);
@@ -192,10 +203,18 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const href=p=>'/work/'+p.url+'/';
 const time=n=>n?[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':'):'';
 const pic=p=>p.cover;
+// Keep the approved crops on all devices. The larger file uses the same art.
+const largeArtwork={
+ 'grid/4.webp':['island/summer.avif',1280],
+ 'grid/11.webp':['folio/11.webp',1280],
+ 'grid/20.webp':['folio/20.webp',960]
+};
 const dot='<span class="dot" aria-hidden="true"></span>';
 const play='<svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M12 8.5v17L26 17Z"/></svg>';
 const bookIcon='<svg viewBox="0 0 23 22" width="21" height="20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M1 4c4-1.6 7.3-.9 10.5 1.1C15 3 18 2.4 22 4v14c-3.8-1.4-7.5-.8-10.5 1-3.3-1.8-6.6-2.4-10.5-1ZM11.5 5v14"/></svg>';
 function image(src,alt='',priority='lazy',extra=''){
+  const larger=largeArtwork[src];
+  if(larger)extra+=` srcset="${src} ${larger[1]}w, ${larger[0]} 1920w" sizes="${priority==='lazy'?'auto, ':''}(max-width:860px) 100vw, 55vw"`;
   return `<img src="${esc(src)}" alt="${esc(alt)}" loading="${priority}" decoding="async" ${extra}>`;
 }
 function footer(){
@@ -321,6 +340,37 @@ function pairPages(order){
 }
 const initialBook=pairPages(bookOrder);
 const pocket=matchMedia('(max-width:700px)');
+// Keep every slot in the layout for history and the shuffle, but wait
+// until it approaches the viewport before assigning an image URL.
+function deferredStill(m,title){
+ return `<img decoding="async" data-still="${esc(m.thumb||m.src)}"${m.thumb?' data-full="'+esc(m.src)+'"':''} alt="${esc(title)}">`;
+}
+let stillObserver;
+function placeStills(){
+ stillObserver?.disconnect();
+ const slots=$$('img[data-still]',stage);
+ if(!slots.length)return;
+ const load=node=>{
+    const box=node.getBoundingClientRect();
+    const demand=Math.max(box.width,box.height)*Math.min(devicePixelRatio||1,3);
+    const full=node.dataset.full;
+    node.src=full&&!quiet()&&demand>(full.startsWith('plates/')?1300:1050)?full:node.dataset.still;
+    node.removeAttribute('data-still');
+ };
+ if(!('IntersectionObserver' in window)){
+   for(const node of slots){node.loading='lazy';load(node)}
+   return;
+ }
+ const edge=quiet()?40:Math.round(innerHeight*.42);
+ const observer=stillObserver=new IntersectionObserver(events=>{
+   for(const {isIntersecting,target} of events){
+     if(!isIntersecting||!target.isConnected)continue;
+     observer.unobserve(target);
+     load(target);
+   }
+ },{rootMargin:edge+'px 0px'});
+ slots.forEach(node=>observer.observe(node));
+}
 function wall(order){
  let ratio=0,row='',html='',columns=0;
  const target=pocket.matches?1.66:3.85;
@@ -331,7 +381,7 @@ function wall(order){
  order.forEach((k,i)=>{
    const m=research[k],r=m.r||1;
    if(ratio&&(pocket.matches?(r>1.3||ratio>1.3||columns===2):ratio+r/2>target))finish();
-   row+=`<button class="folio" style="flex:${r} 1 0%" data-book="${i}" aria-label="View ${esc(m.title)} ${m.number}">${image(m.src,m.title,i<4?'eager':'lazy')}${m.mp4?'<span class="mini">'+play+'</span>':''}<span class="paper">${esc(m.title)}</span></button>`;
+   row+=`<button class="folio" style="flex:${r} 1 0%" data-book="${i}" aria-label="View ${esc(m.title)} ${m.number}">${deferredStill(m,m.title)}${m.mp4?'<span class="mini">'+play+'</span>':''}<span class="paper">${esc(m.title)}</span></button>`;
    ratio+=r;columns++;
  });
  finish();
@@ -340,7 +390,7 @@ function wall(order){
 pocket.addEventListener('change',()=>{
  if(!$('.wall'))return;
  const mark=$$('.folio').find(f=>f.getBoundingClientRect().bottom>innerHeight*.35)?.dataset.book;
- $('.wall').innerHTML=wall(view.order);
+ $('.wall').innerHTML=wall(view.order);placeStills();
  if(scrollY>250&&mark)$(`[data-book="${mark}"]`)?.scrollIntoView({block:'center'});
 });
 function sketchbook(state){
@@ -384,7 +434,7 @@ function refs(p,sets=p.sections.map((_,s)=>s)){
  return sets.flatMap(s=>p.sections[s].items.map((m,i)=>({s,i,m})));
 }
 function frameButton({m,s,i},label){
- return `<button type="button" class="plate" data-set="${s}" data-at="${i}" aria-label="${m.id?'Play':'View'} ${esc(m.title||label)}">${image(m.src,m.title||label)}${m.id?'<span class="mini">'+play+'</span>':''}</button>`;
+ return `<button type="button" class="plate" data-set="${s}" data-at="${i}" aria-label="${m.id?'Play':'View'} ${esc(m.title||label)}">${image(portfolioInfo.summerStills[m.id]||m.src,m.title||label)}${m.id?'<span class="mini">'+play+'</span>':''}</button>`;
 }
 function inlineClip({s,i,m},label,compact=false){
  return `<div class="inlineClip${compact?' smallClip':''}" style="--r:${m.r};--px:${m.natural||m.w||640}px" data-source="${esc(m.mp4)}">
@@ -472,6 +522,39 @@ function summer(p){
   atlas(p,refs(p,[1]),'The posters',2)+atlas(p,refs(p,[3]),'The heatwave',5)+
   atlas(p,[...refs(p,[4]),...outtakes],'Behind the scenes',4);
 }
+const island=portfolioInfo.summerPrints;
+function lookbook(){
+ const title='L’Île Bleue · Mike Palace';
+ return `<section class="chapter lookbook" aria-label="Summer photographs">
+  <header><div><h2>Photographs<sup>${island.length}</sup></h2>
+   <p>Mike Palace · <a target="_blank" rel="noopener noreferrer" href="https://18-55.fr/archive/lile-bleue/">18-55 ↗</a></p></div>
+   <div class="turns">${[-1,1].map(step=>`<button data-print-step="${step}" aria-label="${step===1?'Next':'Previous'} photographs" aria-controls="prints"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 11h27M20 2l9 9-9 9"/></svg></button>`).join('')}</div>
+  </header>
+  <div id="prints">${island.map((m,i)=>`<button data-print="${i}" style="--format:${m.r}" aria-label="View photograph ${i+1} of ${island.length}">${deferredStill(m,title+' '+num(i+1))}</button>`).join('')}</div>
+ </section>`;
+}
+function mountLookbook(signal){
+ const rail=$('#prints'),prints=$$('[data-print]',rail),buttons=$$('[data-print-step]');
+ const sync=()=>{
+   buttons[0].disabled=rail.scrollLeft<2;
+   buttons[1].disabled=rail.scrollWidth-rail.clientWidth-rail.scrollLeft<2;
+ };
+ const move=step=>{
+   const start=rail.getBoundingClientRect().left;
+   const targets=prints.map(el=>el.getBoundingClientRect().left-start);
+   const shift=step>0?targets.find(t=>t>2):targets.reverse().find(t=>t< -2);
+   if(shift!=null)rail.scrollBy({left:shift,behavior:reduced.matches?'instant':'smooth'});
+ };
+ buttons.forEach(el=>el.addEventListener('click',()=>move(+el.dataset.printStep),{signal}));
+ rail.addEventListener('scroll',sync,{signal,passive:true});
+ window.addEventListener('resize',sync,{signal});
+ rail.addEventListener('keydown',e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+   const next=prints[+e.target.dataset.print+(e.key==='ArrowRight'?1:-1)];
+   if(next){e.preventDefault();next.focus()}
+ },{signal});
+ sync();
+}
 function extras(p){
  const all=refs(p);
  if(!all.length){
@@ -489,7 +572,8 @@ function extras(p){
   case 0:return qoqa(p);
   case 1:return idle(p);
   case 3:return snake(p);
-  case 4:case 20:return atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5);
+  case 4:return lookbook()+atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5);
+  case 20:return atlas(p,all.filter(({m})=>m.id!==p.main.id),'The series',5);
   case 6:return bleu(p);
   case 9:return collection(p);
   case 11:return chapter(p,0)+atlas(p,refs(p,[1]),'In the garden',4);
@@ -711,8 +795,8 @@ function detail(p){
 
   const next=getProject(editOrder[(editOrder.indexOf(p.n)+1)%editOrder.length]);
   const feature=selectedCut||p.main;
-  const frame=selectedCut?.src||portfolioInfo.poster(p);
-  const ratio=selectedCut?.r||({30:.8,41:.8,44:.8,46:.8,55:.75325})[p.n]||feature?.r||16/9;
+  const frame=selectedCut&&selectedCut.id!==p.main?.id?(portfolioInfo.summerStills[selectedCut.id]||selectedCut.src):portfolioInfo.poster(p);
+  const ratio=(p.n===11&&frame===portfolioInfo.poster(p))?16/9:selectedCut?.r||({30:.8,41:.8,44:.8,46:.8,55:.75325})[p.n]||feature?.r||16/9;
   return `<article class="project" data-project="${p.n}">
     <div class="screening${feature&&feature.r<1?' tall':''}">
       <button ${feature?'data-play="'+p.n+'"':'data-set="0" data-at="0"'} aria-label="${feature?'Play':'View'} ${esc(p.title)}" style="--r:${ratio}">
@@ -1015,7 +1099,7 @@ function reelPage(){
   return `<article class="reelPage"><h1 class="sr">ONE MORE — Showreel</h1>${swan()}</article>${footer()}`;
 }
 function render(reflow=false){
-  closeDialogs();stopPreview();photosObserver?.disconnect();controller?.abort();
+  closeDialogs();stopPreview();photosObserver?.disconnect();stillObserver?.disconnect();controller?.abort();
   controller=new AbortController();
   const {signal}=controller;
   const {path,p,kind,filter,s}=resolveRoute();
@@ -1055,6 +1139,8 @@ function render(reflow=false){
   if(document.activeElement!==document.body)stage.focus({preventScroll:true});
   if(view.details&&$('details'))$('details').open=true;
   scrollTo(0,view.y);
+  if(section==='sketchbook'||p?.n===4)placeStills();
+  if(p?.n===4)mountLookbook(signal);
   if(p&&!view.y){
     const deepLink=s.get('section');
     let node;
@@ -1116,6 +1202,8 @@ document.addEventListener('click',e=>{
   else if('play' in d){
     const p=getProject(+d.play);
     if(p?.main)present([p===activeProject&&selectedCut||p.main],0,p.title,p);
+  }else if('print' in d){
+    present(island,+d.print,'L’Île Bleue · Mike Palace',activeProject);
   }else if('set' in d){
     const set=activeProject.sections[+d.set],item=set.items[+d.at],chapter=b.closest('.chapter');
     if(chapter?.classList.contains('dive')){
@@ -1137,7 +1225,7 @@ document.addEventListener('click',e=>{
     present(group.items,+d.grab,activeProject.title,activeProject);
   }else if('book' in d)present(view.order.map(i=>research[i]),+d.book,'Sketchbook');
   else if(b.id==='shuffle'){
-    view.order=pairPages(shuffled(view.order));$('.wall').innerHTML=wall(view.order);
+    view.order=pairPages(shuffled(view.order));$('.wall').innerHTML=wall(view.order);placeStills();
   }else if('pair' in d){
     for(const choice of $$('[data-pair]'))choice.setAttribute('aria-pressed',String(choice===b));
     $('.prints').innerHTML=printToFilm(+d.pair);

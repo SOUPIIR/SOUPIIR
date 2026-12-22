@@ -612,3 +612,24 @@ dialog::backdrop{background:#050505}
  .collection{width:min(90%,720px,calc((100svh - var(--head) - 205px)*.995))}
  .issue{width:min(90%,920px,calc((100svh - var(--head) - 205px)*1.59))}
 }
+
+/* Full artwork, including the link at the end of a film. */
+:is(.next,.sample a):is([data-preview="4"],[data-preview="11"],[data-preview="20"]) .picture{aspect-ratio:16/9;height:auto}
+img[data-still]{visibility:hidden}
+.lookbook header{display:flex;justify-content:space-between;align-items:center;margin:0 calc(var(--pad) - var(--gap)) clamp(15px,1.7vw,32px)}
+.lookbook h2{margin:0}
+.lookbook sup{font-size:.52em;font-weight:450}
+.lookbook p{margin-top:.45em;color:var(--dim);font-size:clamp(14px,1.14vw,22px)}
+.lookbook a{display:inline-block;padding-block:6px;margin-block:-6px}
+.lookbook a:hover{text-decoration:underline;text-underline-offset:.18em}
+.lookbook .turns{display:flex;gap:6px}
+.turns button[data-print-step]{display:grid;place-items:center;width:clamp(44px,4.2vw,78px);aspect-ratio:1;border:1px solid var(--line);border-radius:50%}
+.turns button[data-print-step]:disabled{opacity:.35;cursor:default}
+.turns button[data-print-step]:enabled:hover{border-color:currentColor}
+.turns [data-print-step] svg{width:53%}
+.turns [data-print-step="-1"] svg{transform:rotate(180deg)}
+#prints{display:flex;position:relative;align-items:center;gap:var(--gap);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;--length:min(72svh,42vw,950px);height:var(--length)}
+#prints::-webkit-scrollbar{display:none}
+#prints button{flex:none;height:100%;width:calc(var(--length) * var(--format));max-width:90vw;scroll-snap-align:start}
+#prints img{object-fit:contain}
+@media(max-width:860px){#prints{--length:min(63svh,118vw)}}
