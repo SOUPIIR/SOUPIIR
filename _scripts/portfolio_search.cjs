@@ -130,34 +130,21 @@ function portfolioSearch(works, studio, cards, book=[]) {
   const categories = {'/ads/':'ads','/music/':'music','/shorts/':'short'};
   const nav = [['/','SOUPIIR'],['/work/','All work'],['/ads/','Commercials'],['/music/','Music videos'],
     ['/shorts/','Short films'],['/sketchbook/','Sketchbook'],['/studio/','Studio']].map(([url,label])=>link(url,label)).join('');
-  // Apply small editorial moves to the live Showcase. Never restore an
-  // unpublished project or change the relative order of the other films.
-  const moves = {
-    all: [
-      ['say-it-with-your-chest-not-like-this', 'qoqa'],
-      ['balencaiga', 'lile-bleue-ete'],
-      ['toxic', 'lile-bleue-ete']
-    ],
-    ads: [['balencaiga', 'air-france-wemby'], ['beauty-interrupted', 'lile-bleue-le-jardin']],
-    short: [['toxic', 'bleu-mort']]
-  };
+  // The same Showcase selection drives the gallery, the static page and its schema.
+  // Stable project numbers keep the edit independent from incoming Vimeo positions.
+  const byNumber=new Map(works.map(p=>[p.n,p]));
+  const leads=[0,6].map(n=>byNumber.get(n)).filter(p=>p?.main);
+  const recent=works.filter(p=>p.n>=1000);
+  const grid=[5,2,4,1,3,9,13,10,7,12,8].map(n=>byNumber.get(n)).filter(Boolean);
+  const selected=[...leads,...recent,...grid];
+  const indexOrder=[5,0,2,1,4,6,3,13,9,10,7,12,8];
+  const index=[...new Set([...recent,...indexOrder.map(n=>byNumber.get(n)).filter(Boolean),...works])];
   function orderedWorks(category) {
-    const list = works.filter(p => category === 'all' || p.cat === category);
-    for (const [slug, before] of moves[category] || []) {
-      const from = list.findIndex(p => p.url === slug);
-      const to = list.findIndex(p => p.url === before);
-      if (from < 0 || to < 0) continue;
-      const [item] = list.splice(from, 1);
-      list.splice(from < to ? to - 1 : to, 0, item);
-    }
-    return list;
+    return index.filter(p=>category==='all'||p.cat===category);
   }
   function selection(path) {
-    if (path === '/') {
-      const byNumber=new Map(works.map(p=>[p.n,p]));
-      return [...works.filter(p=>p.n>=1000),...[6,3,0,5,1,13,9,48,19,51,4,10,47].map(n=>byNumber.get(n)).filter(Boolean)];
-    }
-    if (path === '/work/') return orderedWorks('all');
+    if(path==='/')return selected;
+    if(path==='/work/')return index;
     return orderedWorks(categories[path]);
   }
   function videoFor(p) {
@@ -249,7 +236,7 @@ function portfolioSearch(works, studio, cards, book=[]) {
     }
     return '<article class="portfolio-text"><nav aria-label="Portfolio">'+nav+'</nav>'+content+'</article>';
   }
-  return {bio,social,contact,press,schema,body,videoFor,orderedWorks};
+  return {bio,social,contact,press,schema,body,videoFor,orderedWorks,leads,selected};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = portfolioSearch;

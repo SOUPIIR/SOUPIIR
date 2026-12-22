@@ -185,20 +185,18 @@ function signature(){
 }
 
 
-// The Showcase can reorder or remove a film. Never treat its stable n as an array offset.
-const curated=[6,3,0].filter(n=>getProject(n)?.main);
-const highlights=[...curated,...WORK.filter(p=>p.main&&!curated.includes(p.n)).map(p=>p.n)].slice(0,3);
-const fresh=WORK.filter(p=>p.n>=1000&&!highlights.includes(p.n)).map(p=>p.n);
-const selection=[...fresh,5,1,13,9,48,19,51,4,10,47].filter(n=>byNumber.has(n)&&!highlights.includes(n));
-const editOrder=[...highlights,...selection,...WORK.map(w=>w.n).filter(n=>![...highlights,...selection].includes(n))];
-const alternate={6:'images/p6_01.avif',3:'/v55/stills/3.webp',0:'/preview/2/wide/0.webp',1:'/v55/stills/idle.webp',13:'/v55/stills/13.webp'};
-const subjects={6:'A dancer in cobalt blue on a volcanic beach',3:'A performer in a steel helmet',0:'Two otters against pink',1:'A man at a bus stop',13:'A figure behind a golden mask'};
-const focal={6:'69% 50%',3:'56% 48%',0:'37% 50%',1:'53% 44%'};
+// Keep the full poster artwork intact throughout the grid and the index.
+const highlights=portfolioInfo.leads.map(p=>p.n);
+const featured=[null,...highlights];
+const selection=portfolioInfo.selected.filter(p=>!highlights.includes(p.n));
+const editOrder=[...new Set([...portfolioInfo.selected,...portfolioInfo.orderedWorks('all')])].map(p=>p.n);
+const subjects={6:'Dancers on the shore beneath a whale’s tail',0:'Two otters against pink'};
+const focal={0:'37% 50%',6:'51% 50%'};
 const cats={ads:'Ads',short:'Films',music:'Music'};
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const href=p=>'/work/'+p.url+'/';
 const time=n=>n?[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':'):'';
-const pic=p=>alternate[p.n]||p.cover;
+const pic=p=>p.cover;
 const dot='<span class="dot" aria-hidden="true"></span>';
 const play='<svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M12 8.5v17L26 17Z"/></svg>';
 const bookIcon='<svg viewBox="0 0 23 22" width="21" height="20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M1 4c4-1.6 7.3-.9 10.5 1.1C15 3 18 2.4 22 4v14c-3.8-1.4-7.5-.8-10.5 1-3.3-1.8-6.6-2.4-10.5-1ZM11.5 5v14"/></svg>';
@@ -216,11 +214,16 @@ function filters(value,index=false,narrow=false){
     ${index?'<span class="result" aria-live="polite"></span>':'<a class="allLink" href="/work/">All projects <sup>'+WORK.length+'</sup></a>'}</div>`;
 }
 function hero(active){
-  return `<h1 class="sr">SOUPIIR — Selected work</h1><section class="reel" aria-label="Featured projects">${highlights.map((n,i)=>{
-    const p=getProject(n),open=i===active;
+  return `<h1 class="sr">SOUPIIR — Selected work</h1><section class="reel" aria-label="Featured projects">${featured.map((n,i)=>{
+    const open=i===active;
+    if(n===null)return `<article class="cut teaser${open?' open':''}" data-i="${i}" data-preview="one" aria-label="One More — Showreel, coming soon" tabindex="-1">
+      ${teaserPicture(true)}
+      <button class="slit" aria-label="Feature One More" ${open?'hidden':''}><span>One More</span></button>
+      <div class="tease">Coming soon</div>
+    </article>`;
+    const p=getProject(n);
     const [title,subtitle,spine]=({
       6:['Bleu Mort','Short film','Bleu Mort'],
-      3:['Something Wrong','DJ Snake × Don Toliver','DJ Snake × Don Toliver'],
       0:['QoQa','Otty','QoQa']
     })[n]||[esc(p.title),cats[p.cat],esc(p.title)];
     return `<article class="cut${open?' open':''}" style="--pos:${focal[n]||"50%"}" data-i="${i}" data-preview="${n}">
@@ -233,21 +236,25 @@ function hero(active){
     </article>`;
   }).join('')}</section>`;
 }
-const mobileEdit=[...fresh,5,0,1,3,13,6,9,48,51,10,19,47,4].filter(n=>byNumber.has(n));
-const featured=[null,...highlights];
+// The two playable features stay reachable by scrolling on touch screens.
+const mobileOrder=[5,2,1,4,0,6,3,9,13,10,12,7,8];
+const mobileEdit=[...portfolioInfo.selected].sort((a,b)=>mobileOrder.indexOf(a.n)-mobileOrder.indexOf(b.n));
 const shortNames={0:'QoQa — Otty',3:'DJ Snake × Don Toliver',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue'};
-const briefNames={0:'QoQa',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted'};
+const briefNames={0:'QoQa',1:'Idle Kings',3:'DJ Snake',5:'Say It With Your Chest',13:'Cambrure',4:'L’Île Bleue',51:'Last Summer',48:'Beauty Interrupted',2:'Air France',12:'Drake',7:'Pippin'};
+function teaserPicture(priority){
+  return `<div class="picture">${image('/showreel/one-more-cover.webp?v=loop2','One More',priority?'eager':'lazy',priority?'fetchpriority="high"':'')}<video class="motion" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video></div>`;
+}
 function swan(slide=false){
   return `<article class="${slide?'slide':'tile'} teaser" data-preview="one" aria-label="One More — Showreel, coming soon">
-    <div class="picture">${image('/showreel/one-more-cover.webp?v=loop2','One More',slide?'eager':'lazy',slide?'fetchpriority="high"':'')}<video class="motion" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video></div>
+    ${teaserPicture(slide)}
     <div class="tease">Coming soon</div>
   </article>`;
 }
 function mobileHero(slot){
   const frames=featured.map(n=>{
     if(n===null)return swan(true);
-    const p=getProject(n),title=n===3?'Something Wrong':n===0?'QoQa':p.title;
-    const label=n===3?'DJ Snake × Don Toliver':n===0?'Otty':'Short film';
+    const p=getProject(n),title=n===0?'QoQa':p.title;
+    const label=n===0?'Otty':'Short film';
     return `<article class="slide" data-preview="${p.n}">
       <div class="picture">${image(pic(p),subjects[n],'eager')}</div>
       <a href="${href(p)}" class="slideTitle" aria-label="Explore ${esc(p.title)}">
@@ -259,13 +266,13 @@ function mobileHero(slot){
   }).join('');
   return `<section class="feature" aria-label="Featured work" aria-roledescription="carousel">
     <div class="films" tabindex="0" aria-label="Swipe to change project">${frames}</div>
-    <div class="markers" role="group" aria-label="Featured projects">
+    <div class="markers" style="--count:${featured.length}" role="group" aria-label="Featured projects">
       ${featured.map((n,i)=>`<button data-slot="${i}" aria-label="Show ${n===null?'One More':esc(getProject(n).title)}" aria-pressed="${slot===i}"></button>`).join('')}
     </div>
   </section>`;
 }
 function worksIn(category,mode){
-  if(category==='all' && mode==='work')return selection.map(i=>getProject(i));
+  if(category==='all' && mode==='work')return selection;
   return portfolioInfo.orderedWorks(category);
 }
 function tile(p,i){
@@ -278,9 +285,8 @@ function tile(p,i){
 }
 function mosaic(value,narrow=false){
   const all=value==='all';
-  const projects=narrow&&all?mobileEdit.map(i=>getProject(i)):worksIn(value,'work');
+  const projects=narrow&&all?mobileEdit:worksIn(value,'work');
   const posters=projects.map(tile);
-  if(!narrow&&all)posters.splice(3,0,swan());
   return `<section class="mosaic${all?' selected':''}" aria-label="Projects">${posters.join('')}</section>`;
 }
 function home(state,narrow=false){
@@ -393,7 +399,7 @@ function detail(p){
   const special=({0:qoqa,1:idle,3:snake,6:bleu})[p.n];
   const next=getProject(editOrder[(editOrder.indexOf(p.n)+1)%editOrder.length]);
   const feature=selectedCut||p.main;
-  const frame=selectedCut?selectedCut.src:highlights.includes(p.n)||p.n===1?pic(p):feature?.src||p.cover;
+  const frame=selectedCut?.src||([0,1,3,6,13].includes(p.n)?p.cover:feature?.src||p.cover);
   return `<article class="project" data-project="${p.n}">
     <div class="screening${feature&&feature.r<1?' tall':''}">
       <button ${feature?'data-play="'+p.n+'"':'data-set="0" data-at="0"'} aria-label="${feature?'Play':'View'} ${esc(p.title)}" style="--r:${feature?.r||1.7778}">
@@ -438,10 +444,12 @@ function heroEvents(signal){
       const active=j===index;
       cut.classList.toggle('open',active);
       $('.slit',cut).hidden=active;
-      $('.story',cut).hidden=$('.cue',cut).hidden=!active;
+      if(cut.classList.contains('teaser'))cut.dispatchEvent(new Event('featurechange'));
+      else $('.story',cut).hidden=$('.cue',cut).hidden=!active;
     });
-    if(retainFocus)$('.story',cuts[index]).focus({preventScroll:true});
-    preview(cuts[index]);
+    if(retainFocus)($('.story',cuts[index])||cuts[index]).focus({preventScroll:true});
+    if(cuts[index].dataset.preview==='one')stopPreview();
+    else preview(cuts[index]);
   }
   cuts.forEach((cut,i)=>{
     cut.onpointerenter=e=>{
@@ -516,6 +524,7 @@ function bindFilmstrip(signal){
 function mountTeaser(signal){
   const film=$('.teaser video');
   if(!film)return;
+  const panel=film.closest('.cut');
   let visible=false;
   film.defaultMuted=film.muted=true;
   // Buffer this small, silent clip once. A few decoders otherwise discard
@@ -555,7 +564,7 @@ function mountTeaser(signal){
 
   const sync=()=>{
     if(signal.aborted)return;
-    if(!visible||document.hidden||contact.open||viewer.open||quiet()){
+    if(!visible||(panel&&!panel.classList.contains('open'))||document.hidden||contact.open||viewer.open||quiet()){
       film.pause();
       if(quiet())film.classList.remove('visible');
       return;
@@ -575,6 +584,7 @@ function mountTeaser(signal){
     sync();
   },{threshold:[0,.16,.5]});
   observer.observe(film);
+  panel?.addEventListener('featurechange',sync,{signal});
   document.addEventListener('visibilitychange',sync,{signal});
   document.addEventListener('pointerup',sync,{passive:true,signal});
   reduced.addEventListener('change',sync,{signal});
@@ -699,6 +709,10 @@ function render(reflow=false){
   if(!Object.hasOwn(SHARE_ROUTES,path)){location.replace('/');return}
   activeProject=p;section=kind;
   view=saved.get(history.state?.uid)||{y:0,active:0,slot:0,order:initialBook};
+  if(reflow){
+    if(phoneMode.matches)view.slot=view.active;
+    else view.active=view.slot;
+  }
   view.filter=filter;
   saved.set(history.state.uid,view);
   stage.dataset.section=section;
