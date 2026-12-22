@@ -121,7 +121,7 @@ function filmTitle(raw){
  return '<span class="byline">'+esc(raw.slice(0,mark))+'</span><span class="cut"> — </span><em>'+esc(raw.slice(mark+3))+'</em>'
 }
 function tile(p,i){
- if(p.n===99991)return '<article class="tile" data-n="99991" data-loop="one-more"><a aria-disabled="true" aria-label="Final Cut v4b — Coming soon" style="cursor:default"><img draggable="false" alt="" src="'+esc(p.cover)+'"><div class="legend"><h2>Final Cut v4b</h2><span class="meta">Showreel · Coming soon</span></div></a></article>';
+ if(p.n===99991)return '<article class="tile" data-n="99991" data-loop="one-more"><a aria-disabled="true" aria-label="ONE MORE — Coming soon" style="cursor:default"><img draggable="false" alt="" src="'+esc(p.cover)+'"><div class="legend"><h2>ONE MORE</h2><span class="meta">Showreel · Coming soon</span></div></a></article>';
  const name=esc(p.title);
  // Reuse the strip as a placeholder for distant cards. Load the final poster
  // just ahead of scrolling at a resolution suited to this tile.
@@ -285,7 +285,7 @@ function soundFor(host,cover=null){
  };
  if(isReel||cover){
   if(cover){
-   if(isReel)cover.setAttribute('aria-label','Play Final Cut v4b with sound');
+   if(isReel)cover.setAttribute('aria-label','Play ONE MORE with sound');
    cover.onclick=startWithSound
   }else startWithSound()
  }else saySound(btn,'start')
@@ -405,9 +405,9 @@ async function share(){
  }catch(e){if(e.name!=='AbortError')window.prompt('Project link',url)}
 }
 
-const studioReel={id:null,h:null,s:156,r:16/9,title:'Final Cut v4b — SOUPIIR',src:'/showreel/one-more-cover.webp?v=cut4b'};
+const studioReel={id:null,h:null,s:156,r:16/9,title:'ONE MORE — SOUPIIR',src:'/showreel/one-more-cover.webp?v=swan1'};
 // A single film, also reachable from Studio. Keep all project IDs and original URLs stable.
-const reelEntry={n:99991,url:'showreel',title:'Final Cut v4b',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
+const reelEntry={n:99991,url:'showreel',title:'ONE MORE',desc:'',cat:'reel',main:studioReel,cover:studioReel.src,loop:'one-more',sections:[]};
 
 function about(){
  const library=WORK.flatMap(p=>p.sections.filter(s=>!s.archive).flatMap(s=>s.items.map(m=>({...m,sourceTitle:p.title,route:p.url})))).filter(m=>!m.mp4&&!m.id&&!m.music&&!m.src.includes('snake/2')&&!m.src.includes('ghost/1-'));
@@ -467,7 +467,7 @@ const allowed=()=>allowHover()&&!blocked()&&!document.hidden&&!viewer.open;
 // A single request for the size currently on screen. The contact strip
 // keeps its own small clips. Posters stay visible until the first decoded frame.
 function previewPaths(card){
- if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=cut4b'];
+ if(card.dataset.n==='99991')return ['/showreel/one-more-preview.mp4?v=swan1'];
  if(card.dataset.source)return [card.dataset.source,card.dataset.original].filter(Boolean);
  const n=Number(card.dataset.n);
  if(n>=1000){
@@ -837,7 +837,7 @@ function swap(by,showCover=false){
  audience.hit('extras');
  lightIndex=(lightIndex+by+lightItems.length)%lightItems.length;
  const m=lightItems[lightIndex], label=esc(m.sourceTitle||m.title||sections[focusMedia.dataset.sec].name);
- $('#caption').innerHTML=m===studioReel?'Final Cut v4b — SOUPIIR':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
+ $('#caption').innerHTML=m===studioReel?'ONE MORE — SOUPIIR':m.route?'<a class="source" href="'+esc(urlFor({url:m.route}))+'" data-route>'+label+'</a>':label;
  $('#counter').textContent=m===studioReel?time(m.s):pad(lightIndex+1)+' / '+pad(lightItems.length);
  $('#prev').hidden=$('#next').hidden=lightItems.length<2;
  releaseViewer();
@@ -946,7 +946,7 @@ document.addEventListener('click',e=>{
 function lockReel(){
  for(const a of stage.querySelectorAll('a[data-n="99991"]')){
   a.removeAttribute('href');a.removeAttribute('data-route');
-  a.setAttribute('aria-disabled','true');a.setAttribute('aria-label','Final Cut v4b — Coming soon');
+  a.setAttribute('aria-disabled','true');a.setAttribute('aria-label','ONE MORE — Coming soon');
   a.style.cursor='default';
   const play=a.querySelector('.cinema-play');
   if(play)play.style.display='none'

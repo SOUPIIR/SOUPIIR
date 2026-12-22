@@ -231,7 +231,7 @@ function portfolioSearch(works, studio, cards) {
     } else if (isStudio(path)) {
       content = '<h1>SOUPIIR</h1>'+bio()+contact;
     } else if (path === '/showreel/') {
-      content = '<h1>Final Cut v4b</h1><p>Showreel · Coming soon</p>';
+      content = '<h1>ONE MORE</h1><p>Showreel · Coming soon</p>';
     } else {
       const title = path === '/' ? 'SOUPIIR' : cards[path][0].split(' — ')[0];
       content = '<h1>'+escape(title)+'</h1><p>'+escape(cards[path][1])+'</p><ul>'+

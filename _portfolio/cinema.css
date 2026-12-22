@@ -434,17 +434,19 @@ footer nav>a:first-child{margin:0;color:inherit}
 .projector[data-n="99991"] h1,.tile[data-n="99991"] .legend h2,.projector[data-n="99991"] .cinema-play{display:none!important}
 .cinema .projector[data-n="99991"]:has(video.playing) .cine-info{opacity:1}
 :is(.emulsion,.tile)[data-n="99991"] video{transition-duration:.1s}
-/* Final Cut v4b. Keep the handwritten signature and edit mark clear at every ratio. */
-.cinema .projector[data-n="99991"] .negative :is(img,video){object-fit:contain;object-position:center;background:#e71c01}
+/* ONE MORE is framed for the full width of the film, with the dancer centered. */
+.cinema .projector[data-n="99991"] .negative :is(img,video){object-fit:contain;object-position:center;background:#07070a}
 .cinema .projector[data-n="99991"] .burn{background:none}
 .cinema .projector[data-n="99991"] .cine-info{left:auto;right:2.4%;bottom:4.7%;color:#fff7e8;text-shadow:none}
 .cinema .projector[data-n="99991"] .cine-line{font-weight:550;letter-spacing:-.01em}
 .feature .deck:has(.projector[data-n="99991"]) .frame-controls{left:1%;right:auto;top:1%;filter:none;color:#fff7e8}
 .tile[data-n="99991"] .legend{justify-content:flex-end;background:none}
 .tile[data-n="99991"] .legend .meta{color:#fff7e8;text-shadow:none}
-@media(min-width:821px) and (min-height:560px){.feature.cinema .projector[data-n="99991"] .negative :is(img,video){object-position:right center}}
 @media(max-width:1080px){
  .cinema .projector[data-n="99991"] .cine-line{display:grid;justify-items:end;gap:2px;font-size:clamp(9px,2.4vw,12px)}
  .cinema .projector[data-n="99991"] .cine-line i{display:none}
  .feature .deck:has(.projector[data-n="99991"]) .frame-controls{top:clamp(-8px,calc(3.5vw - 21px),4px);left:0}
+}
+@media(max-width:500px){
+ .feature .deck:has(.projector[data-n="99991"]) .frame-controls{transform:scale(.76);transform-origin:0 40%;top:-6px;left:1px}
 }
