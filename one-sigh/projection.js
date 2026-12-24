@@ -113,6 +113,9 @@ function showProblem(){
  clearTimeout(soundTimer);clearTimeout(loadTimer);waitingToPlay=false;
  screenBox.removeAttribute('data-loading');soundHelp.hidden=true;$('#problem').hidden=false
 }
+// A breath is not a trusted playback gesture in every browser. Surface
+// the existing sound button promptly if playback never acknowledges it.
+const playPromptDelay=3200;
 let soundTimer=0,waitingToPlay=false,audioRetries=0;
 function requestPlayback(){
  // Issue playback and sound commands together, within the initiating tap when available.
@@ -156,7 +159,7 @@ function startWithSound(){
  screenBox.setAttribute('data-loading','');
  loadTimer=setTimeout(showProblem,15000);
  // Some browsers require a tap after a mic-triggered transition.
- clearTimeout(soundTimer);waitingToPlay=true;soundTimer=setTimeout(playPrompt,9500);
+ clearTimeout(soundTimer);waitingToPlay=true;soundTimer=setTimeout(playPrompt,playPromptDelay);
  requestPlayback()
 }
 soundHelp.onclick=()=>{
@@ -220,7 +223,7 @@ function play(){
   else{screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,20000)}
  }else{
   player.muted=false;player.currentTime=0;waitingToPlay=true;
-  screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,15000);soundTimer=setTimeout(playPrompt,6100);
+  screenBox.setAttribute('data-loading','');loadTimer=setTimeout(showProblem,15000);soundTimer=setTimeout(playPrompt,playPromptDelay);
   player.play().then(playing).catch(e=>{if(['NotAllowedError','AbortError'].includes(e.name))playPrompt();else showProblem()})
  }
  pauseState(false);screenBox.focus({preventScroll:true})

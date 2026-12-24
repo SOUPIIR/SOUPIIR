@@ -10,7 +10,7 @@ function airFilter(rate,size){
  const lo=Math.ceil(hz/420),hi=Math.min(Math.floor(hz/68),Math.floor(n/2));
  // A single irregular attack is common at the start of a short breath.
  // A run of voiced or sibilant frames warrants the longer hold.
- let veto=0,previous=-1000,humBin=-1,humSince=0;
+ let veto=0,previous=-1000,humBin=-1,humSince=0,fanUntil=0,windUntil=0;
  function reject(ms,hold){
   veto=Math.max(veto,ms+(ms-previous<65?hold+75:30));previous=ms;return false
  }
@@ -34,8 +34,13 @@ function airFilter(rate,size){
   }
   // Air close to a phone can be highly bass-heavy. A single loud
   // pitch bin cannot qualify, nor can a stable hum in the same bin.
-  if(rumble>full*.78&&top<rumble*.51&&topBin*hzPerBin<192&&ms-humSince<105&&ms>=veto)return 'gust';
-  if(ms-humSince>320&&topBin*hzPerBin<200&&mid>.055*full&&midPeak<.095*mid)return 'overHum';
+  const windy=rumble>full*.78&&topBin*hzPerBin<232&&ms-humSince<105;
+  if(windy&&top<rumble*.51&&(ms>=veto||top<rumble*.36))windUntil=ms+95;
+  if(windy&&ms<=windUntil&&top<rumble*.64)return 'gust';
+  // A steady low fan may briefly lose its dominant bin under a breath.
+  // Never count the tone itself or a narrow band of voiced harmonics.
+  if(ms-humSince>320&&topBin*hzPerBin<200&&top>full*.25)fanUntil=ms+550;
+  if(ms<fanUntil&&mid>.055*full&&midPeak<.115*mid&&treble<3*bass)return 'overHum';
   const concentrated=low>.68*full;
   const periodicity=concentrated ? .385 : .51;
   if(treble>4*bass||top>(concentrated ? .29 : .46)*(bass+treble))return reject(ms,172);
@@ -71,20 +76,20 @@ function detector(){
  function step(ms,rms,spread,allowed=true){
   const dt=last===null?16:Math.min(36,Math.max(1,ms-last));last=ms;age+=dt;
   const idle={level:0,ready,trigger:false};
-  // Give permission clicks and the phone's gain ramp time to settle.
-  // Never reuse a candidate which began before the on-screen cue.
+  // Arm as soon as the room settles. A long fixed calibration can swallow
+  // the first breath, especially when permission was already granted.
   if(!ready){
    levels.push(rms);if(levels.length>11)levels.shift();
-   if(age<590)return idle;
+   if(age<155)return idle;
    const recent=levels.slice(-4);
    const now=Math.max(minimum,recent.reduce((a,b)=>a+b,0)/recent.length);
    const ambient=roomLevel();
-   if(age<860&&(now>1.17*ambient||now<.76*ambient))return idle;
-   floor=Math.max(ambient,now,...recent);ready=true;
+   if(age<470&&(now>1.17*ambient||now<.76*ambient||Math.max(...recent)>1.65*ambient))return idle;
+   floor=Math.max(ambient,now);ready=true;
    return {...idle,ready:true}
   }
   const broad=spread>(allowed==='gust' ? .014 : rms<.0022 ? .022 : .046);
-  const gate=Math.max(.000042,floor+Math.max(.000014,floor*(allowed==='overHum' ? .115 : .185)));
+  const gate=Math.max(.000036,floor+Math.max(.000012,floor*(allowed==='overHum' ? .115 : .185)));
   const high=allowed&&broad&&rms>=gate;
   // Show the movement early. For a brief puff keep a stronger gate.
   const release=Math.max(.000225,floor+Math.max(.000132,floor*(allowed==='overHum' ? .32 : .47)));
@@ -103,12 +108,15 @@ function detector(){
   if(high){
    if(!rise)rise=ms;
    held+=dt;lost=0;
-   if(rms>Math.max(.000062,floor*1.25,floor+.000033))air+=dt;
+   if(rms>Math.max(.000044,floor*1.23,floor+.000017))air+=dt;
    if(allowed==='gust')gust+=dt;
    if(allowed==='overHum')hum+=dt;
    peak=Math.max(peak,rms)
   }else lost+=dt;
-  if(!allowed&&rms>gate&&!(gust>=48&&rms<peak*.73)){
+  // A nearby puff sometimes turns tonal as the capsule saturates. Allow
+  // a short tail only after sufficient turbulent air, never on a vowel alone.
+  const windTail=gust>=96&&held>=176&&peak>Math.max(.0008,floor*3)&&lost<=165;
+  if(!allowed&&rms>gate&&!windTail&&!(gust>=48&&rms<peak*.73)){
    // A brief periodic window in a sustained breath may be wind across
    // the capsule. Longer periodic runs must still cancel the candidate.
    if((gust>=36&&lost<=32||held>=160&&air>=120&&lost<=50)&&rms>floor*1.52)return idle;
@@ -120,19 +128,19 @@ function detector(){
   const gusty=gust>=38,overHum=hum>=50;
   // A soft exhalation must persist, clear the room floor and recede.
   // Keep the short transient and voice checks independent of this path.
-  const sustained=held>=195&&air>=114&&peak>=Math.max(.000096,floor+.000066,floor*(gusty?1.52:overHum?1.38:floor>.00065?1.42:1.72));
+  const sustained=held>=195&&air>=114&&peak>=Math.max(.000056,floor+.000032,floor*(gusty?1.52:overHum?1.38:floor>.00065?1.42:1.56));
   const enough=sustained||peak>=Math.max(release,floor*(gusty?1.82:overHum?1.39:floor>.00065?1.51:1.72));
   const duration=gusty?88:overHum?132:peak>.008?132:104;
   const falling=rms<floor+excess*.65&&rms<peak*.88;
   down=falling?down+dt:0;
   const returned=rms<Math.max(.000032,floor+excess*.49);
-  const closeGust=gust>=55&&allowed&&peak>=2.6*floor&&rms<.8*peak;
+  const closeGust=gust>=55&&(allowed||windTail)&&peak>=2.6*floor&&rms<.8*peak;
   dip=rms<floor+excess*.77&&rms<peak*.87?dip+dt:0;
   if(enough&&held>=duration&&(closeGust||(down>=32&&returned)||down>=54||(sustained&&dip>=72))){
    waiting=true;quiet=0;
    return {level:1,ready:true,trigger:true,power:clamp(excess/Math.max(.0001,floor))}
   }
-  if(lost>62||ms-rise>1840){
+  if((lost>62&&!windTail)||ms-rise>1840){
    const hint=held>87&&!enough&&peak>Math.max(.000075,1.35*floor);
    if(ms-rise>1840){
     // A sustained change belongs to the room, never to the next scene.
@@ -166,7 +174,13 @@ function microphone({state,meter,fire,nudge,devices,signal,canListen}){
   if(current!=='off'){stopTracks(provided);return}
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!context){stopTracks(provided);close('unsupported');return}
   const policy=document.permissionsPolicy||document.featurePolicy;
-  if(policy?.allowsFeature&&(!policy.features||policy.features().includes('microphone'))&&!policy.allowsFeature('microphone')){stopTracks(provided);close('blocked');return}
+  if(typeof policy?.allowsFeature==='function'){
+   try{
+    if((!policy.features||policy.features().includes('microphone'))&&!policy.allowsFeature('microphone')){
+     stopTracks(provided);close('blocked');return
+    }
+   }catch{/* Partial policy API. Let the browser decide on getUserMedia. */}
+  }
   const id=++session;set('request');
   const end=why=>{if(id===session)close(why)};
   timer=setTimeout(()=>end('noanswer'),24000);
@@ -184,6 +198,7 @@ function microphone({state,meter,fire,nudge,devices,signal,canListen}){
    }
    if(id!==session||document.hidden){stopTracks(next);end('');return}
    stream=next;
+   if(!stream.getAudioTracks().some(track=>track.readyState!=='ended')){end('disconnected');return}
    for(const tr of stream.getAudioTracks())tr.onended=()=>end('disconnected');
    clearTimeout(timer);
    if(devices&&navigator.mediaDevices.enumerateDevices){
@@ -191,7 +206,7 @@ function microphone({state,meter,fire,nudge,devices,signal,canListen}){
     let update=0;
     refresh=()=>{
      const rev=++update;
-     navigator.mediaDevices.enumerateDevices().then(items=>{
+     Promise.resolve().then(()=>navigator.mediaDevices.enumerateDevices()).then(items=>{
       if(id!==session||rev!==update)return;
       const inputs=items.filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='communications');
       const settings=mic.getSettings?.()||{};
@@ -233,6 +248,8 @@ function microphone({state,meter,fire,nudge,devices,signal,canListen}){
    };
    set('prep');
    let lastAudio=performance.now(),silent=false;
+   // A gated headset may send non-zero dither with no usable input.
+   // Keep it open for recovery and offer the other microphones explicitly.
    function poll(now){
     if(id!==session)return;
     try{
@@ -249,7 +266,7 @@ function microphone({state,meter,fire,nudge,devices,signal,canListen}){
      }
      lastTick=now;lastSample=audioTime;resuming=false;
      // Keep the game armed without sampling the film's own sound effects.
-     if(canListen&&!canListen())return;
+     if(canListen&&!canListen()){lastAudio=now;return}
      monitor.getFloatTimeDomainData(level);monitor.getFloatFrequencyData(spectrum);
      let sum=0,dc=0,count=0,lo=0,hi=0;
      for(let v of level){sum+=v*v;dc+=v}
@@ -276,20 +293,20 @@ function microphone({state,meter,fire,nudge,devices,signal,canListen}){
        for(let i=0;i<slice.length;i++){power+=slice[i]*slice[i];mean+=slice[i]}
        const r=Math.sqrt(Math.max(0,power/slice.length-(mean/slice.length)**2));
        const t=audioTime-ms;
-       const step=measure(t,r,spread,r<.00006||allow(t,slice,spectrum));
+       const step=measure(t,r,spread,r<.000034||allow(t,slice,spectrum));
        if(step.trigger)hit=step;travel=Math.max(travel,step.level);hint=hint||step.hint
       }
      }
-     const v=measure(audioTime,rms,spread,rms<.00006||allow(audioTime,level,spectrum));
+     const v=measure(audioTime,rms,spread,rms<.000034||allow(audioTime,level,spectrum));
      if(v.trigger)hit=v;
      if(v.ready&&current==='prep')set('listening');
      // The level meter reports actual input even when the air filter rejects speech.
      const raw=clamp(Math.log2(1+Math.max(0,rms-.000018)/.00028)*.24);
      meter(v.ready?Math.max(travel,v.level):0,Math.max(raw,v.ready?v.level:0));
-     if(rms>0){
+     if(rms>.000022){
       lastAudio=now;
       if(silent){silent=false;signal?.(true)}
-     }else if(!silent&&now-lastAudio>8000){
+     }else if(!silent&&now-lastAudio>2500){
       silent=true;signal?.(false)
      }
      if(!hit&&(v.hint||hint))nudge?.();

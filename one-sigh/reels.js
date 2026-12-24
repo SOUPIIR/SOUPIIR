@@ -52,6 +52,9 @@ let track,still,wished=false,serial=0,audio=null,sfx=null,muted=false;
 let micWanted=false;
 let micMode='off',notice='',lastDevice='',quietTimer=0,staleTap=false;
 const label=(el,text)=>el.setAttribute('aria-label',text);
+const noCapture=!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||
+ !(window.AudioContext||window.webkitAudioContext);
+const micIssues=['denied','blocked','unsupported','missing','disconnected','busy','unavailable','suspended','noanswer'];
 function labelPicture(){
  label(picture,game||mode!=='ready'?'Play '+(preview?'teaser':'showreel'):nameOf(scene)+' — Enter 2027')
 }
@@ -79,7 +82,7 @@ function micCopy(){
   denied:'Mic blocked.',blocked:'Mic blocked.',
   missing:'No microphone found.',
   unsupported:'Open this link in your browser.',
-  silent:'No signal. Check the mic.',
+  silent:$('#sources').hidden?'No input. Try a little closer.':'No input. Try another mic.',
   disconnected:'Mic disconnected.',
   busy:'Microphone busy.',
   noanswer:'Timed out. Try again.',
@@ -87,18 +90,21 @@ function micCopy(){
   unavailable:'Microphone unavailable.',
   weak:'A little longer.'
  };
- $('#message').textContent=err[notice]||'';
- $('#settings').hidden=!['denied','blocked','unsupported','unavailable','busy'].includes(notice);
+ const needsTap=noCapture||micIssues.includes(notice);
+ card.toggleAttribute('data-mic-fallback',needsTap);
+ $('#message').textContent=err[notice]||(noCapture?'Open in Safari or Chrome to use the mic.':'');
+ $('#settings').hidden=noCapture||!['denied','blocked','unsupported','unavailable','busy'].includes(notice);
  $('#settings').textContent='Mic settings ↗';
  $('#sources span').textContent='Switch mic ▾';
  label(choice,'Choose microphone');
+ mic.hidden=!!noCapture;
  $('#micLabel').textContent=live?'Mic on':micMode==='prep'?'Calibrating…':on?'Cancel':game?'Play with mic':'Turn on mic';
  label(mic,live?'Mic on. Turn mic off':on?'Cancel':game?'Play with mic':'Turn on mic');
  mic.setAttribute('aria-pressed',String(live));
  $('.micicon').toggleAttribute('hidden',on);$('.cancel').toggleAttribute('hidden',!on);
  card.dataset.micState=micMode;
  labelPicture();
- $('#prompt').textContent=game?'Play scene':'Tap instead';
+ $('#prompt').textContent=game?'Play scene':needsTap?'Tap to play':'Tap instead';
  $('#again span').textContent=live?'Breathe out again':'One more take';
  const heading=mode==='after'?'':mode==='flight'?(wished?lines[scene]:''):
    micMode==='prep'?'One moment…':
@@ -159,7 +165,7 @@ function note(code,ms=0){
 // Pressure has a low visual threshold, then a separate release threshold.
 // Replay only the unfinished part of the actual shot, never the reveal.
 const yearRail=$('#yearRail');
-let effort=0,aim=0,lastAir=0,lastStep=0,animation=0,weakPuffs=0;
+let effort=0,aim=0,lastAir=0,lastStep=0,animation=0;
 function resetPull(carry=false){
  cancelAnimationFrame(animation);animation=0;
  effort=aim=lastAir=lastStep=0;
@@ -200,22 +206,24 @@ const input=microphone({
    audio.close().catch(()=>{});audio=null
   }
   if(v==='off'){if(mode==='ready')resetPull();bars.forEach(b=>b.style.removeProperty('transform'));$('#sources').hidden=true;choice.replaceChildren();if(reason)lastDevice=''}
-  note(reason||(v==='request'?'request':''),reason&&reason!=='denied'&&reason!=='blocked'?7000:0)
+  note(reason||(v==='request'?'request':''))
  },
  devices(devices,id){
   $('#sources').hidden=devices.length<2;
+  if(devices.length>=2)card.removeAttribute('data-quiet');
   choice.replaceChildren();
   if(!id)choice.add(new Option('Default',''));
   devices.forEach((v,i)=>choice.add(new Option(v.label||'Mic '+(i+1),v.deviceId)));
-  choice.value=id
+  choice.value=id;
+  if(notice==='silent')micCopy()
  },
  meter(level,raw=0){
   if(micMode!=='listening'||mode!=='ready')return;
   pushAir(level);const v=clamp(Math.max(level,raw*.8));
   bars.forEach((b,i)=>b.style.transform='scaleY('+(.13+.85*meterScale[i]*Math.min(1,v*1.7))+')')
  },
- nudge(){if(!notice&&mode==='ready'&&++weakPuffs===2){note('weak',1350);weakPuffs=0;revealCard()}},
- signal(ok){if(!ok)note('silent');else if(notice==='silent')note('')},
+ nudge(){if(!notice&&mode==='ready'){note('weak',1900);revealCard()}},
+ signal(ok){if(!ok)note('silent');else if(notice==='silent'){note('');revealCard()}},
  canListen:()=>!drag&&!document.hidden&&(mode==='ready'||mode==='after')&&!card.hidden&&!gallery.open&&!help.open,
  fire:()=>trigger(true)
 });
@@ -247,7 +255,7 @@ for(const d of [gallery,help])d.onclick=e=>{if(e.target===d)d.close()};
 // Only the visible take owns a frame cache.
 function stopTimers(){[holdTimer,cutTimer,offlineTimer,tickTimer].forEach(clearTimeout)}
 function detachFootage(){
- resetPull();weakPuffs=0;framing.stop();
+ resetPull();framing.stop();
  track?.stop();track=null
 }
 function release(){
@@ -316,6 +324,9 @@ function trigger(actual=false){
  card.querySelector('header').inert=true;card.querySelector('footer').inert=true;$('#strip').inert=true;
  $('#console').inert=true;
  clearTimeout(tickTimer);
+ // A tap while a permission request is pending cancels that request.
+ // A late stream must never turn on the mic behind the film or next scene.
+ if(input.requesting){micWanted=false;input.close()}
  if(!game){if(input.active)input.close();primeMovie()}
  if(!actual)enableAudio();
  micCopy();
@@ -396,7 +407,7 @@ let quietUI;
 function revealCard(){
  clearTimeout(quietUI);card.removeAttribute('data-quiet');
  if(micMode==='listening'&&mode==='ready')quietUI=setTimeout(()=>{
-  if(micMode==='listening'&&mode==='ready'&&!gallery.open&&!help.open&&!notice&&!card.hidden)
+  if(micMode==='listening'&&mode==='ready'&&!gallery.open&&!help.open&&!notice&&!card.hidden&&$('#sources').hidden)
    card.setAttribute('data-quiet','')
  },game?3500:2900)
 }

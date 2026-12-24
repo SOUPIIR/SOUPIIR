@@ -67,7 +67,6 @@ footer button{gap:.68em;text-shadow:inherit}
 #sources:focus-within{outline:1px solid}
 #card[data-quiet]:not([data-phase=flight]) :is(header,footer,#strip,#guidance,#cue),
 #card[data-phase=flight] :is(header,footer,#strip){opacity:0;visibility:hidden;pointer-events:none}
-#card[data-quiet] #sigh{display:none}
 #card[data-quiet] #cue{display:none}
 #card[data-quiet] #mic{background:transparent;color:#fff;font-size:14px;text-shadow:0 1px 6px #0009}
 #card[data-quiet]:not([data-phase=flight]) #stage::after{opacity:.6}
@@ -216,8 +215,6 @@ video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,vide
  #card[data-take="03"] #console{bottom:calc(var(--base) + 41px)}
  #card[data-take="03"] #mic{min-height:44px}
  #card[data-take="03"] #cue{font-size:22px}
- #card[data-take="03"][data-mic-state=listening]:not([data-phase=flight]) #console{flex-direction:row-reverse}
- #card[data-take="03"][data-mic-state=listening]:not([data-phase=flight]) #sigh{display:none}
  #card[data-take="03"] #guidance{top:calc(100% + 2px);max-width:38vw}
  #card[data-take="03"]:has(#message:not(:empty)) #guidance{top:auto;bottom:100%;max-width:100%;background:#000d}
  #card[data-take="03"] #sources{font-size:10px}
@@ -314,9 +311,8 @@ video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,vide
 @media(prefers-reduced-motion:reduce){#yearRail{transform:none!important}#card[data-wish] #yearRail{transform:translateY(-100%)!important}}
 /* Keep the invitation in the same footprint once permission is granted. */
 @media(orientation:portrait),(max-height:540px){
- #card[data-mic-state=listening][data-phase=ready]:not([data-quiet]) #console{flex-direction:row-reverse;gap:12px}
+ #card[data-mic-state=listening][data-phase=ready]:not([data-quiet]) #console{gap:6px}
  #card[data-mic-state=listening][data-phase=ready]:not([data-quiet]) #cue{display:block;font-size:clamp(16px,4.7vw,22px)}
- #card[data-mic-state=listening][data-phase=ready] #sigh{display:none}
 }
 @supports(mix-blend-mode:difference){
  #card[data-take="02"][data-phase=flight] #console{color:#fff}
@@ -486,4 +482,29 @@ video::-webkit-media-controls-panel,video::-webkit-media-controls-enclosure,vide
  #card #console #again{gap:7px;padding-right:10px;font-size:14px}
  #gallery .baseline{font-size:12px}
  #shuffle{font-size:14px}
+}
+
+/* Keep the alternative in the same place during permission, calibration
+   and listening. A blocked mic never becomes the only way forward. */
+#card[data-phase=ready] #actions{white-space:nowrap;max-width:96vw}
+#card[data-mic-fallback][data-phase=ready] #sigh{
+ color:#111;background:#fafaf9;text-shadow:none;border-radius:100px;
+ min-height:44px;padding-inline:1.15em;font-size:16px
+}
+#card[data-mic-fallback][data-phase=ready] #mic{
+ color:inherit;background:transparent;text-shadow:inherit;padding-inline:0;font-size:14px
+}
+#card[data-phase=ready] #sources select{min-height:32px}
+@media(max-width:375px),(max-height:540px){
+ #card[data-mic-state=listening][data-phase=ready] #mic{padding-inline:13px;font-size:14px}
+ #card[data-phase=ready] #sigh{font-size:13px}
+ #card[data-phase=ready] #actions{gap:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #card[data-phase=ready]:not([data-take="02"]) #console{bottom:calc(var(--base) + 43px)}
+ #card[data-phase=ready]:not([data-take="02"]) #guidance{bottom:calc(100% + 3px);top:auto}
+}
+@media(orientation:portrait){
+ #card[data-phase=ready][data-take="03"] #console #guidance{width:max-content;max-width:90vw}
+ #card[data-phase=ready][data-take="02"] #console #guidance{width:max-content;max-width:90vw}
 }

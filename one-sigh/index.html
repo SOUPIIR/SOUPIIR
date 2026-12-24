@@ -18,13 +18,13 @@
 <link rel="preconnect" href="https://player.vimeo.com">
 <link rel="icon" href="media/sign.webp">
 <link rel="preload" href="media/inter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="reels.css?v=43">
+<link rel="stylesheet" href="reels.css?v=45">
 <script defer src="film.js?v=18"></script>
-<script defer src="breath.js?v=43"></script>
+<script defer src="breath.js?v=45"></script>
 <script defer src="frame.js?v=40"></script>
-<script defer src="projection.js?v=44"></script>
+<script defer src="projection.js?v=45"></script>
 <script defer src="cycles.js?v=40"></script>
-<script defer src="reels.js?v=43"></script>
+<script defer src="reels.js?v=45"></script>
 </head>
 <body>
 <main id="card" data-phase="ready" data-mic-state="off">
@@ -59,7 +59,7 @@
    <button id="sigh"><span id="prompt"></span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 9h16M10 2l7 7-7 7"/></svg></button>
   </div>
   <div id="guidance">
-   <span id="message" role="status"></span>
+   <span id="message" role="status" aria-live="polite"></span>
    <button id="settings" aria-haspopup="dialog" hidden></button>
    <label id="sources" hidden><span></span><select id="inputChoice"></select></label>
   </div>
