@@ -34,8 +34,8 @@ function airFilter(rate,size){
   }
   // Air close to a phone can be highly bass-heavy. A single loud
   // pitch bin cannot qualify, nor can a stable hum in the same bin.
-  const windy=rumble>full*.78&&topBin*hzPerBin<232&&ms-humSince<105;
-  if(windy&&top<rumble*.51&&(ms>=veto||top<rumble*.36))windUntil=ms+95;
+  const windy=rumble>full*.78&&topBin*hzPerBin<192&&ms-humSince<105;
+  if(windy&&top<rumble*.51&&(ms>=veto||top<rumble*.32))windUntil=ms+95;
   if(windy&&ms<=windUntil&&top<rumble*.64)return 'gust';
   // A steady low fan may briefly lose its dominant bin under a breath.
   // Never count the tone itself or a narrow band of voiced harmonics.
@@ -65,9 +65,9 @@ function airFilter(rate,size){
 function detector(){
  const minimum=.000018;
  let floor=minimum,age=0,last=null,ready=false,waiting=false,quiet=0;
- let rise=0,peak=0,held=0,down=0,gust=0,hum=0,lost=0,air=0,dip=0;
+ let area=0,rise=0,peak=0,held=0,down=0,gust=0,hum=0,lost=0,air=0,dip=0;
  const levels=[];
- function clear(){rise=peak=held=down=gust=hum=lost=air=dip=0}
+ function clear(){area=rise=peak=held=down=gust=hum=lost=air=dip=0}
  function rearm(){clear();waiting=false;quiet=0;last=null}
  function roomLevel(){
   const sorted=levels.slice().sort((a,b)=>a-b);
@@ -107,7 +107,7 @@ function detector(){
   }
   if(high){
    if(!rise)rise=ms;
-   held+=dt;lost=0;
+   held+=dt;lost=0;area+=dt*Math.max(0,rms-floor);
    if(rms>Math.max(.000044,floor*1.23,floor+.000017))air+=dt;
    if(allowed==='gust')gust+=dt;
    if(allowed==='overHum')hum+=dt;
@@ -130,13 +130,15 @@ function detector(){
   // Keep the short transient and voice checks independent of this path.
   const sustained=held>=195&&air>=114&&peak>=Math.max(.000056,floor+.000032,floor*(gusty?1.52:overHum?1.38:floor>.00065?1.42:1.56));
   const enough=sustained||peak>=Math.max(release,floor*(gusty?1.82:overHum?1.39:floor>.00065?1.51:1.72));
-  const duration=gusty?88:overHum?132:peak>.008?132:104;
+  // Count energy relative to the peak. A tap followed by a quiet echo
+  // can stay above the noise gate without carrying a breath's energy.
+  const duration=gusty||overHum||peak>.008?132:112;
   const falling=rms<floor+excess*.65&&rms<peak*.88;
   down=falling?down+dt:0;
   const returned=rms<Math.max(.000032,floor+excess*.49);
   const closeGust=gust>=55&&(allowed||windTail)&&peak>=2.6*floor&&rms<.8*peak;
   dip=rms<floor+excess*.77&&rms<peak*.87?dip+dt:0;
-  if(enough&&held>=duration&&(closeGust||(down>=32&&returned)||down>=54||(sustained&&dip>=72))){
+  if(enough&&held>=duration&&area>=excess*94&&(closeGust||(down>=32&&returned)||down>=54||(sustained&&dip>=72))){
    waiting=true;quiet=0;
    return {level:1,ready:true,trigger:true,power:clamp(excess/Math.max(.0001,floor))}
   }
